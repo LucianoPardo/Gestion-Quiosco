@@ -6,6 +6,13 @@ import {
   textoSchema,
   tieneAlgunCampo,
 } from '../comun/esquemas.js';
+import {
+  filtroFechasSchema,
+  MENSAJE_RANGO_INVALIDO,
+  rangoValido,
+} from '../comun/fechas.js';
+import type { EstadoOperacion } from '../generated/prisma/enums.js';
+import type { CreditoRespuesta } from '../credito/credito.schemas.js';
 
 export const crearClienteSchema = z.strictObject({
   nombre: textoSchema(2, 120).meta({ example: 'Marta Gómez' }),
@@ -54,4 +61,44 @@ export interface ClienteRespuesta {
   /** Lo que debe hoy, con dos decimales: "12400.00". */
   saldo: string;
   creadoEn: Date;
+}
+
+/** Filtro de la cuenta corriente: sin fechas trae todo el historial. */
+export const filtroCuentaSchema = z
+  .object(filtroFechasSchema)
+  .refine(rangoValido, MENSAJE_RANGO_INVALIDO);
+export type FiltroCuenta = z.infer<typeof filtroCuentaSchema>;
+
+export type TipoMovimiento =
+  'SALDO_INICIAL' | 'VENTA_FIADA' | 'VENTA_CONTADO' | 'PAGO';
+
+/** Una línea de la cuenta corriente. */
+export interface MovimientoCuenta {
+  tipo: TipoMovimiento;
+  /** Id de la venta o del pago. */
+  id: number;
+  fecha: Date;
+  /** Renglones de la venta ("Alfajor triple x2, Varios") o medio del pago. */
+  descripcion: string;
+  importe: string;
+  estado: EstadoOperacion;
+  /**
+   * Saldo después de este movimiento. null si no lo mueve: ventas al
+   * contado y movimientos anulados.
+   */
+  saldo: string | null;
+}
+
+/** Cuenta corriente de un cliente: como la hoja de la libreta. */
+export interface CuentaCorriente {
+  cliente: { id: number; nombre: string; activo: boolean };
+  /** Lo que debe hoy. */
+  saldo: string;
+  credito: CreditoRespuesta;
+  desde: string | null;
+  hasta: string | null;
+  /** Lo que debía antes de "desde" ("0.00" si no se filtra por fecha). */
+  saldoAnterior: string;
+  /** En orden cronológico, del más viejo al más nuevo. */
+  movimientos: MovimientoCuenta[];
 }

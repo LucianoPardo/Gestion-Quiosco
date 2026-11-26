@@ -18,11 +18,15 @@ import {
 } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { ClientesService } from './clientes.service.js';
+import { CuentaCorrienteService } from './cuenta-corriente.service.js';
 import {
   crearClienteSchema,
+  filtroCuentaSchema,
   modificarClienteSchema,
   type ClienteRespuesta,
   type CrearCliente,
+  type CuentaCorriente,
+  type FiltroCuenta,
   type ModificarCliente,
 } from './clientes.schemas.js';
 
@@ -30,7 +34,10 @@ import {
 @ApiCookieAuth(COOKIE_SESION)
 @Controller('comercios/:comercioId/clientes')
 export class ClientesController {
-  constructor(private readonly clientes: ClientesService) {}
+  constructor(
+    private readonly clientes: ClientesService,
+    private readonly cuentas: CuentaCorrienteService,
+  ) {}
 
   @ApiOperation({
     summary: 'Listar clientes con su saldo',
@@ -54,6 +61,21 @@ export class ClientesController {
     @Param('clienteId', { schema: idSchema }) clienteId: number,
   ): Promise<ClienteRespuesta> {
     return this.clientes.obtener(comercioId, clienteId);
+  }
+
+  @ApiOperation({
+    summary: 'Cuenta corriente de un cliente',
+    description:
+      'Todas sus compras (fiadas y al contado) y sus pagos, en orden cronológico, con el saldo después de cada movimiento, y el estado de su crédito. Con "desde"/"hasta" se filtra por fechas (y se informa el saldo anterior). Cualquier miembro del comercio.',
+  })
+  @PermisoComercio('ver')
+  @Get(':clienteId/cuenta')
+  cuenta(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @Query({ schema: filtroCuentaSchema }) filtro: FiltroCuenta,
+  ): Promise<CuentaCorriente> {
+    return this.cuentas.obtener(comercioId, clienteId, filtro);
   }
 
   @ApiOperation({

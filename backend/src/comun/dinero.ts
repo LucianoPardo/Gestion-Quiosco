@@ -39,7 +39,23 @@ export const importePositivoSchema = z
     message: 'El importe debe ser mayor a cero',
   });
 
+/** Mayor importe que entra en una columna DECIMAL(12,2). */
+export const IMPORTE_MAXIMO = new Prisma.Decimal('9999999999.99');
+
 /** Formatea un importe de la base para la respuesta: "1200.00". */
 export function formatearImporte(valor: Prisma.Decimal): string {
   return valor.toFixed(2);
+}
+
+const formatoPesos = new Intl.NumberFormat('es-AR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Importe para mostrar dentro de un mensaje: "$15.000,00". Solo para
+ * mostrar: las cuentas se hacen siempre con Prisma.Decimal.
+ */
+export function importeEnPesos(valor: Prisma.Decimal): string {
+  return `$${formatoPesos.format(valor.toNumber())}`;
 }

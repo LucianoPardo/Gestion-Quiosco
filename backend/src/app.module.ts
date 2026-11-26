@@ -10,6 +10,9 @@ import { ComerciosModule } from './comercios/comercios.module.js';
 import { EmpleadosModule } from './empleados/empleados.module.js';
 import { ClientesModule } from './clientes/clientes.module.js';
 import { ProductosModule } from './productos/productos.module.js';
+import { CreditoModule } from './credito/credito.module.js';
+import { VentasModule } from './ventas/ventas.module.js';
+import { PagosModule } from './pagos/pagos.module.js';
 import { SaludController } from './salud/salud.controller.js';
 
 @Module({
@@ -30,6 +33,9 @@ import { SaludController } from './salud/salud.controller.js';
     EmpleadosModule,
     ClientesModule,
     ProductosModule,
+    CreditoModule,
+    VentasModule,
+    PagosModule,
   ],
   controllers: [SaludController],
 })

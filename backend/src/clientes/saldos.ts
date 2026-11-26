@@ -14,16 +14,21 @@ import { Prisma } from '../generated/prisma/client.js';
  *
  * Recibe la conexión o la transacción en curso, para poder usarlo dentro
  * de una transacción (por ejemplo, al validar el límite de crédito).
+ *
+ * Con `antesDe` calcula el saldo que tenían justo antes de ese momento
+ * (el "saldo anterior" de la cuenta corriente filtrada por fechas).
  */
 export async function saldosDeClientes(
   db: Prisma.TransactionClient,
   comercioId: number,
   clienteIds: number[],
+  antesDe?: Date,
 ): Promise<Map<number, Prisma.Decimal>> {
   const saldos = new Map<number, Prisma.Decimal>(
     clienteIds.map((id) => [id, new Prisma.Decimal(0)]),
   );
   if (clienteIds.length === 0) return saldos;
+  const creadoEn = antesDe ? { lt: antesDe } : undefined;
 
   const ventas = await db.venta.groupBy({
     by: ['clienteId'],
@@ -32,12 +37,18 @@ export async function saldosDeClientes(
       clienteId: { in: clienteIds },
       tipo: 'CREDITO',
       estado: 'ACTIVA',
+      creadoEn,
     },
     _sum: { total: true },
   });
   const pagos = await db.pago.groupBy({
     by: ['clienteId'],
-    where: { comercioId, clienteId: { in: clienteIds }, estado: 'ACTIVA' },
+    where: {
+      comercioId,
+      clienteId: { in: clienteIds },
+      estado: 'ACTIVA',
+      creadoEn,
+    },
     _sum: { monto: true },
   });
 
@@ -53,12 +64,13 @@ export async function saldosDeClientes(
   return saldos;
 }
 
-/** Saldo de un solo cliente. */
+/** Saldo de un solo cliente (hoy, o justo antes de `antesDe`). */
 export async function saldoDeCliente(
   db: Prisma.TransactionClient,
   comercioId: number,
   clienteId: number,
+  antesDe?: Date,
 ): Promise<Prisma.Decimal> {
-  const saldos = await saldosDeClientes(db, comercioId, [clienteId]);
+  const saldos = await saldosDeClientes(db, comercioId, [clienteId], antesDe);
   return saldos.get(clienteId)!;
 }
