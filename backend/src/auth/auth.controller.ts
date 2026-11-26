@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CurrentUser, Public } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiCookieAuth,
@@ -95,6 +96,8 @@ export class AuthController {
     description: 'Datos del usuario con sesión iniciada y sus comercios.',
   })
   @ApiCookieAuth(COOKIE_SESION)
+  // Cualquier usuario con sesión puede ver sus propios datos.
+  @Can.Anyone()
   @Get('yo')
   yo(@CurrentUser('id') usuarioId: number): Promise<PerfilUsuario> {
     return this.auth.perfil(usuarioId);

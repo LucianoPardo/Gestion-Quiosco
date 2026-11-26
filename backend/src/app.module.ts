@@ -1,22 +1,35 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
 import { esquemaEntorno } from './config/entorno.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { LimiteSolicitudesModule } from './comun/limite-solicitudes.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { ComerciosModule } from './comercios/comercios.module.js';
+import { EmpleadosModule } from './empleados/empleados.module.js';
+import { ClientesModule } from './clientes/clientes.module.js';
+import { ProductosModule } from './productos/productos.module.js';
 import { SaludController } from './salud/salud.controller.js';
 
 @Module({
   imports: [
     // Lee .env y valida las variables al arrancar.
     ConfigModule.forRoot({ isGlobal: true, validationSchema: esquemaEntorno }),
-    // Guard global: toda ruta exige sesión salvo las marcadas con @Public().
+    // Los guards globales se ejecutan en este orden:
+    // 1. Autenticación: toda ruta exige sesión salvo las marcadas con @Public().
     AuthenticationModule.forRoot({}),
-    // Va después de AuthenticationModule (ver el comentario del módulo).
+    // 2. Límite de pedidos por minuto (necesita saber quién es el usuario).
     LimiteSolicitudesModule,
+    // 3. Permisos: cada ruta declara qué permiso exige (@PermisoComercio o
+    //    @Can.Anyone). Una ruta que no declara nada queda bloqueada.
+    AuthorizationModule.forRoot(),
     PrismaModule,
     AuthModule,
+    ComerciosModule,
+    EmpleadosModule,
+    ClientesModule,
+    ProductosModule,
   ],
   controllers: [SaludController],
 })

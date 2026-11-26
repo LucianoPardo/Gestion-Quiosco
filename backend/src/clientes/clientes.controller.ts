@@ -1,0 +1,88 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
+import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { COOKIE_SESION } from '../auth/sesion.constants.js';
+import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
+import {
+  filtroListadoSchema,
+  idSchema,
+  type FiltroListado,
+} from '../comun/esquemas.js';
+import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
+import { ClientesService } from './clientes.service.js';
+import {
+  crearClienteSchema,
+  modificarClienteSchema,
+  type ClienteRespuesta,
+  type CrearCliente,
+  type ModificarCliente,
+} from './clientes.schemas.js';
+
+@ApiTags('Clientes')
+@ApiCookieAuth(COOKIE_SESION)
+@Controller('comercios/:comercioId/clientes')
+export class ClientesController {
+  constructor(private readonly clientes: ClientesService) {}
+
+  @ApiOperation({
+    summary: 'Listar clientes con su saldo',
+    description:
+      'Ordenados por nombre. Por defecto solo los activos. Cualquier miembro del comercio.',
+  })
+  @PermisoComercio('ver')
+  @Get()
+  listar(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Query({ schema: filtroListadoSchema }) filtro: FiltroListado,
+  ): Promise<ClienteRespuesta[]> {
+    return this.clientes.listar(comercioId, filtro);
+  }
+
+  @ApiOperation({ summary: 'Ver un cliente con su saldo' })
+  @PermisoComercio('ver')
+  @Get(':clienteId')
+  obtener(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('clienteId', { schema: idSchema }) clienteId: number,
+  ): Promise<ClienteRespuesta> {
+    return this.clientes.obtener(comercioId, clienteId);
+  }
+
+  @ApiOperation({
+    summary: 'Crear un cliente',
+    description:
+      'Requiere el permiso "gestionar clientes". El saldo inicial (deuda de la libreta) solo lo puede cargar el dueño.',
+  })
+  @PermisoComercio('gestionarClientes')
+  @Post()
+  crear(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Body({ schema: crearClienteSchema }) datos: CrearCliente,
+  ): Promise<ClienteRespuesta> {
+    return this.clientes.crear(comercioId, usuario, datos);
+  }
+
+  @ApiOperation({
+    summary: 'Modificar un cliente, darlo de baja o reactivarlo',
+    description: 'Requiere el permiso "gestionar clientes".',
+  })
+  @PermisoComercio('gestionarClientes')
+  @Patch(':clienteId')
+  modificar(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @CurrentUser('id') usuarioId: number,
+    @Body({ schema: modificarClienteSchema }) datos: ModificarCliente,
+  ): Promise<ClienteRespuesta> {
+    return this.clientes.modificar(comercioId, clienteId, usuarioId, datos);
+  }
+}
