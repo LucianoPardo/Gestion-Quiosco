@@ -1,0 +1,149 @@
+import { ConflictException, Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { PasswordHasher } from '@nestjs/authentication';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { esViolacionUnica } from '../comun/errores-prisma.js';
+import { permisosDe, type MapaPermisos } from '../comun/permisos.js';
+import type { RolMiembro } from '../generated/prisma/client.js';
+import type { Registro } from './auth.schemas.js';
+
+export interface ComercioDelUsuario {
+  id: number;
+  nombre: string;
+  rol: RolMiembro;
+  permisos: MapaPermisos;
+}
+
+export interface PerfilUsuario {
+  id: number;
+  nombre: string;
+  email: string;
+  /** Comercios donde trabaja (como dueño o empleado) y qué puede hacer en cada uno. */
+  comercios: ComercioDelUsuario[];
+}
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly passwordHasher: PasswordHasher,
+    private readonly jwt: JwtService,
+  ) {}
+
+  /**
+   * Registra a un dueño junto con su comercio. Todo ocurre en una
+   * transacción: si algo falla, no queda nada a medio crear.
+   */
+  async registrar(datos: Registro): Promise<PerfilUsuario> {
+    const passwordHash = await this.passwordHasher.hash(datos.password);
+
+    try {
+      const usuarioId = await this.prisma.$transaction(async (tx) => {
+        const usuario = await tx.usuario.create({
+          data: { email: datos.email, nombre: datos.nombre, passwordHash },
+        });
+        const comercio = await tx.comercio.create({
+          data: { nombre: datos.nombreComercio, creadoPorId: usuario.id },
+        });
+        await tx.miembroComercio.create({
+          data: {
+            usuarioId: usuario.id,
+            comercioId: comercio.id,
+            rol: 'DUENO',
+            creadoPorId: usuario.id,
+          },
+        });
+        await tx.auditoria.create({
+          data: {
+            comercioId: comercio.id,
+            usuarioId: usuario.id,
+            accion: 'COMERCIO_REGISTRADO',
+            entidad: 'comercio',
+            entidadId: comercio.id,
+            datosDespues: { nombre: comercio.nombre, dueno: usuario.email },
+          },
+        });
+        return usuario.id;
+      });
+      return this.perfil(usuarioId);
+    } catch (error) {
+      if (esViolacionUnica(error)) {
+        throw new ConflictException('Ya existe una cuenta con ese email');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Devuelve el id del usuario si el email y la contraseña son correctos,
+   * o null si no. Responde igual (y tarda lo mismo) si el email no existe
+   * o si la contraseña es incorrecta, para no revelar qué emails están
+   * registrados.
+   */
+  async verificarCredenciales(
+    email: string,
+    password: string,
+  ): Promise<number | null> {
+    const encontrado = await this.prisma.usuario.findUnique({
+      where: { email },
+      select: { id: true, passwordHash: true, activo: true },
+    });
+
+    // Sin usuario, verify() compara contra un hash ficticio: mismo tiempo.
+    const valida = await this.passwordHasher.verify(
+      password,
+      encontrado?.passwordHash,
+    );
+    if (!valida || !encontrado || !encontrado.activo) return null;
+
+    // Si en el futuro se aumenta el costo del hash, se actualiza acá.
+    if (this.passwordHasher.needsRehash(encontrado.passwordHash)) {
+      await this.prisma.usuario.update({
+        where: { id: encontrado.id },
+        data: { passwordHash: await this.passwordHasher.hash(password) },
+      });
+    }
+    return encontrado.id;
+  }
+
+  /** Firma el token de sesión. Solo guarda el id: el resto se lee de la base. */
+  firmarToken(usuarioId: number): Promise<string> {
+    return this.jwt.signAsync({ sub: String(usuarioId) });
+  }
+
+  async perfil(usuarioId: number): Promise<PerfilUsuario> {
+    const usuario = await this.prisma.usuario.findUniqueOrThrow({
+      where: { id: usuarioId },
+      select: {
+        id: true,
+        nombre: true,
+        email: true,
+        membresias: {
+          where: { activo: true, comercio: { activo: true } },
+          orderBy: { comercioId: 'asc' },
+          select: {
+            rol: true,
+            puedeVender: true,
+            puedeCobrar: true,
+            puedeAnular: true,
+            puedeGestionarProductos: true,
+            puedeGestionarClientes: true,
+            comercio: { select: { id: true, nombre: true } },
+          },
+        },
+      },
+    });
+
+    return {
+      id: usuario.id,
+      nombre: usuario.nombre,
+      email: usuario.email,
+      comercios: usuario.membresias.map((m) => ({
+        id: m.comercio.id,
+        nombre: m.comercio.nombre,
+        rol: m.rol,
+        permisos: permisosDe(m),
+      })),
+    };
+  }
+}

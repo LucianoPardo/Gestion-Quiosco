@@ -1,0 +1,330 @@
+// =====================================================================
+// Gestión Quiosco — Modelo de datos
+// =====================================================================
+// Convenciones:
+//   - Nombres de modelos y campos en español; en la base las tablas y
+//     columnas quedan en snake_case (por ejemplo, creadoEn -> creado_en).
+//   - Importes de dinero en DECIMAL(12,2): nunca FLOAT, para no perder
+//     centavos por redondeo.
+//   - Fechas en UTC; se convierten a la hora argentina al mostrarlas.
+//   - Nada se borra físicamente: ventas y pagos se ANULAN y conservan
+//     quién, cuándo y por qué (regla 8). Toda operación registra quién
+//     la hizo y cuándo (regla 9).
+// =====================================================================
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ---------------------------------------------------------------------
+// Enumeraciones
+// ---------------------------------------------------------------------
+
+/// Rol de una persona dentro de un comercio.
+enum RolMiembro {
+  DUENO
+  EMPLEADO
+}
+
+enum TipoVenta {
+  CONTADO
+  CREDITO
+}
+
+/// Estado de una venta o un pago. Nunca se eliminan: se anulan.
+enum EstadoOperacion {
+  ACTIVA
+  ANULADA
+}
+
+enum MedioPago {
+  EFECTIVO
+  TRANSFERENCIA
+  TARJETA
+  OTRO
+}
+
+// ---------------------------------------------------------------------
+// Usuarios y comercios
+// ---------------------------------------------------------------------
+
+/// Identidad de una persona en el sistema (credenciales de acceso).
+/// El rol NO está acá: depende de cada comercio (ver MiembroComercio).
+model Usuario {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique @db.VarChar(191)
+  passwordHash  String   @map("password_hash") @db.VarChar(255)
+  nombre        String   @db.VarChar(100)
+  /// Un usuario inactivo no puede iniciar sesión.
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  membresias         MiembroComercio[]  @relation("MiembroUsuario")
+  fichasCliente      Cliente[]          @relation("ClienteUsuario")
+  comerciosCreados   Comercio[]         @relation("ComercioCreadoPor")
+  membresiasCreadas  MiembroComercio[]  @relation("MiembroCreadoPor")
+  clientesCreados    Cliente[]          @relation("ClienteCreadoPor")
+  condicionesCreadas CondicionCredito[] @relation("CondicionCreadaPor")
+  productosCreados   Producto[]         @relation("ProductoCreadoPor")
+  ventasCreadas      Venta[]            @relation("VentaCreadaPor")
+  ventasAnuladas     Venta[]            @relation("VentaAnuladaPor")
+  pagosCreados       Pago[]             @relation("PagoCreadoPor")
+  pagosAnulados      Pago[]             @relation("PagoAnuladoPor")
+  registrosAuditoria Auditoria[]
+
+  @@map("usuarios")
+}
+
+/// Un negocio. Cada comercio administra solo sus propios datos (reglas 1 y 3).
+model Comercio {
+  id            Int      @id @default(autoincrement())
+  nombre        String   @db.VarChar(120)
+  direccion     String?  @db.VarChar(200)
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  creadoPorId   Int      @map("creado_por_id")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  creadoPor Usuario           @relation("ComercioCreadoPor", fields: [creadoPorId], references: [id])
+  miembros  MiembroComercio[]
+  clientes  Cliente[]
+  productos Producto[]
+  ventas    Venta[]
+  pagos     Pago[]
+  auditoria Auditoria[]
+
+  @@map("comercios")
+}
+
+/// Vincula un usuario con un comercio y define su rol y sus permisos.
+/// Una misma persona puede ser dueña de un comercio y empleada en otro.
+/// Los permisos solo aplican a EMPLEADO: el DUENO puede hacer todo.
+model MiembroComercio {
+  id                      Int        @id @default(autoincrement())
+  usuarioId               Int        @map("usuario_id")
+  comercioId              Int        @map("comercio_id")
+  rol                     RolMiembro
+  puedeVender             Boolean    @default(false) @map("puede_vender")
+  puedeCobrar             Boolean    @default(false) @map("puede_cobrar")
+  puedeAnular             Boolean    @default(false) @map("puede_anular")
+  puedeGestionarProductos Boolean    @default(false) @map("puede_gestionar_productos")
+  puedeGestionarClientes  Boolean    @default(false) @map("puede_gestionar_clientes")
+  /// Dar de baja a un empleado = desactivarlo (no se borra).
+  activo                  Boolean    @default(true)
+  creadoEn                DateTime   @default(now()) @map("creado_en")
+  creadoPorId             Int        @map("creado_por_id")
+  actualizadoEn           DateTime   @updatedAt @map("actualizado_en")
+
+  usuario   Usuario  @relation("MiembroUsuario", fields: [usuarioId], references: [id])
+  comercio  Comercio @relation(fields: [comercioId], references: [id])
+  creadoPor Usuario  @relation("MiembroCreadoPor", fields: [creadoPorId], references: [id])
+
+  @@unique([usuarioId, comercioId])
+  @@index([comercioId])
+  @@map("miembros_comercio")
+}
+
+// ---------------------------------------------------------------------
+// Clientes y crédito
+// ---------------------------------------------------------------------
+
+/// Ficha de un cliente DENTRO de un comercio. No necesita tener cuenta:
+/// el comercio puede anotar a "Marta del 3°B" sin email. Si el cliente
+/// quiere ver su panel, vincula su usuario con el código que le da el
+/// comercio (regla 2: un usuario puede tener fichas en varios comercios).
+model Cliente {
+  id                Int      @id @default(autoincrement())
+  comercioId        Int      @map("comercio_id")
+  nombre            String   @db.VarChar(120)
+  telefono          String?  @db.VarChar(30)
+  notas             String?  @db.VarChar(500)
+  /// Cuenta del cliente, una vez que se vinculó con el código.
+  usuarioId         Int?     @map("usuario_id")
+  /// Código de un solo uso que el comercio le entrega al cliente.
+  codigoVinculacion String?  @unique @map("codigo_vinculacion") @db.VarChar(20)
+  activo            Boolean  @default(true)
+  creadoEn          DateTime @default(now()) @map("creado_en")
+  creadoPorId       Int      @map("creado_por_id")
+  actualizadoEn     DateTime @updatedAt @map("actualizado_en")
+
+  comercio           Comercio           @relation(fields: [comercioId], references: [id])
+  usuario            Usuario?           @relation("ClienteUsuario", fields: [usuarioId], references: [id])
+  creadoPor          Usuario            @relation("ClienteCreadoPor", fields: [creadoPorId], references: [id])
+  condicionesCredito CondicionCredito[]
+  ventas             Venta[]
+  pagos              Pago[]
+
+  /// Un usuario tiene como máximo una ficha por comercio.
+  @@unique([comercioId, usuarioId])
+  @@index([comercioId, nombre])
+  @@map("clientes")
+}
+
+/// Condiciones de crédito ("fiado") de un cliente. Solo el dueño las
+/// define (regla 4). Cada cambio crea una fila nueva: la vigente es la
+/// más reciente y las anteriores quedan como historial.
+///
+/// Una venta a crédito se permite solo si:
+///   1. habilitado = true;
+///   2. saldo actual + venta <= limiteMonto (si hay límite);
+///   3. no hay un plazo vencido sin cumplir: si hoy > plazoFecha y lo
+///      pagado desde plazoDesde < plazoMonto, no puede fiar (sí comprar
+///      al contado). Al completar el pago vuelve a poder fiar solo.
+model CondicionCredito {
+  id          Int       @id @default(autoincrement())
+  clienteId   Int       @map("cliente_id")
+  habilitado  Boolean
+  /// Deuda máxima permitida. Null = sin límite de monto.
+  limiteMonto Decimal?  @map("limite_monto") @db.Decimal(12, 2)
+  /// Fecha hasta la cual el cliente debe pagar plazoMonto. Null = sin plazo.
+  plazoFecha  DateTime? @map("plazo_fecha") @db.Date
+  /// Monto que el cliente debe pagar antes de plazoFecha.
+  plazoMonto  Decimal?  @map("plazo_monto") @db.Decimal(12, 2)
+  /// Desde cuándo se cuentan los pagos para cumplir el plazo.
+  plazoDesde  DateTime? @map("plazo_desde")
+  creadoEn    DateTime  @default(now()) @map("creado_en")
+  creadoPorId Int       @map("creado_por_id")
+
+  cliente   Cliente @relation(fields: [clienteId], references: [id])
+  creadoPor Usuario @relation("CondicionCreadaPor", fields: [creadoPorId], references: [id])
+
+  @@index([clienteId, id])
+  @@map("condiciones_credito")
+}
+
+// ---------------------------------------------------------------------
+// Productos, ventas y pagos
+// ---------------------------------------------------------------------
+
+/// Lista de precios del comercio (sin control de stock en esta versión).
+model Producto {
+  id            Int      @id @default(autoincrement())
+  comercioId    Int      @map("comercio_id")
+  nombre        String   @db.VarChar(120)
+  precio        Decimal  @db.Decimal(12, 2)
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  creadoPorId   Int      @map("creado_por_id")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  comercio  Comercio    @relation(fields: [comercioId], references: [id])
+  creadoPor Usuario     @relation("ProductoCreadoPor", fields: [creadoPorId], references: [id])
+  items     VentaItem[]
+
+  @@index([comercioId, nombre])
+  @@map("productos")
+}
+
+/// Cabecera de una venta. Al contado puede no tener cliente (consumidor
+/// final); a crédito siempre tiene cliente. El "saldo inicial" que se
+/// trae de la libreta se registra como una venta a crédito marcada.
+model Venta {
+  id                Int             @id @default(autoincrement())
+  comercioId        Int             @map("comercio_id")
+  clienteId         Int?            @map("cliente_id")
+  tipo              TipoVenta
+  esSaldoInicial    Boolean         @default(false) @map("es_saldo_inicial")
+  total             Decimal         @db.Decimal(12, 2)
+  estado            EstadoOperacion @default(ACTIVA)
+  creadoEn          DateTime        @default(now()) @map("creado_en")
+  creadoPorId       Int             @map("creado_por_id")
+  anuladaEn         DateTime?       @map("anulada_en")
+  anuladaPorId      Int?            @map("anulada_por_id")
+  motivoAnulacion   String?         @map("motivo_anulacion") @db.VarChar(255)
+  /// Corregir = anular la original y crear una nueva que la referencia.
+  reemplazaAVentaId Int?            @unique @map("reemplaza_a_venta_id")
+
+  comercio        Comercio    @relation(fields: [comercioId], references: [id])
+  cliente         Cliente?    @relation(fields: [clienteId], references: [id])
+  creadoPor       Usuario     @relation("VentaCreadaPor", fields: [creadoPorId], references: [id])
+  anuladaPor      Usuario?    @relation("VentaAnuladaPor", fields: [anuladaPorId], references: [id])
+  reemplazaAVenta Venta?      @relation("CorreccionVenta", fields: [reemplazaAVentaId], references: [id])
+  reemplazadaPor  Venta?      @relation("CorreccionVenta")
+  items           VentaItem[]
+
+  @@index([comercioId, creadoEn])
+  @@index([clienteId, estado])
+  @@map("ventas")
+}
+
+/// Renglón de una venta. Guarda descripción y precio DEL MOMENTO
+/// (regla 6): si después cambia el precio del producto, la venta no
+/// cambia. productoId es null en un "ítem libre" (ej.: "Varios $1.500").
+model VentaItem {
+  id             Int     @id @default(autoincrement())
+  ventaId        Int     @map("venta_id")
+  productoId     Int?    @map("producto_id")
+  descripcion    String  @db.VarChar(120)
+  precioUnitario Decimal @map("precio_unitario") @db.Decimal(12, 2)
+  cantidad       Int
+  subtotal       Decimal @db.Decimal(12, 2)
+
+  venta    Venta     @relation(fields: [ventaId], references: [id])
+  producto Producto? @relation(fields: [productoId], references: [id])
+
+  @@index([ventaId])
+  @@index([productoId])
+  @@map("venta_items")
+}
+
+/// Pago de un cliente. Se aplica al saldo general de su cuenta y puede
+/// ser parcial o total (regla 7), pero nunca mayor a lo que debe
+/// (no se admite saldo a favor).
+model Pago {
+  id              Int             @id @default(autoincrement())
+  comercioId      Int             @map("comercio_id")
+  clienteId       Int             @map("cliente_id")
+  monto           Decimal         @db.Decimal(12, 2)
+  medio           MedioPago       @default(EFECTIVO)
+  nota            String?         @db.VarChar(255)
+  estado          EstadoOperacion @default(ACTIVA)
+  creadoEn        DateTime        @default(now()) @map("creado_en")
+  creadoPorId     Int             @map("creado_por_id")
+  anuladoEn       DateTime?       @map("anulado_en")
+  anuladoPorId    Int?            @map("anulado_por_id")
+  motivoAnulacion String?         @map("motivo_anulacion") @db.VarChar(255)
+
+  comercio   Comercio @relation(fields: [comercioId], references: [id])
+  cliente    Cliente  @relation(fields: [clienteId], references: [id])
+  creadoPor  Usuario  @relation("PagoCreadoPor", fields: [creadoPorId], references: [id])
+  anuladoPor Usuario? @relation("PagoAnuladoPor", fields: [anuladoPorId], references: [id])
+
+  @@index([comercioId, creadoEn])
+  @@index([clienteId, estado])
+  @@map("pagos")
+}
+
+// ---------------------------------------------------------------------
+// Auditoría
+// ---------------------------------------------------------------------
+
+/// Registro de acciones importantes: quién hizo qué, cuándo y sobre qué
+/// registro, con los datos de antes y después cuando aplica (regla 9).
+model Auditoria {
+  id           Int      @id @default(autoincrement())
+  comercioId   Int?     @map("comercio_id")
+  usuarioId    Int      @map("usuario_id")
+  /// Ej.: "VENTA_ANULADA", "PRODUCTO_PRECIO_MODIFICADO".
+  accion       String   @db.VarChar(60)
+  /// Tabla afectada, ej.: "venta", "producto".
+  entidad      String   @db.VarChar(40)
+  entidadId    Int?     @map("entidad_id")
+  datosAntes   Json?    @map("datos_antes")
+  datosDespues Json?    @map("datos_despues")
+  creadoEn     DateTime @default(now()) @map("creado_en")
+
+  comercio Comercio? @relation(fields: [comercioId], references: [id])
+  usuario  Usuario   @relation(fields: [usuarioId], references: [id])
+
+  @@index([comercioId, creadoEn])
+  @@index([entidad, entidadId])
+  @@map("auditoria")
+}
