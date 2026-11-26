@@ -1,0 +1,143 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { formatearImporte } from '../comun/dinero.js';
+import { CuentaCorrienteService } from '../clientes/cuenta-corriente.service.js';
+import type {
+  CuentaCorriente,
+  FiltroCuenta,
+} from '../clientes/clientes.schemas.js';
+import { vincularFicha } from '../clientes/vinculacion.js';
+import { leerCredito } from '../credito/estado-credito.js';
+import type { ComercioDelCliente, CompraDetalle } from './mi-cuenta.schemas.js';
+
+/**
+ * Panel del cliente: lo que un usuario ve de sus propias fichas de
+ * cliente. Todas las consultas parten del usuario de la sesión, así que
+ * nadie puede ver la cuenta de otra persona: una ficha ajena "no existe".
+ */
+@Injectable()
+export class MiCuentaService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cuentas: CuentaCorrienteService,
+  ) {}
+
+  /** Suma un comercio al panel con el código que le dio ese comercio. */
+  async vincular(
+    usuarioId: number,
+    codigo: string,
+  ): Promise<ComercioDelCliente> {
+    const ficha = await this.prisma.$transaction((tx) =>
+      vincularFicha(tx, usuarioId, codigo),
+    );
+    const [comercio] = await this.comercios(usuarioId, ficha.comercioId);
+    return comercio;
+  }
+
+  /** Los comercios donde es cliente, con cuánto debe en cada uno. */
+  async comercios(
+    usuarioId: number,
+    soloComercioId?: number,
+  ): Promise<ComercioDelCliente[]> {
+    const fichas = await this.prisma.cliente.findMany({
+      where: {
+        usuarioId,
+        comercioId: soloComercioId,
+        comercio: { activo: true },
+      },
+      orderBy: { comercioId: 'asc' },
+      select: { id: true, comercio: { select: { id: true, nombre: true } } },
+    });
+    return Promise.all(
+      fichas.map(async (ficha) => {
+        const { saldo, evaluacion } = await leerCredito(
+          this.prisma,
+          ficha.comercio.id,
+          ficha.id,
+        );
+        return {
+          comercio: ficha.comercio,
+          saldo: formatearImporte(saldo),
+          puedeFiar: evaluacion.puedeFiar,
+          motivo: evaluacion.motivo,
+        };
+      }),
+    );
+  }
+
+  /** Su cuenta corriente en un comercio (sin notas internas). */
+  async cuenta(
+    usuarioId: number,
+    comercioId: number,
+    filtro: FiltroCuenta,
+  ): Promise<CuentaCorriente> {
+    const clienteId = await this.fichaEn(usuarioId, comercioId);
+    return this.cuentas.obtener(comercioId, clienteId, filtro, {
+      paraCliente: true,
+    });
+  }
+
+  /** El detalle de una de sus compras. */
+  async compra(
+    usuarioId: number,
+    comercioId: number,
+    ventaId: number,
+  ): Promise<CompraDetalle> {
+    const clienteId = await this.fichaEn(usuarioId, comercioId);
+    const venta = await this.prisma.venta.findFirst({
+      where: { id: ventaId, comercioId, clienteId },
+      select: {
+        id: true,
+        creadoEn: true,
+        tipo: true,
+        estado: true,
+        total: true,
+        esSaldoInicial: true,
+        anuladaEn: true,
+        motivoAnulacion: true,
+        items: {
+          select: {
+            productoId: true,
+            descripcion: true,
+            precioUnitario: true,
+            cantidad: true,
+            subtotal: true,
+          },
+          orderBy: { id: 'asc' },
+        },
+      },
+    });
+    if (!venta) throw new NotFoundException('No existe esa compra');
+
+    return {
+      id: venta.id,
+      creadoEn: venta.creadoEn,
+      tipo: venta.tipo,
+      estado: venta.estado,
+      total: formatearImporte(venta.total),
+      esSaldoInicial: venta.esSaldoInicial,
+      items: venta.items.map((item) => ({
+        productoId: item.productoId,
+        descripcion: item.descripcion,
+        precioUnitario: formatearImporte(item.precioUnitario),
+        cantidad: item.cantidad,
+        subtotal: formatearImporte(item.subtotal),
+      })),
+      anulacion: venta.anuladaEn
+        ? { anuladaEn: venta.anuladaEn, motivo: venta.motivoAnulacion }
+        : null,
+    };
+  }
+
+  /** Id de la ficha del usuario en ese comercio; 404 si no tiene. */
+  private async fichaEn(usuarioId: number, comercioId: number) {
+    const ficha = await this.prisma.cliente.findFirst({
+      where: { usuarioId, comercioId, comercio: { activo: true } },
+      select: { id: true },
+    });
+    if (!ficha) {
+      throw new NotFoundException('No tenés una cuenta en ese comercio');
+    }
+    return ficha.id;
+  }
+}

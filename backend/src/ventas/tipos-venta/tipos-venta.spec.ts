@@ -8,6 +8,7 @@ import {
   bloquearCliente,
   buscarClienteDelComercio,
 } from '../../clientes/bloqueo-cliente.js';
+import { saldoDeCliente } from '../../clientes/saldos.js';
 import { leerCredito } from '../../credito/estado-credito.js';
 import { evaluarCredito } from '../../credito/evaluar-credito.js';
 import { VentaAlContado } from './venta-al-contado.js';
@@ -19,6 +20,7 @@ vi.mock('../../clientes/bloqueo-cliente.js', () => ({
   bloquearCliente: vi.fn(),
   buscarClienteDelComercio: vi.fn(),
 }));
+vi.mock('../../clientes/saldos.js', () => ({ saldoDeCliente: vi.fn() }));
 vi.mock('../../credito/estado-credito.js', () => ({ leerCredito: vi.fn() }));
 
 const $ = (valor: string) => new Prisma.Decimal(valor);
@@ -146,5 +148,34 @@ describe('VentaACredito', () => {
       }),
     ).rejects.toThrow(ConflictException);
     expect(leerCredito).not.toHaveBeenCalled();
+  });
+});
+
+describe('validarAnulacion (se llama con la venta ya marcada como anulada)', () => {
+  const venta = { id: 7, comercioId: 1, clienteId: 2, total: $('3000') };
+
+  it('al contado no hay nada que revisar', async () => {
+    await expect(
+      new VentaAlContado().validarAnulacion(),
+    ).resolves.toBeUndefined();
+  });
+
+  it('fiado: si el saldo queda en cero o más, se permite', async () => {
+    vi.mocked(bloquearCliente).mockResolvedValue(carlos);
+    vi.mocked(saldoDeCliente).mockResolvedValue($('0'));
+    await expect(
+      new VentaACredito().validarAnulacion(tx, venta),
+    ).resolves.toBeUndefined();
+    expect(bloquearCliente).toHaveBeenCalledWith(tx, 1, 2);
+  });
+
+  it('fiado: si ya la pagó (el saldo quedaría negativo), se rechaza', async () => {
+    vi.mocked(bloquearCliente).mockResolvedValue(carlos);
+    vi.mocked(saldoDeCliente).mockResolvedValue($('-3000'));
+    await expect(
+      new VentaACredito().validarAnulacion(tx, venta),
+    ).rejects.toThrow(
+      'Con este cambio, Carlos Ruiz quedaría con $3.000,00 a favor, porque ya pagó esa parte. Primero anulá pagos por al menos esa cifra.',
+    );
   });
 });

@@ -10,7 +10,8 @@ import {
 /**
  * Estrategia para las ventas AL CONTADO: se pagan en el momento, así que
  * no tocan la cuenta corriente. El cliente es opcional (consumidor final);
- * si se indica, tiene que ser de este comercio y estar activo.
+ * si se indica, tiene que ser de este comercio y estar activo. Anularla
+ * no cambia ninguna deuda, así que no hay nada que revisar.
  */
 @Injectable()
 export class VentaAlContado implements TipoDeVenta {
@@ -26,4 +27,7 @@ export class VentaAlContado implements TipoDeVenta {
     );
     exigirClienteActivo(cliente);
   }
+
+  // La plata se devuelve en el momento: la libreta no cambia.
+  async validarAnulacion(): Promise<void> {}
 }

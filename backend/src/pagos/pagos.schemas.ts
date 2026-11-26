@@ -68,3 +68,8 @@ export interface PagoRespuesta {
 export interface PagoRegistrado extends PagoRespuesta {
   saldoRestante: string;
 }
+
+/** Respuesta al anular un pago: incluye cuánto debe ahora. */
+export interface PagoAnulado extends PagoRespuesta {
+  saldoCliente: string;
+}

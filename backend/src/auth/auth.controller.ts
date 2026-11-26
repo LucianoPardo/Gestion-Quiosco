@@ -18,17 +18,17 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
 import { AuthService, type PerfilUsuario } from './auth.service.js';
 import {
   loginSchema,
+  registroClienteSchema,
   registroSchema,
   type Login,
   type Registro,
+  type RegistroCliente,
 } from './auth.schemas.js';
 import { COOKIE_SESION, opcionesCookieSesion } from './sesion.constants.js';
-
-/** Máximo 10 intentos por minuto desde la misma IP en registro y login. */
-const LIMITE_INTENTOS = { default: { limit: 10, ttl: 60_000 } };
 
 @ApiTags('Autenticación')
 @Controller('auth')
@@ -55,6 +55,23 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<PerfilUsuario> {
     const perfil = await this.auth.registrar(datos);
+    await this.iniciarSesion(res, perfil.id);
+    return perfil;
+  }
+
+  @ApiOperation({
+    summary: 'Registrar un cliente con su código',
+    description:
+      'Crea la cuenta del cliente, la vincula con su ficha usando el código que le dio el comercio y lo deja con la sesión iniciada. Si ya tiene cuenta, tiene que iniciar sesión y usar POST /mi-cuenta/vincular.',
+  })
+  @Public()
+  @Throttle(LIMITE_INTENTOS)
+  @Post('registro-cliente')
+  async registroCliente(
+    @Body({ schema: registroClienteSchema }) datos: RegistroCliente,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<PerfilUsuario> {
+    const perfil = await this.auth.registrarCliente(datos);
     await this.iniciarSesion(res, perfil.id);
     return perfil;
   }
@@ -93,7 +110,8 @@ export class AuthController {
 
   @ApiOperation({
     summary: 'Usuario actual',
-    description: 'Datos del usuario con sesión iniciada y sus comercios.',
+    description:
+      'Datos del usuario con sesión iniciada: los comercios donde trabaja y los comercios donde es cliente.',
   })
   @ApiCookieAuth(COOKIE_SESION)
   // Cualquier usuario con sesión puede ver sus propios datos.

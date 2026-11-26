@@ -51,7 +51,7 @@ API de Gestión Quiosco: ventas, clientes y cuentas corrientes para pequeños co
 | `npm run start:dev`  | Servidor en modo desarrollo (se reinicia al guardar)    |
 | `npm run build`      | Compila el proyecto                                     |
 | `npm test`           | Pruebas unitarias                                       |
-| `npm run test:e2e`   | Pruebas de punta a punta                                |
+| `npm run test:e2e`   | Pruebas de punta a punta (usan la base `gestion_quiosco_test`, que vacían y recargan en cada corrida) |
 | `npm run lint`       | Revisa el código                                        |
 | `npm run db:migrar`  | Aplica cambios del modelo de datos a la base            |
 | `npm run db:seed`    | Carga los datos de prueba                               |

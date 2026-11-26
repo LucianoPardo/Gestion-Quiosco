@@ -14,7 +14,8 @@ import type { ClienteBasico } from '../../clientes/bloqueo-cliente.js';
  * Como en el quiosco: el cajero atiende igual a todos, pero según cómo
  * paga el cliente sigue una receta distinta. Al contado, cobra y listo.
  * Fiado, revisa la libreta: si tiene crédito, si no se pasa del límite y
- * si está al día con el plazo.
+ * si está al día con el plazo. Y para anular pasa lo mismo: una venta al
+ * contado se anula sin más, una fiada no puede dejarle saldo a favor.
  *
  * Para sumar un tipo de venta nuevo se escribe otra clase que cumpla esta
  * interfaz, sin tocar las que ya existen.
@@ -28,7 +29,16 @@ export interface TipoDeVenta {
     tx: Prisma.TransactionClient,
     venta: VentaNueva,
   ): Promise<void>;
-  // Día 4: validarAnulacion(), para las reglas de anulación de cada tipo.
+
+  /**
+   * Revisa que anular la venta deje todo en regla. Se llama DESPUÉS de
+   * marcarla como anulada, dentro de la misma transacción: si lanza un
+   * error, se deshace todo y la venta queda como estaba.
+   */
+  validarAnulacion(
+    tx: Prisma.TransactionClient,
+    venta: VentaRegistrada,
+  ): Promise<void>;
 }
 
 /** Lo que necesitan saber las estrategias de una venta por registrar. */
@@ -37,6 +47,11 @@ export interface VentaNueva {
   /** null = consumidor final. */
   clienteId: number | null;
   total: Prisma.Decimal;
+}
+
+/** Venta ya registrada que se está anulando. */
+export interface VentaRegistrada extends VentaNueva {
+  id: number;
 }
 
 /** A un cliente dado de baja no se le vende (pero sí se le cobra). */

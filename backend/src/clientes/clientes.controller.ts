@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
@@ -21,11 +22,14 @@ import { ClientesService } from './clientes.service.js';
 import { CuentaCorrienteService } from './cuenta-corriente.service.js';
 import {
   crearClienteSchema,
+  fijarSaldoInicialSchema,
   filtroCuentaSchema,
   modificarClienteSchema,
   type ClienteRespuesta,
+  type CodigoVinculacionRespuesta,
   type CrearCliente,
   type CuentaCorriente,
+  type FijarSaldoInicial,
   type FiltroCuenta,
   type ModificarCliente,
 } from './clientes.schemas.js';
@@ -106,5 +110,45 @@ export class ClientesController {
     @Body({ schema: modificarClienteSchema }) datos: ModificarCliente,
   ): Promise<ClienteRespuesta> {
     return this.clientes.modificar(comercioId, clienteId, usuarioId, datos);
+  }
+
+  @ApiOperation({
+    summary: 'Corregir (o cargar) el saldo inicial',
+    description:
+      'Solo el dueño. La deuda que traía anotada en la libreta. El saldo inicial anterior queda anulado y enlazado con el nuevo. No puede quedar por debajo de lo que el cliente ya pagó.',
+  })
+  @PermisoComercio('administrar')
+  @Put(':clienteId/saldo-inicial')
+  fijarSaldoInicial(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @CurrentUser('id') usuarioId: number,
+    @Body({ schema: fijarSaldoInicialSchema }) datos: FijarSaldoInicial,
+  ): Promise<ClienteRespuesta> {
+    return this.clientes.fijarSaldoInicial(
+      comercioId,
+      clienteId,
+      usuarioId,
+      datos,
+    );
+  }
+
+  @ApiOperation({
+    summary: 'Generar el código de vinculación del cliente',
+    description:
+      'Requiere el permiso "gestionar clientes". El cliente lo usa una sola vez para vincular su cuenta y ver su panel. Generar uno nuevo invalida el anterior.',
+  })
+  @PermisoComercio('gestionarClientes')
+  @Post(':clienteId/codigo')
+  generarCodigo(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @CurrentUser('id') usuarioId: number,
+  ): Promise<CodigoVinculacionRespuesta> {
+    return this.clientes.generarCodigoVinculacion(
+      comercioId,
+      clienteId,
+      usuarioId,
+    );
   }
 }

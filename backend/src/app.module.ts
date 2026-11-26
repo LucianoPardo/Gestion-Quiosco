@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
@@ -13,6 +14,8 @@ import { ProductosModule } from './productos/productos.module.js';
 import { CreditoModule } from './credito/credito.module.js';
 import { VentasModule } from './ventas/ventas.module.js';
 import { PagosModule } from './pagos/pagos.module.js';
+import { MiCuentaModule } from './mi-cuenta/mi-cuenta.module.js';
+import { ErroresEnCastellanoFilter } from './comun/errores-en-castellano.filter.js';
 import { SaludController } from './salud/salud.controller.js';
 
 @Module({
@@ -36,7 +39,10 @@ import { SaludController } from './salud/salud.controller.js';
     CreditoModule,
     VentasModule,
     PagosModule,
+    MiCuentaModule,
   ],
   controllers: [SaludController],
+  // Traduce al castellano los errores que llegan en inglés (401, 403, ...).
+  providers: [{ provide: APP_FILTER, useClass: ErroresEnCastellanoFilter }],
 })
 export class AppModule {}

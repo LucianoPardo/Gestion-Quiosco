@@ -42,11 +42,15 @@ const NOMBRE_MEDIO: Record<MedioPago, string> = {
  * Suman a la deuda las ventas fiadas (y el saldo inicial) y restan los
  * pagos. Las ventas al contado y lo anulado aparecen en la lista pero no
  * mueven el saldo (su `saldo` es null).
+ *
+ * Con `conNotas: false` (la vista del cliente) no se muestran las notas
+ * internas que el comercio escribe en los pagos.
  */
 export function armarMovimientos(
   saldoAnterior: Prisma.Decimal,
   ventas: VentaDeCuenta[],
   pagos: PagoDeCuenta[],
+  { conNotas }: { conNotas: boolean } = { conNotas: true },
 ): MovimientoCuenta[] {
   const sinSaldo = [
     ...ventas.map((venta) => ({
@@ -74,9 +78,10 @@ export function armarMovimientos(
         tipo: 'PAGO' as const,
         id: pago.id,
         fecha: pago.creadoEn,
-        descripcion: pago.nota
-          ? `${NOMBRE_MEDIO[pago.medio]}: ${pago.nota}`
-          : NOMBRE_MEDIO[pago.medio],
+        descripcion:
+          pago.nota && conNotas
+            ? `${NOMBRE_MEDIO[pago.medio]}: ${pago.nota}`
+            : NOMBRE_MEDIO[pago.medio],
         importe: formatearImporte(pago.monto),
         estado: pago.estado,
       },

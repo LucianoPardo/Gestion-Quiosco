@@ -1,16 +1,26 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
-import { formatearImporte } from '../comun/dinero.js';
+import { formatearImporte, importeEnPesos } from '../comun/dinero.js';
+import { esViolacionUnica } from '../comun/errores-prisma.js';
 import type { FiltroListado } from '../comun/esquemas.js';
 import { ComercioPolicy } from '../comercios/comercio.policy.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
+import { marcarVentaAnulada } from '../ventas/anular-venta.js';
+import { bloquearCliente, TX_CON_BLOQUEO } from './bloqueo-cliente.js';
+import { generarCodigo, mostrarCodigo } from './codigo-vinculacion.js';
 import { saldoDeCliente, saldosDeClientes } from './saldos.js';
 import type {
   ClienteRespuesta,
+  CodigoVinculacionRespuesta,
   CrearCliente,
+  FijarSaldoInicial,
   ModificarCliente,
 } from './clientes.schemas.js';
 
@@ -43,6 +53,43 @@ function aRespuesta(
     saldo: formatearImporte(saldo),
     creadoEn: fila.creadoEn,
   };
+}
+
+/**
+ * Registra la deuda de la libreta como una venta a crédito marcada como
+ * saldo inicial, con un solo renglón. No pasa por las reglas de crédito:
+ * no es una venta nueva, es deuda que ya existía.
+ */
+function crearSaldoInicial(
+  tx: Prisma.TransactionClient,
+  datos: {
+    comercioId: number;
+    clienteId: number;
+    usuarioId: number;
+    monto: string;
+    reemplazaAVentaId: number | null;
+  },
+): Promise<{ id: number }> {
+  return tx.venta.create({
+    data: {
+      comercioId: datos.comercioId,
+      clienteId: datos.clienteId,
+      tipo: 'CREDITO',
+      esSaldoInicial: true,
+      total: datos.monto,
+      creadoPorId: datos.usuarioId,
+      reemplazaAVentaId: datos.reemplazaAVentaId,
+      items: {
+        create: {
+          descripcion: DESCRIPCION_SALDO_INICIAL,
+          precioUnitario: datos.monto,
+          cantidad: 1,
+          subtotal: datos.monto,
+        },
+      },
+    },
+    select: { id: true },
+  });
 }
 
 /**
@@ -136,24 +183,12 @@ export class ClientesService {
         return aRespuesta(fila, new Prisma.Decimal(0));
       }
 
-      const venta = await tx.venta.create({
-        data: {
-          comercioId,
-          clienteId: fila.id,
-          tipo: 'CREDITO',
-          esSaldoInicial: true,
-          total: datos.saldoInicial,
-          creadoPorId: usuario.id,
-          items: {
-            create: {
-              descripcion: DESCRIPCION_SALDO_INICIAL,
-              precioUnitario: datos.saldoInicial,
-              cantidad: 1,
-              subtotal: datos.saldoInicial,
-            },
-          },
-        },
-        select: { id: true },
+      const venta = await crearSaldoInicial(tx, {
+        comercioId,
+        clienteId: fila.id,
+        usuarioId: usuario.id,
+        monto: datos.saldoInicial,
+        reemplazaAVentaId: null,
       });
       await registrarAuditoria(tx, {
         comercioId,
@@ -165,6 +200,114 @@ export class ClientesService {
       });
       return aRespuesta(fila, new Prisma.Decimal(datos.saldoInicial));
     });
+  }
+
+  /**
+   * Corrige la deuda de la libreta (o la carga, si al crear el cliente no
+   * se cargó). Solo el dueño. El saldo inicial anterior queda ANULADO y
+   * enlazado con el nuevo. No puede quedar por debajo de lo que el
+   * cliente ya pagó (no se admite saldo a favor).
+   */
+  fijarSaldoInicial(
+    comercioId: number,
+    clienteId: number,
+    usuarioId: number,
+    datos: FijarSaldoInicial,
+  ): Promise<ClienteRespuesta> {
+    return this.prisma.$transaction(async (tx) => {
+      await bloquearCliente(tx, comercioId, clienteId);
+      const fila = await this.buscar(tx, comercioId, clienteId);
+      const actual = await tx.venta.findFirst({
+        where: {
+          comercioId,
+          clienteId,
+          esSaldoInicial: true,
+          estado: 'ACTIVA',
+        },
+        orderBy: { id: 'desc' },
+        select: { id: true, total: true },
+      });
+      if (actual?.total.equals(datos.monto)) {
+        return aRespuesta(
+          fila,
+          await saldoDeCliente(tx, comercioId, clienteId),
+        );
+      }
+
+      if (actual) {
+        await marcarVentaAnulada(tx, actual.id, usuarioId, datos.motivo);
+      }
+      const venta = await crearSaldoInicial(tx, {
+        comercioId,
+        clienteId,
+        usuarioId,
+        monto: datos.monto,
+        reemplazaAVentaId: actual?.id ?? null,
+      });
+      const saldo = await saldoDeCliente(tx, comercioId, clienteId);
+      if (saldo.isNegative()) {
+        throw new ConflictException(
+          `Con este saldo inicial, ${fila.nombre} quedaría con ${importeEnPesos(saldo.negated())} a favor, porque ya pagó más que eso. Primero anulá pagos por al menos esa cifra.`,
+        );
+      }
+
+      await registrarAuditoria(tx, {
+        comercioId,
+        usuarioId,
+        accion: actual ? 'SALDO_INICIAL_CORREGIDO' : 'SALDO_INICIAL_CARGADO',
+        entidad: 'venta',
+        entidadId: venta.id,
+        antes: actual
+          ? { ventaId: actual.id, total: formatearImporte(actual.total) }
+          : undefined,
+        despues: { clienteId, total: datos.monto, motivo: datos.motivo },
+      });
+      return aRespuesta(fila, saldo);
+    }, TX_CON_BLOQUEO);
+  }
+
+  /**
+   * Genera el código con el que el cliente vincula su cuenta (para ver su
+   * panel). Generar uno nuevo invalida el anterior. Si la ficha ya está
+   * vinculada a una cuenta, no se genera.
+   */
+  async generarCodigoVinculacion(
+    comercioId: number,
+    clienteId: number,
+    usuarioId: number,
+  ): Promise<CodigoVinculacionRespuesta> {
+    await this.buscar(this.prisma, comercioId, clienteId);
+
+    // El código es único en toda la base: si por casualidad sale uno que
+    // ya existe, se prueba con otro.
+    for (let intento = 0; intento < 5; intento++) {
+      const codigo = generarCodigo();
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          const { count } = await tx.cliente.updateMany({
+            where: { id: clienteId, comercioId, usuarioId: null },
+            data: { codigoVinculacion: codigo },
+          });
+          if (count === 0) {
+            throw new ConflictException(
+              'Este cliente ya vinculó su cuenta: no necesita un código',
+            );
+          }
+          // El código no se guarda en la auditoría: es como una contraseña.
+          await registrarAuditoria(tx, {
+            comercioId,
+            usuarioId,
+            accion: 'CODIGO_VINCULACION_GENERADO',
+            entidad: 'cliente',
+            entidadId: clienteId,
+          });
+        });
+        return { codigo: mostrarCodigo(codigo) };
+      } catch (error) {
+        if (!esViolacionUnica(error)) throw error;
+      }
+    }
+    throw new Error('No se pudo generar un código de vinculación único');
   }
 
   /** Modifica datos del cliente, o lo da de baja / reactiva. */

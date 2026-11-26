@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { registrarAuditoria } from '../comun/auditoria.js';
@@ -17,6 +21,7 @@ import {
 import { saldoDeCliente } from '../clientes/saldos.js';
 import type {
   FiltroPagos,
+  PagoAnulado,
   PagoRegistrado,
   PagoRespuesta,
   RegistrarPago,
@@ -118,6 +123,60 @@ export class PagosService {
         ...aRespuesta(pago),
         saldoRestante: formatearImporte(saldo.minus(monto)),
       };
+    }, TX_CON_BLOQUEO);
+  }
+
+  /**
+   * Anula un pago (regla 8): queda en el historial como ANULADO y vuelve a
+   * sumar a la deuda. Si con eso el cliente queda con un plazo vencido sin
+   * cumplir, vuelve a no poder fiar.
+   */
+  anular(
+    comercioId: number,
+    pagoId: number,
+    usuarioId: number,
+    motivo: string,
+  ): Promise<PagoAnulado> {
+    return this.prisma.$transaction(async (tx) => {
+      const pago = await tx.pago.findFirst({
+        where: { id: pagoId, comercioId },
+        select: { clienteId: true, estado: true },
+      });
+      if (!pago) {
+        throw new NotFoundException('No existe ese pago en este comercio');
+      }
+      await bloquearCliente(tx, comercioId, pago.clienteId);
+
+      // Solo cambia si sigue activo: si dos personas lo anulan a la vez,
+      // la segunda recibe "ya está anulado".
+      const { count } = await tx.pago.updateMany({
+        where: { id: pagoId, estado: 'ACTIVA' },
+        data: {
+          estado: 'ANULADA',
+          anuladoEn: new Date(),
+          anuladoPorId: usuarioId,
+          motivoAnulacion: motivo,
+        },
+      });
+      if (count === 0) {
+        throw new ConflictException('El pago ya está anulado');
+      }
+      await registrarAuditoria(tx, {
+        comercioId,
+        usuarioId,
+        accion: 'PAGO_ANULADO',
+        entidad: 'pago',
+        entidadId: pagoId,
+        antes: { estado: 'ACTIVA' },
+        despues: { estado: 'ANULADA', motivo },
+      });
+
+      const fila = await tx.pago.findUniqueOrThrow({
+        where: { id: pagoId },
+        select: CAMPOS_PAGO,
+      });
+      const saldo = await saldoDeCliente(tx, comercioId, pago.clienteId);
+      return { ...aRespuesta(fila), saldoCliente: formatearImporte(saldo) };
     }, TX_CON_BLOQUEO);
   }
 

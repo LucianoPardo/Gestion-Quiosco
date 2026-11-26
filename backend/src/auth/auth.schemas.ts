@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { codigoVinculacionSchema } from '../clientes/codigo-vinculacion.js';
 
 /** Email normalizado: sin espacios y en minúsculas. */
 export const emailSchema = z
@@ -26,6 +27,15 @@ export const registroSchema = z.strictObject({
     .meta({ example: 'Almacén La Esquina' }),
 });
 export type Registro = z.infer<typeof registroSchema>;
+
+/** Registro de un cliente con el código que le dio el comercio. */
+export const registroClienteSchema = z.strictObject({
+  nombre: z.string().trim().min(2).max(100).meta({ example: 'Carlos Ruiz' }),
+  email: emailSchema.meta({ example: 'carlos@ejemplo.com' }),
+  password: passwordNuevaSchema.meta({ example: 'Demo1234!' }),
+  codigo: codigoVinculacionSchema,
+});
+export type RegistroCliente = z.infer<typeof registroClienteSchema>;
 
 export const loginSchema = z.strictObject({
   email: emailSchema.meta({ example: 'dueno@quiosco.test' }),

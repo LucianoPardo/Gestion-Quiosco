@@ -1,0 +1,77 @@
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { parse } from 'dotenv';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+import { crearAdaptadorMysql } from '../src/prisma/adaptador-mysql.js';
+
+/**
+ * Base de datos de las pruebas de punta a punta: gestion_quiosco_test.
+ *
+ * Es una base APARTE: las pruebas la vacían y la vuelven a llenar con los
+ * datos de ejemplo, así que nunca se usa la base de desarrollo. Por
+ * seguridad, todo lo que borra datos se niega a seguir si el nombre de la
+ * base no termina en "_test".
+ *
+ * La dirección se arma con la misma de DATABASE_URL (usuario, clave,
+ * servidor) cambiando solo el nombre de la base. Se puede indicar otra con
+ * TEST_DATABASE_URL.
+ */
+export function urlBaseDePrueba(): string {
+  const archivo = parse(readFileSync('.env'));
+  const explicita = process.env.TEST_DATABASE_URL ?? archivo.TEST_DATABASE_URL;
+  const url = new URL(explicita ?? archivo.DATABASE_URL);
+  if (!explicita) url.pathname = '/gestion_quiosco_test';
+  exigirBaseDePrueba(url.pathname.slice(1));
+  return url.toString();
+}
+
+export function exigirBaseDePrueba(nombre: string): void {
+  if (!nombre.endsWith('_test')) {
+    throw new Error(
+      `Las pruebas solo corren contra una base terminada en "_test" (se recibió "${nombre}")`,
+    );
+  }
+}
+
+const TABLAS = [
+  'auditoria',
+  'venta_items',
+  'pagos',
+  'ventas',
+  'condiciones_credito',
+  'productos',
+  'clientes',
+  'miembros_comercio',
+  'comercios',
+  'usuarios',
+];
+
+/**
+ * Deja la base de prueba como recién creada con los datos de ejemplo:
+ * vacía todas las tablas y corre el seed. Cada archivo de pruebas la
+ * llama al empezar, así no depende de lo que hizo otro.
+ */
+export async function reiniciarBase(): Promise<void> {
+  const url = urlBaseDePrueba();
+  const prisma = new PrismaClient({ adapter: crearAdaptadorMysql(url) });
+  try {
+    // Todo en la misma conexión: SET FOREIGN_KEY_CHECKS vale por conexión.
+    await prisma.$transaction(async (tx) => {
+      const [{ base }] = await tx.$queryRaw<
+        { base: string }[]
+      >`SELECT DATABASE() AS base`;
+      exigirBaseDePrueba(base);
+      await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
+      for (const tabla of TABLAS) {
+        await tx.$executeRawUnsafe(`TRUNCATE TABLE \`${tabla}\``);
+      }
+      await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1');
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+  execSync('npx tsx prisma/seed.ts', {
+    env: { ...process.env, DATABASE_URL: url },
+    stdio: 'pipe',
+  });
+}

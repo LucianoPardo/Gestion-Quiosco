@@ -18,10 +18,15 @@ import type { CuentaCorriente, FiltroCuenta } from './clientes.schemas.js';
 export class CuentaCorrienteService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Con `paraCliente: true` (el panel del cliente) no se muestran las
+   * notas internas que el comercio escribe en los pagos.
+   */
   obtener(
     comercioId: number,
     clienteId: number,
     filtro: FiltroCuenta,
+    { paraCliente }: { paraCliente: boolean } = { paraCliente: false },
   ): Promise<CuentaCorriente> {
     // Una sola transacción para leer todo "en la misma foto": si entra un
     // pago en el medio, el saldo y los movimientos no quedan desparejos.
@@ -74,7 +79,9 @@ export class CuentaCorrienteService {
         desde: filtro.desde ?? null,
         hasta: filtro.hasta ?? null,
         saldoAnterior: formatearImporte(saldoAnterior),
-        movimientos: armarMovimientos(saldoAnterior, ventas, pagos),
+        movimientos: armarMovimientos(saldoAnterior, ventas, pagos, {
+          conNotas: !paraCliente,
+        }),
       };
     });
   }

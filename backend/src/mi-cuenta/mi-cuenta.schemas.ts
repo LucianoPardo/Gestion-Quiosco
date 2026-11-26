@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import { codigoVinculacionSchema } from '../clientes/codigo-vinculacion.js';
+import type { EstadoOperacion, TipoVenta } from '../generated/prisma/enums.js';
+import type { RenglonRespuesta } from '../ventas/ventas.schemas.js';
+
+export const vincularSchema = z.strictObject({
+  codigo: codigoVinculacionSchema,
+});
+export type Vincular = z.infer<typeof vincularSchema>;
+
+/** Un comercio donde el usuario es cliente, con cómo está su cuenta. */
+export interface ComercioDelCliente {
+  comercio: { id: number; nombre: string };
+  /** Lo que debe hoy en ese comercio. */
+  saldo: string;
+  puedeFiar: boolean;
+  /** Por qué no puede fiar; null si puede. */
+  motivo: string | null;
+}
+
+/**
+ * Una compra vista por el cliente: sus renglones, sin datos internos del
+ * comercio (qué empleado atendió o quién la anuló).
+ */
+export interface CompraDetalle {
+  id: number;
+  creadoEn: Date;
+  tipo: TipoVenta;
+  estado: EstadoOperacion;
+  total: string;
+  esSaldoInicial: boolean;
+  items: RenglonRespuesta[];
+  anulacion: { anuladaEn: Date; motivo: string | null } | null;
+}

@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { AuthorizationService } from '@nestjs/authorization';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { TipoVenta } from '../generated/prisma/enums.js';
@@ -12,11 +17,15 @@ import {
 } from '../comun/paginacion.js';
 import { aAnulacion } from '../comun/respuestas.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
+import { ComercioPolicy } from '../comercios/comercio.policy.js';
+import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
+import { marcarVentaAnulada } from './anular-venta.js';
 import { armarRenglones } from './renglones.js';
 import type { TipoDeVenta } from './tipos-venta/tipo-de-venta.js';
 import { VentaAlContado } from './tipos-venta/venta-al-contado.js';
 import { VentaACredito } from './tipos-venta/venta-a-credito.js';
 import type {
+  CorregirVenta,
   CrearVenta,
   FiltroVentas,
   VentaDetalle,
@@ -41,6 +50,8 @@ const CAMPOS_DETALLE = {
   anuladaEn: true,
   anuladaPor: PERSONA,
   motivoAnulacion: true,
+  reemplazaAVentaId: true,
+  reemplazadaPor: { select: { id: true } },
   items: {
     select: {
       productoId: true,
@@ -53,8 +64,21 @@ const CAMPOS_DETALLE = {
   },
 } as const;
 
+/** Lo que hace falta saber de una venta para anularla. */
+const CAMPOS_PARA_ANULAR = {
+  id: true,
+  tipo: true,
+  clienteId: true,
+  total: true,
+  estado: true,
+  esSaldoInicial: true,
+} as const;
+
 type FilaResumen = Prisma.VentaGetPayload<{ select: typeof CAMPOS_RESUMEN }>;
 type FilaDetalle = Prisma.VentaGetPayload<{ select: typeof CAMPOS_DETALLE }>;
+type FilaParaAnular = Prisma.VentaGetPayload<{
+  select: typeof CAMPOS_PARA_ANULAR;
+}>;
 
 function aResumen(fila: FilaResumen): VentaResumen {
   return {
@@ -84,6 +108,8 @@ function aDetalle(fila: FilaDetalle): VentaDetalle {
       fila.anuladaPor,
       fila.motivoAnulacion,
     ),
+    reemplazaAVentaId: fila.reemplazaAVentaId,
+    reemplazadaPorVentaId: fila.reemplazadaPor?.id ?? null,
   };
 }
 
@@ -102,6 +128,7 @@ export class VentasService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly authorization: AuthorizationService,
     alContado: VentaAlContado,
     aCredito: VentaACredito,
   ) {
@@ -118,43 +145,102 @@ export class VentasService {
     usuarioId: number,
     datos: CrearVenta,
   ): Promise<VentaDetalle> {
+    return this.prisma.$transaction(
+      (tx) => this.crearVenta(tx, comercioId, usuarioId, datos, null),
+      TX_CON_BLOQUEO,
+    );
+  }
+
+  /**
+   * Anula una venta (regla 8): queda en el historial como ANULADA y deja
+   * de contar para el saldo. La estrategia del tipo de venta revisa que
+   * el resultado quede en regla. El saldo inicial solo lo anula el dueño.
+   */
+  anular(
+    comercioId: number,
+    usuario: UsuarioAutenticado,
+    ventaId: number,
+    motivo: string,
+  ): Promise<VentaDetalle> {
     return this.prisma.$transaction(async (tx) => {
-      const { renglones, total } = await armarRenglones(
+      const venta = await this.buscarParaAnular(tx, comercioId, ventaId);
+      if (venta.esSaldoInicial) {
+        // 403 si no es el dueño: el saldo inicial es cosa suya.
+        await this.authorization.authorize(
+          ComercioPolicy,
+          'administrar',
+          usuario,
+          comercioId,
+        );
+      }
+
+      await marcarVentaAnulada(tx, venta.id, usuario.id, motivo);
+      // Se elige la estrategia según el tipo, y se la usa sin saber cuál es.
+      await this.tipos[venta.tipo].validarAnulacion(tx, {
+        ...venta,
+        comercioId,
+      });
+      await registrarAuditoria(tx, {
+        comercioId,
+        usuarioId: usuario.id,
+        accion: 'VENTA_ANULADA',
+        entidad: 'venta',
+        entidadId: venta.id,
+        antes: { estado: 'ACTIVA' },
+        despues: { estado: 'ANULADA', motivo },
+      });
+      return this.leerDetalle(tx, comercioId, venta.id);
+    }, TX_CON_BLOQUEO);
+  }
+
+  /**
+   * Corrige una venta: anula la original y registra la correcta, que
+   * queda enlazada con ella. Todo en una transacción: si la nueva no se
+   * puede registrar (por ejemplo, porque pasa el límite de crédito), la
+   * original sigue como estaba.
+   */
+  corregir(
+    comercioId: number,
+    usuarioId: number,
+    ventaId: number,
+    datos: CorregirVenta,
+  ): Promise<VentaDetalle> {
+    return this.prisma.$transaction(async (tx) => {
+      const original = await this.buscarParaAnular(tx, comercioId, ventaId);
+      if (original.esSaldoInicial) {
+        throw new ConflictException(
+          'El saldo inicial se corrige desde la ficha del cliente (PUT /clientes/:clienteId/saldo-inicial)',
+        );
+      }
+
+      await marcarVentaAnulada(tx, original.id, usuarioId, datos.motivo);
+      // Primero se registra la nueva (con el saldo ya sin la original) y
+      // después se revisa que anular la original no deje saldo a favor.
+      const nueva = await this.crearVenta(
         tx,
         comercioId,
-        datos.items,
+        usuarioId,
+        datos,
+        original.id,
       );
-      const clienteId = datos.clienteId ?? null;
-
-      // Se elige la estrategia según el tipo, y se la usa sin saber cuál es.
-      const tipoDeVenta = this.tipos[datos.tipo];
-      await tipoDeVenta.validarRegistro(tx, { comercioId, clienteId, total });
-
-      const venta = await tx.venta.create({
-        data: {
-          comercioId,
-          clienteId,
-          tipo: datos.tipo,
-          total,
-          creadoPorId: usuarioId,
-          items: { create: renglones },
-        },
-        select: CAMPOS_DETALLE,
+      await this.tipos[original.tipo].validarAnulacion(tx, {
+        ...original,
+        comercioId,
       });
       await registrarAuditoria(tx, {
         comercioId,
         usuarioId,
-        accion: 'VENTA_REGISTRADA',
+        accion: 'VENTA_CORREGIDA',
         entidad: 'venta',
-        entidadId: venta.id,
+        entidadId: original.id,
+        antes: { estado: 'ACTIVA' },
         despues: {
-          tipo: venta.tipo,
-          clienteId,
-          total: formatearImporte(total),
-          renglones: renglones.length,
+          estado: 'ANULADA',
+          motivo: datos.motivo,
+          reemplazadaPorVentaId: nueva.id,
         },
       });
-      return aDetalle(venta);
+      return nueva;
     }, TX_CON_BLOQUEO);
   }
 
@@ -183,8 +269,85 @@ export class VentasService {
     return armarPagina(filas.map(aResumen), total, filtro);
   }
 
-  async obtener(comercioId: number, ventaId: number): Promise<VentaDetalle> {
-    const venta = await this.prisma.venta.findFirst({
+  obtener(comercioId: number, ventaId: number): Promise<VentaDetalle> {
+    return this.leerDetalle(this.prisma, comercioId, ventaId);
+  }
+
+  /**
+   * Arma los renglones, deja que la estrategia del tipo revise sus
+   * reglas y guarda la venta con su auditoría.
+   */
+  private async crearVenta(
+    tx: Prisma.TransactionClient,
+    comercioId: number,
+    usuarioId: number,
+    datos: CrearVenta,
+    reemplazaAVentaId: number | null,
+  ): Promise<VentaDetalle> {
+    const { renglones, total } = await armarRenglones(
+      tx,
+      comercioId,
+      datos.items,
+    );
+    const clienteId = datos.clienteId ?? null;
+
+    // Se elige la estrategia según el tipo, y se la usa sin saber cuál es.
+    const tipoDeVenta = this.tipos[datos.tipo];
+    await tipoDeVenta.validarRegistro(tx, { comercioId, clienteId, total });
+
+    const venta = await tx.venta.create({
+      data: {
+        comercioId,
+        clienteId,
+        tipo: datos.tipo,
+        total,
+        creadoPorId: usuarioId,
+        reemplazaAVentaId,
+        items: { create: renglones },
+      },
+      select: CAMPOS_DETALLE,
+    });
+    await registrarAuditoria(tx, {
+      comercioId,
+      usuarioId,
+      accion: 'VENTA_REGISTRADA',
+      entidad: 'venta',
+      entidadId: venta.id,
+      despues: {
+        tipo: venta.tipo,
+        clienteId,
+        total: formatearImporte(total),
+        renglones: renglones.length,
+        reemplazaAVentaId,
+      },
+    });
+    return aDetalle(venta);
+  }
+
+  private async buscarParaAnular(
+    tx: Prisma.TransactionClient,
+    comercioId: number,
+    ventaId: number,
+  ): Promise<FilaParaAnular> {
+    const venta = await tx.venta.findFirst({
+      where: { id: ventaId, comercioId },
+      select: CAMPOS_PARA_ANULAR,
+    });
+    if (!venta) {
+      throw new NotFoundException('No existe esa venta en este comercio');
+    }
+    if (venta.estado === 'ANULADA') {
+      throw new ConflictException('La venta ya está anulada');
+    }
+    return venta;
+  }
+
+  private async leerDetalle(
+    db: Prisma.TransactionClient,
+    comercioId: number,
+    ventaId: number,
+  ): Promise<VentaDetalle> {
+    const venta = await db.venta.findFirst({
       where: { id: ventaId, comercioId },
       select: CAMPOS_DETALLE,
     });

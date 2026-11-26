@@ -54,6 +54,17 @@ export class ComercioPolicy {
     return this.tienePermiso(usuario, comercioId, 'anular');
   }
 
+  /** Corregir una venta es anularla y registrar otra: hacen falta los dos. */
+  async corregir(
+    usuario: UsuarioAutenticado | null,
+    comercioId: number,
+  ): Promise<boolean> {
+    const membresia = await this.membresia(usuario, comercioId);
+    if (membresia === null) return false;
+    const permisos = permisosDe(membresia);
+    return permisos.vender && permisos.anular;
+  }
+
   gestionarProductos(usuario: UsuarioAutenticado | null, comercioId: number) {
     return this.tienePermiso(usuario, comercioId, 'gestionarProductos');
   }

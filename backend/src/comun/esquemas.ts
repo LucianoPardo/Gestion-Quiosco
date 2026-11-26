@@ -32,6 +32,21 @@ export function textoOpcionalSchema(maximo: number) {
     .nullable();
 }
 
+/**
+ * Motivo de una anulación o corrección (regla 8). Es obligatorio: queda
+ * en el historial y en la auditoría.
+ */
+export const motivoSchema = z
+  .string()
+  .trim()
+  .min(3, 'Escribí el motivo (al menos 3 caracteres)')
+  .max(255, 'El motivo puede tener hasta 255 caracteres')
+  .meta({ example: 'Se cargó dos veces' });
+
+/** Cuerpo de las rutas de anulación. */
+export const anularSchema = z.strictObject({ motivo: motivoSchema });
+export type Anular = z.infer<typeof anularSchema>;
+
 /** Filtros comunes de los listados: búsqueda por nombre e inactivos. */
 export const filtroListadoSchema = z.object({
   buscar: z.string().trim().max(120).optional().meta({

@@ -1,14 +1,25 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { idSchema } from '../comun/esquemas.js';
+import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
+import { anularSchema, idSchema, type Anular } from '../comun/esquemas.js';
 import type { Pagina } from '../comun/paginacion.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { VentasService } from './ventas.service.js';
 import {
+  corregirVentaSchema,
   crearVentaSchema,
   filtroVentasSchema,
+  type CorregirVenta,
   type CrearVenta,
   type FiltroVentas,
   type VentaDetalle,
@@ -58,5 +69,38 @@ export class VentasController {
     @Param('ventaId', { schema: idSchema }) ventaId: number,
   ): Promise<VentaDetalle> {
     return this.ventas.obtener(comercioId, ventaId);
+  }
+
+  @ApiOperation({
+    summary: 'Anular una venta',
+    description:
+      'Requiere el permiso "anular" (el saldo inicial, solo el dueño). No se borra: queda ANULADA con quién, cuándo y por qué, y deja de contar para el saldo. Una venta fiada que el cliente ya pagó no se puede anular hasta anular el pago (no se admite saldo a favor).',
+  })
+  @PermisoComercio('anular')
+  @Post(':ventaId/anular')
+  @HttpCode(200)
+  anular(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('ventaId', { schema: idSchema }) ventaId: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Body({ schema: anularSchema }) datos: Anular,
+  ): Promise<VentaDetalle> {
+    return this.ventas.anular(comercioId, usuario, ventaId, datos.motivo);
+  }
+
+  @ApiOperation({
+    summary: 'Corregir una venta',
+    description:
+      'Requiere los permisos "vender" y "anular". Anula la venta y registra la correcta, enlazadas entre sí. Devuelve la venta nueva. Si la nueva no se puede registrar, la original queda como estaba.',
+  })
+  @PermisoComercio('corregir')
+  @Post(':ventaId/corregir')
+  corregir(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('ventaId', { schema: idSchema }) ventaId: number,
+    @CurrentUser('id') usuarioId: number,
+    @Body({ schema: corregirVentaSchema }) datos: CorregirVenta,
+  ): Promise<VentaDetalle> {
+    return this.ventas.corregir(comercioId, usuarioId, ventaId, datos);
   }
 }

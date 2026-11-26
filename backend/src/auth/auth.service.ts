@@ -1,11 +1,16 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { esViolacionUnica } from '../comun/errores-prisma.js';
 import { permisosDe, type MapaPermisos } from '../comun/permisos.js';
+import { CODIGO_INVALIDO, vincularFicha } from '../clientes/vinculacion.js';
 import type { RolMiembro } from '../generated/prisma/client.js';
-import type { Registro } from './auth.schemas.js';
+import type { Registro, RegistroCliente } from './auth.schemas.js';
 
 export interface ComercioDelUsuario {
   id: number;
@@ -20,6 +25,13 @@ export interface PerfilUsuario {
   email: string;
   /** Comercios donde trabaja (como dueño o empleado) y qué puede hacer en cada uno. */
   comercios: ComercioDelUsuario[];
+  /** Comercios donde es cliente (vinculó su cuenta con su ficha). */
+  cuentasCliente: CuentaClienteDelUsuario[];
+}
+
+export interface CuentaClienteDelUsuario {
+  comercioId: number;
+  nombre: string;
 }
 
 @Injectable()
@@ -69,6 +81,39 @@ export class AuthService {
     } catch (error) {
       if (esViolacionUnica(error)) {
         throw new ConflictException('Ya existe una cuenta con ese email');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Registra a un cliente y vincula su cuenta con su ficha usando el
+   * código que le dio el comercio. Si algo falla, no se crea la cuenta.
+   */
+  async registrarCliente(datos: RegistroCliente): Promise<PerfilUsuario> {
+    // Primero se revisa el código, que es rápido: así un código mal
+    // escrito no espera el cálculo del hash de la contraseña.
+    const ficha = await this.prisma.cliente.findFirst({
+      where: { codigoVinculacion: datos.codigo, usuarioId: null },
+      select: { id: true },
+    });
+    if (!ficha) throw new BadRequestException(CODIGO_INVALIDO);
+
+    const passwordHash = await this.passwordHasher.hash(datos.password);
+    try {
+      const usuarioId = await this.prisma.$transaction(async (tx) => {
+        const usuario = await tx.usuario.create({
+          data: { email: datos.email, nombre: datos.nombre, passwordHash },
+        });
+        await vincularFicha(tx, usuario.id, datos.codigo);
+        return usuario.id;
+      });
+      return this.perfil(usuarioId);
+    } catch (error) {
+      if (esViolacionUnica(error)) {
+        throw new ConflictException(
+          'Ya existe una cuenta con ese email. Iniciá sesión y cargá el código desde tu panel.',
+        );
       }
       throw error;
     }
@@ -131,6 +176,11 @@ export class AuthService {
             comercio: { select: { id: true, nombre: true } },
           },
         },
+        fichasCliente: {
+          where: { comercio: { activo: true } },
+          orderBy: { comercioId: 'asc' },
+          select: { comercio: { select: { id: true, nombre: true } } },
+        },
       },
     });
 
@@ -143,6 +193,10 @@ export class AuthService {
         nombre: m.comercio.nombre,
         rol: m.rol,
         permisos: permisosDe(m),
+      })),
+      cuentasCliente: usuario.fichasCliente.map((f) => ({
+        comercioId: f.comercio.id,
+        nombre: f.comercio.nombre,
       })),
     };
   }

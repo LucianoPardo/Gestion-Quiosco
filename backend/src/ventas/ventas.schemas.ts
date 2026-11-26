@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { importePositivoSchema } from '../comun/dinero.js';
-import { idSchema, textoSchema } from '../comun/esquemas.js';
+import { idSchema, motivoSchema, textoSchema } from '../comun/esquemas.js';
 import {
   filtroFechasSchema,
   MENSAJE_RANGO_INVALIDO,
@@ -94,6 +94,15 @@ export const crearVentaSchema = z.strictObject({
 export type CrearVenta = z.infer<typeof crearVentaSchema>;
 
 /**
+ * Corrección: la venta como tenía que ser, más el motivo. La original se
+ * anula y queda enlazada con la nueva (regla 8).
+ */
+export const corregirVentaSchema = crearVentaSchema.extend({
+  motivo: motivoSchema,
+});
+export type CorregirVenta = z.infer<typeof corregirVentaSchema>;
+
+/**
  * Búsqueda de ventas. Sin filtros trae las últimas (la pantalla rápida);
  * con filtros sirve para buscar ventas viejas o una en concreto.
  * No incluye los saldos iniciales: no son ventas del día, se ven en la
@@ -142,4 +151,8 @@ export interface VentaDetalle extends VentaResumen {
   esSaldoInicial: boolean;
   items: RenglonRespuesta[];
   anulacion: AnulacionRespuesta | null;
+  /** Si es una corrección: la venta que reemplaza (ya anulada). */
+  reemplazaAVentaId: number | null;
+  /** Si fue corregida: la venta que la reemplaza. */
+  reemplazadaPorVentaId: number | null;
 }

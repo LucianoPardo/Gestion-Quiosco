@@ -1,28 +1,15 @@
-import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
-import { z } from 'zod';
+import { configurarApp } from './configurar-app.js';
 import { AppModule } from './app.module.js';
 import { COOKIE_SESION } from './auth/sesion.constants.js';
 
-// Mensajes de validación en español.
-z.config(z.locales.es());
-
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-
-  // Todas las rutas de la API empiezan con /api.
-  app.setGlobalPrefix('api');
-  // Cabeceras de seguridad HTTP.
-  app.use(helmet());
-  // Permite leer la cookie de sesión.
-  app.use(cookieParser());
-  // Valida cada cuerpo/parámetro que declare un esquema Zod (@Body({ schema })).
-  app.useGlobalPipes(new StandardSchemaValidationPipe());
+  // Prefijo /api, seguridad, cookies y validación (lo mismo que usan las pruebas).
+  configurarApp(app);
   // Cierra la conexión a la base de forma ordenada al detener el servidor.
   app.enableShutdownHooks();
 

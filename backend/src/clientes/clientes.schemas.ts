@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { importePositivoSchema } from '../comun/dinero.js';
 import {
   MENSAJE_SIN_CAMBIOS,
+  motivoSchema,
   textoOpcionalSchema,
   textoSchema,
   tieneAlgunCampo,
@@ -61,6 +62,21 @@ export interface ClienteRespuesta {
   /** Lo que debe hoy, con dos decimales: "12400.00". */
   saldo: string;
   creadoEn: Date;
+}
+
+/** Corrección (o carga tardía) de la deuda de la libreta. Solo el dueño. */
+export const fijarSaldoInicialSchema = z.strictObject({
+  monto: importePositivoSchema.meta({
+    description: 'La deuda correcta que traía anotada en la libreta',
+    example: '12000.00',
+  }),
+  motivo: motivoSchema.meta({ example: 'Se cargó mal: eran $12.000' }),
+});
+export type FijarSaldoInicial = z.infer<typeof fijarSaldoInicialSchema>;
+
+export interface CodigoVinculacionRespuesta {
+  /** Código para darle al cliente, ej.: "K7M2-QX9P". Sirve una sola vez. */
+  codigo: string;
 }
 
 /** Filtro de la cuenta corriente: sin fechas trae todo el historial. */
