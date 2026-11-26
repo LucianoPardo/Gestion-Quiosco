@@ -32,7 +32,7 @@ export class MiCuentaController {
   @ApiOperation({
     summary: 'Sumar un comercio con su código',
     description:
-      'Para un cliente que ya tiene cuenta: vincula su cuenta con la ficha que tiene ese código. El código sirve una sola vez.',
+      'Vincula la cuenta con la ficha de cliente que tiene ese código, así el comercio aparece en el panel. Se puede sumar un comercio tras otro. El código sirve una sola vez.',
   })
   @Can.Anyone()
   @Throttle(LIMITE_INTENTOS)

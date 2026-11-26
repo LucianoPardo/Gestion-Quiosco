@@ -5,7 +5,7 @@ import { Bienvenida } from './paginas/acceso/Bienvenida';
 import { CrearCuenta } from './paginas/acceso/CrearCuenta';
 import { IniciarSesion } from './paginas/acceso/IniciarSesion';
 import { Dashboard } from './paginas/dashboard/Dashboard';
-import { MiCuentaProvisoria } from './paginas/MiCuentaProvisoria';
+import { MiCuenta } from './paginas/mi-cuenta/MiCuenta';
 import { NoEncontrada } from './paginas/NoEncontrada';
 import { Proximamente } from './paginas/Proximamente';
 import { RegistrarVenta } from './paginas/vender/RegistrarVenta';
@@ -106,7 +106,7 @@ const rutas = createBrowserRouter([
           },
         ],
       },
-      { path: '/mi-cuenta', element: <MiCuentaProvisoria /> },
+      { path: '/mi-cuenta', element: <MiCuenta /> },
     ],
   },
   { path: '*', element: <NoEncontrada /> },

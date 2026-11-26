@@ -32,6 +32,8 @@ describe('Panel del cliente', () => {
       password: PASSWORD_DEMO,
       ...datos,
     });
+  const vincular = (agente: Agente, codigo: string) =>
+    agente.post('/api/mi-cuenta/vincular').send({ codigo });
 
   beforeAll(async () => {
     await reiniciarBase();
@@ -46,36 +48,64 @@ describe('Panel del cliente', () => {
 
   afterAll(() => app.close());
 
-  it('el comercio genera un código; uno nuevo invalida el anterior', async () => {
+  it('el cliente crea su cuenta sin código y empieza sin comercios', async () => {
+    const { body: perfil } = await registrarCliente(clienteCarlos, {
+      nombre: 'Carlos Ruiz',
+      email: 'carlos@ejemplo.test',
+    }).expect(201);
+    expect(perfil).toMatchObject({
+      nombre: 'Carlos Ruiz',
+      email: 'carlos@ejemplo.test',
+      comercios: [],
+      cuentasCliente: [],
+    });
+
+    // Queda con la sesión iniciada.
+    const { body: comercios } = await clienteCarlos
+      .get('/api/mi-cuenta/comercios')
+      .expect(200);
+    expect(comercios).toEqual([]);
+  });
+
+  it('no se crea otra cuenta con un email que ya existe', async () => {
+    const { body } = await registrarCliente(
+      request.agent(app.getHttpServer()),
+      { email: DUENO },
+    ).expect(409);
+    expect(body.message).toBe('Ya existe una cuenta con ese email');
+  });
+
+  it('suma el comercio con su código; uno nuevo invalida el anterior', async () => {
     const { body: primero } = await generarCodigo(carlos).expect(201);
     expect(primero.codigo).toMatch(FORMATO_CODIGO);
 
     const { body: segundo } = await generarCodigo(carlos).expect(201);
     expect(segundo.codigo).not.toBe(primero.codigo);
 
-    const conElViejo = await registrarCliente(clienteCarlos, {
-      email: 'carlos@ejemplo.test',
-      codigo: primero.codigo,
-    }).expect(400);
+    const conElViejo = await vincular(clienteCarlos, primero.codigo).expect(
+      400,
+    );
     expect(conElViejo.body.message).toBe(CODIGO_INVALIDO);
 
     // En minúsculas y sin guion también vale.
-    const { body: perfil } = await registrarCliente(clienteCarlos, {
-      nombre: 'Carlos Ruiz',
-      email: 'carlos@ejemplo.test',
-      codigo: segundo.codigo.toLowerCase().replace('-', ''),
-    }).expect(201);
-    expect(perfil).toMatchObject({
-      email: 'carlos@ejemplo.test',
-      comercios: [],
-      cuentasCliente: [{ comercioId: 1, nombre: 'Almacén La Esquina' }],
+    const { body: comercio } = await vincular(
+      clienteCarlos,
+      segundo.codigo.toLowerCase().replace('-', ''),
+    ).expect(201);
+    expect(comercio).toMatchObject({
+      comercio: { id: 1, nombre: 'Almacén La Esquina' },
     });
+    const { body: yo } = await clienteCarlos.get('/api/auth/yo').expect(200);
+    expect(yo.cuentasCliente).toEqual([
+      { comercioId: 1, nombre: 'Almacén La Esquina' },
+    ]);
 
     // El código sirve una sola vez.
-    const otraVez = await registrarCliente(request.agent(app.getHttpServer()), {
-      email: 'otro@ejemplo.test',
-      codigo: segundo.codigo,
-    }).expect(400);
+    const otraPersona = request.agent(app.getHttpServer());
+    await registrarCliente(otraPersona, { email: 'otro@ejemplo.test' }).expect(
+      201,
+    );
+    const otraVez = await vincular(otraPersona, segundo.codigo).expect(400);
     expect(otraVez.body.message).toBe(CODIGO_INVALIDO);
   });
 
@@ -168,10 +198,7 @@ describe('Panel del cliente', () => {
 
   it('un usuario que ya tiene cuenta suma un comercio con su código', async () => {
     const { body: codigo } = await generarCodigo(lucia).expect(201);
-    const { body } = await empleado
-      .post('/api/mi-cuenta/vincular')
-      .send({ codigo: codigo.codigo })
-      .expect(201);
+    const { body } = await vincular(empleado, codigo.codigo).expect(201);
     expect(body).toMatchObject({
       comercio: { id: 1 },
       saldo: '25000.00',
@@ -192,39 +219,22 @@ describe('Panel del cliente', () => {
     const { body: codigo } = await generarCodigo(marta).expect(201);
 
     // Tomás ya tiene una ficha en este comercio (la de Lucía).
-    const yaVinculado = await empleado
-      .post('/api/mi-cuenta/vincular')
-      .send({ codigo: codigo.codigo })
-      .expect(409);
+    const yaVinculado = await vincular(empleado, codigo.codigo).expect(409);
     expect(yaVinculado.body.message).toBe(
       'Tu cuenta ya está vinculada a otra ficha de ese comercio',
     );
 
-    // Email ya registrado: no se crea la cuenta.
-    const emailRepetido = await registrarCliente(
-      request.agent(app.getHttpServer()),
-      {
-        email: DUENO,
-        codigo: codigo.codigo,
-      },
-    ).expect(409);
-    expect(emailRepetido.body.message).toContain(
-      'Ya existe una cuenta con ese email',
-    );
-
-    // Después de los dos intentos fallidos, el código sigue sirviendo.
-    await registrarCliente(request.agent(app.getHttpServer()), {
+    // Después del intento fallido, el código sigue sirviendo.
+    const cuentaDeMarta = request.agent(app.getHttpServer());
+    await registrarCliente(cuentaDeMarta, {
       nombre: 'Marta Gómez',
       email: 'marta@ejemplo.test',
-      codigo: codigo.codigo,
     }).expect(201);
+    await vincular(cuentaDeMarta, codigo.codigo).expect(201);
   });
 
   it('un código con formato inválido se rechaza antes de buscarlo', async () => {
-    const { body } = await empleado
-      .post('/api/mi-cuenta/vincular')
-      .send({ codigo: 'ABC' })
-      .expect(400);
+    const { body } = await vincular(empleado, 'ABC').expect(400);
     expect(body.message).toEqual([
       'codigo: El código tiene 8 caracteres (ej.: K7M2-QX9P)',
     ]);

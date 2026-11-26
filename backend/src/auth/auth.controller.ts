@@ -60,9 +60,9 @@ export class AuthController {
   }
 
   @ApiOperation({
-    summary: 'Registrar un cliente con su código',
+    summary: 'Registrar un cliente',
     description:
-      'Crea la cuenta del cliente, la vincula con su ficha usando el código que le dio el comercio y lo deja con la sesión iniciada. Si ya tiene cuenta, tiene que iniciar sesión y usar POST /mi-cuenta/vincular.',
+      'Crea la cuenta del cliente, sin ningún comercio, y lo deja con la sesión iniciada. Después suma cada comercio con el código que le dieron ahí (POST /mi-cuenta/vincular).',
   })
   @Public()
   @Throttle(LIMITE_INTENTOS)

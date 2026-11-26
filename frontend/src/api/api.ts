@@ -1,6 +1,7 @@
 import { pedir } from './cliente-http';
 import type {
   Cliente,
+  ComercioDelCliente,
   Credito,
   FiltroListado,
   NuevaVenta,
@@ -70,6 +71,14 @@ export const api = {
     registrar: (comercioId: number, venta: NuevaVenta) =>
       pedir<VentaDetalle>('POST', `/comercios/${comercioId}/ventas`, {
         cuerpo: venta,
+      }),
+  },
+
+  /** Panel del cliente: sus propias cuentas en cada comercio. */
+  miCuenta: {
+    vincular: (codigo: string) =>
+      pedir<ComercioDelCliente>('POST', '/mi-cuenta/vincular', {
+        cuerpo: { codigo },
       }),
   },
 };

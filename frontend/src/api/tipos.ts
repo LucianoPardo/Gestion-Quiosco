@@ -45,11 +45,24 @@ export interface RegistroDueno {
   nombreComercio: string;
 }
 
+/** El cliente crea solo su cuenta: los comercios los suma después. */
 export interface RegistroCliente {
   nombre: string;
   email: string;
   password: string;
-  codigo: string;
+}
+
+// ---------------------------------------------------------------------
+// Panel del cliente
+// ---------------------------------------------------------------------
+
+export interface ComercioDelCliente {
+  comercio: { id: number; nombre: string };
+  /** Lo que debe hoy en ese comercio. */
+  saldo: string;
+  puedeFiar: boolean;
+  /** Por qué no puede fiar; null si puede. */
+  motivo: string | null;
 }
 
 // ---------------------------------------------------------------------

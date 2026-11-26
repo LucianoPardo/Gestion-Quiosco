@@ -16,7 +16,8 @@ type TipoCuenta = 'comercio' | 'cliente';
 
 /**
  * Crear cuenta: como dueño de un comercio (crea la cuenta y el comercio)
- * o como cliente, con el código que le dio el comercio.
+ * o como cliente (solo la cuenta: los comercios los suma después, desde
+ * su panel, con el código que le dé cada uno).
  */
 export function CrearCuenta() {
   const [parametros, setParametros] = useSearchParams();
@@ -27,7 +28,6 @@ export function CrearCuenta() {
     email: '',
     password: '',
     nombreComercio: '',
-    codigo: '',
   });
   const guardarPerfil = useGuardarPerfil();
   const navegar = useNavigate();
@@ -45,7 +45,6 @@ export function CrearCuenta() {
             nombre: datos.nombre,
             email: datos.email,
             password: datos.password,
-            codigo: datos.codigo,
           }),
     onSuccess: (perfil) => {
       guardarPerfil(perfil);
@@ -109,7 +108,7 @@ export function CrearCuenta() {
         <p className={estilos.bajada}>
           {tipo === 'comercio'
             ? 'Creá tu cuenta y la de tu comercio. Después vas a poder sumar empleados.'
-            : 'Usá el código que te dieron en el comercio para ver tus compras y tu saldo.'}
+            : 'Creá tu cuenta. Después vas a poder sumar los comercios donde comprás, con el código que te den ahí.'}
         </p>
 
         <form className={estilos.formulario} onSubmit={enviar} noValidate>
@@ -122,23 +121,13 @@ export function CrearCuenta() {
             error={porCampo.nombre}
             required
           />
-          {tipo === 'comercio' ? (
+          {tipo === 'comercio' && (
             <Campo
               etiqueta="Nombre del comercio"
               placeholder="Ej.: Quiosco Esperanza"
               value={datos.nombreComercio}
               onChange={cambiar('nombreComercio')}
               error={porCampo.nombreComercio}
-              required
-            />
-          ) : (
-            <Campo
-              etiqueta="Código del comercio"
-              placeholder="Ej.: K7M2-QX9P"
-              autoComplete="off"
-              value={datos.codigo}
-              onChange={cambiar('codigo')}
-              error={porCampo.codigo}
               required
             />
           )}

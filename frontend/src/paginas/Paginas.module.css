@@ -26,16 +26,3 @@
   font-size: 1.6rem;
   font-weight: 800;
 }
-
-.lista {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-weight: 700;
-}
-
-.lista li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
