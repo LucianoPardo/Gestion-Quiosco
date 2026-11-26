@@ -1,0 +1,193 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { formatearImporte } from '../comun/dinero.js';
+import { hoyEnArgentina, inicioDelDia } from '../comun/fechas.js';
+import { saldosDeClientes } from '../clientes/saldos.js';
+import { variacion } from './variacion.js';
+import type {
+  ImporteDelDia,
+  MovimientoReciente,
+  Resumen,
+} from './resumen.schemas.js';
+
+const UN_DIA_MS = 24 * 60 * 60 * 1000;
+const CANTIDAD_MOVIMIENTOS = 6;
+const CERO = new Prisma.Decimal(0);
+
+type RangoFechas = { gte: Date; lt?: Date };
+
+/**
+ * Números del dashboard. Todo se calcula en el momento a partir de las
+ * ventas y los pagos (no hay totales guardados que puedan desactualizarse).
+ *
+ * Las ventas y los pagos de hoy se comparan con ayer HASTA LA MISMA HORA:
+ * a las 10 de la mañana, comparar con todo el día de ayer daría siempre
+ * un porcentaje negativo. La deuda se compara con cómo cerró ayer.
+ */
+@Injectable()
+export class ResumenService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  obtener(comercioId: number): Promise<Resumen> {
+    const ahora = new Date();
+    const fecha = hoyEnArgentina(ahora);
+    const inicioHoy = inicioDelDia(fecha);
+    const inicioAyer = new Date(inicioHoy.getTime() - UN_DIA_MS);
+    const mismaHoraAyer = new Date(ahora.getTime() - UN_DIA_MS);
+
+    // Una sola transacción: todos los números salen de la misma "foto".
+    return this.prisma.$transaction(async (tx) => {
+      const ventasHoy = await this.importeDelDia(
+        tx,
+        'venta',
+        comercioId,
+        { gte: inicioHoy },
+        { gte: inicioAyer, lt: mismaHoraAyer },
+      );
+      const pagosHoy = await this.importeDelDia(
+        tx,
+        'pago',
+        comercioId,
+        { gte: inicioHoy },
+        { gte: inicioAyer, lt: mismaHoraAyer },
+      );
+
+      const clientes = await tx.cliente.findMany({
+        where: { comercioId },
+        select: { id: true },
+      });
+      const ids = clientes.map((c) => c.id);
+      const saldosHoy = [
+        ...(await saldosDeClientes(tx, comercioId, ids)).values(),
+      ];
+      const saldosAyer = [
+        ...(await saldosDeClientes(tx, comercioId, ids, inicioHoy)).values(),
+      ];
+      const deudaHoy = sumar(saldosHoy);
+      const deudaAyer = sumar(saldosAyer);
+      const conDeudaHoy = saldosHoy.filter((s) => s.gt(0)).length;
+      const conDeudaAyer = saldosAyer.filter((s) => s.gt(0)).length;
+
+      return {
+        fecha,
+        ventasHoy,
+        pagosHoy,
+        deudaPendiente: {
+          total: formatearImporte(deudaHoy),
+          ayer: formatearImporte(deudaAyer),
+          variacion: variacion(deudaHoy, deudaAyer),
+        },
+        clientesConDeuda: {
+          cantidad: conDeudaHoy,
+          ayer: conDeudaAyer,
+          diferencia: conDeudaHoy - conDeudaAyer,
+        },
+        movimientosRecientes: await this.movimientosRecientes(tx, comercioId),
+      };
+    });
+  }
+
+  /** Total y cantidad de ventas o pagos activos de hoy, y lo de ayer. */
+  private async importeDelDia(
+    tx: Prisma.TransactionClient,
+    tabla: 'venta' | 'pago',
+    comercioId: number,
+    hoy: RangoFechas,
+    ayer: RangoFechas,
+  ): Promise<ImporteDelDia> {
+    const sumar = async (creadoEn: RangoFechas) => {
+      if (tabla === 'venta') {
+        const r = await tx.venta.aggregate({
+          where: {
+            comercioId,
+            estado: 'ACTIVA',
+            esSaldoInicial: false,
+            creadoEn,
+          },
+          _sum: { total: true },
+          _count: true,
+        });
+        return { total: r._sum.total ?? CERO, cantidad: r._count };
+      }
+      const r = await tx.pago.aggregate({
+        where: { comercioId, estado: 'ACTIVA', creadoEn },
+        _sum: { monto: true },
+        _count: true,
+      });
+      return { total: r._sum.monto ?? CERO, cantidad: r._count };
+    };
+    const deHoy = await sumar(hoy);
+    const deAyer = await sumar(ayer);
+    return {
+      total: formatearImporte(deHoy.total),
+      cantidad: deHoy.cantidad,
+      ayer: formatearImporte(deAyer.total),
+      variacion: variacion(deHoy.total, deAyer.total),
+    };
+  }
+
+  /** Últimas ventas (sin saldos iniciales) y pagos, juntos. */
+  private async movimientosRecientes(
+    tx: Prisma.TransactionClient,
+    comercioId: number,
+  ): Promise<MovimientoReciente[]> {
+    const orden = [{ creadoEn: 'desc' as const }, { id: 'desc' as const }];
+    const ventas = await tx.venta.findMany({
+      where: { comercioId, esSaldoInicial: false },
+      orderBy: orden,
+      take: CANTIDAD_MOVIMIENTOS,
+      select: {
+        id: true,
+        creadoEn: true,
+        total: true,
+        tipo: true,
+        estado: true,
+        cliente: { select: { nombre: true } },
+      },
+    });
+    const pagos = await tx.pago.findMany({
+      where: { comercioId },
+      orderBy: orden,
+      take: CANTIDAD_MOVIMIENTOS,
+      select: {
+        id: true,
+        creadoEn: true,
+        monto: true,
+        medio: true,
+        estado: true,
+        cliente: { select: { nombre: true } },
+      },
+    });
+
+    const movimientos: MovimientoReciente[] = [
+      ...ventas.map((v) => ({
+        tipo: 'VENTA' as const,
+        id: v.id,
+        fecha: v.creadoEn,
+        cliente: v.cliente?.nombre ?? null,
+        importe: formatearImporte(v.total),
+        modalidad: v.tipo,
+        medio: null,
+        estado: v.estado,
+      })),
+      ...pagos.map((p) => ({
+        tipo: 'PAGO' as const,
+        id: p.id,
+        fecha: p.creadoEn,
+        cliente: p.cliente.nombre,
+        importe: formatearImporte(p.monto),
+        modalidad: null,
+        medio: p.medio,
+        estado: p.estado,
+      })),
+    ];
+    return movimientos
+      .sort((a, b) => b.fecha.getTime() - a.fecha.getTime())
+      .slice(0, CANTIDAD_MOVIMIENTOS);
+  }
+}
+
+function sumar(importes: Prisma.Decimal[]): Prisma.Decimal {
+  return importes.reduce((total, importe) => total.plus(importe), CERO);
+}

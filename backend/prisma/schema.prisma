@@ -145,6 +145,7 @@ model Cliente {
   comercioId        Int      @map("comercio_id")
   nombre            String   @db.VarChar(120)
   telefono          String?  @db.VarChar(30)
+  direccion         String?  @db.VarChar(200)
   notas             String?  @db.VarChar(500)
   /// Cuenta del cliente, una vez que se vinculó con el código.
   usuarioId         Int?     @map("usuario_id")

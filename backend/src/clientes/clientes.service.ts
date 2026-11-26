@@ -22,7 +22,11 @@ import type {
   CrearCliente,
   FijarSaldoInicial,
   ModificarCliente,
+  ProductoFrecuente,
 } from './clientes.schemas.js';
+
+/** Cuántos productos frecuentes se muestran de cada cliente. */
+const MAXIMO_FRECUENTES = 5;
 
 /** Descripción del renglón con el que se registra la deuda de la libreta. */
 export const DESCRIPCION_SALDO_INICIAL = 'Saldo inicial (deuda de la libreta)';
@@ -31,6 +35,7 @@ const CAMPOS_CLIENTE = {
   id: true,
   nombre: true,
   telefono: true,
+  direccion: true,
   notas: true,
   activo: true,
   usuarioId: true,
@@ -47,6 +52,7 @@ function aRespuesta(
     id: fila.id,
     nombre: fila.nombre,
     telefono: fila.telefono,
+    direccion: fila.direccion,
     notas: fila.notas,
     activo: fila.activo,
     tieneCuenta: fila.usuarioId !== null,
@@ -161,6 +167,7 @@ export class ClientesService {
           comercioId,
           nombre: datos.nombre,
           telefono: datos.telefono,
+          direccion: datos.direccion,
           notas: datos.notas,
           creadoPorId: usuario.id,
         },
@@ -175,6 +182,7 @@ export class ClientesService {
         despues: {
           nombre: fila.nombre,
           telefono: fila.telefono,
+          direccion: fila.direccion,
           notas: fila.notas,
         },
       });
@@ -323,6 +331,7 @@ export class ClientesService {
         {
           nombre: fila.nombre,
           telefono: fila.telefono,
+          direccion: fila.direccion,
           notas: fila.notas,
           activo: fila.activo,
         },
@@ -348,6 +357,53 @@ export class ClientesService {
       const saldo = await saldoDeCliente(tx, comercioId, clienteId);
       return aRespuesta(resultado, saldo);
     });
+  }
+
+  /**
+   * "Lista personal de compras": los productos que el cliente compra más
+   * seguido, calculados de sus compras activas. Sirven para cargarle una
+   * venta con un toque. Solo productos que siguen a la venta.
+   */
+  async frecuentes(
+    comercioId: number,
+    clienteId: number,
+  ): Promise<ProductoFrecuente[]> {
+    await this.buscar(this.prisma, comercioId, clienteId);
+    const grupos = await this.prisma.ventaItem.groupBy({
+      by: ['productoId'],
+      where: {
+        productoId: { not: null },
+        venta: { comercioId, clienteId, estado: 'ACTIVA' },
+      },
+      _sum: { cantidad: true },
+      orderBy: { _sum: { cantidad: 'desc' } },
+      // Algunos pueden estar dados de baja: se piden de más y se filtra.
+      take: MAXIMO_FRECUENTES * 2,
+    });
+    const ids = grupos.flatMap((g) =>
+      g.productoId === null ? [] : [g.productoId],
+    );
+    const productos = await this.prisma.producto.findMany({
+      where: { id: { in: ids }, comercioId, activo: true },
+      select: { id: true, nombre: true, precio: true },
+    });
+    const porId = new Map(productos.map((p) => [p.id, p]));
+
+    return grupos
+      .flatMap((grupo) => {
+        const producto =
+          grupo.productoId === null ? undefined : porId.get(grupo.productoId);
+        if (!producto) return [];
+        return [
+          {
+            productoId: producto.id,
+            nombre: producto.nombre,
+            precio: formatearImporte(producto.precio),
+            cantidadComprada: grupo._sum.cantidad ?? 0,
+          },
+        ];
+      })
+      .slice(0, MAXIMO_FRECUENTES);
   }
 
   /** Busca un cliente DENTRO del comercio; si es de otro, responde 404. */

@@ -1,0 +1,53 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.etiqueta {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--cafe);
+}
+
+.recuadro {
+  display: flex;
+  align-items: center;
+  background: var(--blanco);
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-chico);
+  transition: border-color 0.15s;
+}
+
+.recuadro:focus-within {
+  border-color: var(--terracota);
+}
+
+.conError {
+  border-color: var(--error);
+}
+
+.entrada {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 1rem;
+}
+
+.entrada::placeholder {
+  color: #b59f93;
+}
+
+.ayuda {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.error {
+  font-size: 0.85rem;
+  color: var(--error);
+  font-weight: 700;
+}

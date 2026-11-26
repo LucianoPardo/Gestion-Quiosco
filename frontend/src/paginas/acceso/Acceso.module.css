@@ -1,0 +1,105 @@
+/* Diseño compartido de "Iniciar sesión" y "Crear cuenta". */
+
+.pagina {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 32px 16px;
+  background:
+    radial-gradient(
+      circle at 12% 18%,
+      var(--durazno) 0 160px,
+      transparent 161px
+    ),
+    radial-gradient(
+      circle at 92% 88%,
+      var(--salvia-claro) 0 140px,
+      transparent 141px
+    ),
+    var(--crema);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 460px;
+  padding: 32px clamp(20px, 5vw, 40px);
+  border-radius: var(--radio-grande);
+  background: var(--blanco);
+  box-shadow: var(--sombra-alta);
+}
+
+.cabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.titulo {
+  font-size: 1.9rem;
+  font-weight: 800;
+}
+
+.bajada {
+  color: var(--texto-suave);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+
+.enlace {
+  color: var(--terracota-oscuro);
+  font-weight: 700;
+}
+
+.verClave {
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+/* Pestañas "Tengo un comercio" / "Soy cliente". */
+.pestanas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--radio-pildora);
+  background: var(--durazno-claro);
+}
+
+.pestana {
+  padding: 9px 10px;
+  border: none;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.pestanaActiva {
+  background: var(--terracota);
+  color: var(--blanco);
+  box-shadow: var(--sombra);
+}

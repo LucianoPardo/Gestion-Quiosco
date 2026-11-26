@@ -20,6 +20,9 @@ export const crearClienteSchema = z.strictObject({
   telefono: textoOpcionalSchema(30)
     .optional()
     .meta({ example: '11 5555-0101' }),
+  direccion: textoOpcionalSchema(200)
+    .optional()
+    .meta({ example: 'Av. San Martín 123' }),
   notas: textoOpcionalSchema(500)
     .optional()
     .meta({ example: 'Vecina del 3°B' }),
@@ -41,6 +44,9 @@ export const modificarClienteSchema = z
     telefono: textoOpcionalSchema(30)
       .optional()
       .meta({ example: '11 5555-0101' }),
+    direccion: textoOpcionalSchema(200)
+      .optional()
+      .meta({ example: 'Av. San Martín 123' }),
     notas: textoOpcionalSchema(500)
       .optional()
       .meta({ example: 'Vecina del 3°B' }),
@@ -55,6 +61,7 @@ export interface ClienteRespuesta {
   id: number;
   nombre: string;
   telefono: string | null;
+  direccion: string | null;
   notas: string | null;
   activo: boolean;
   /** true si el cliente vinculó su cuenta para ver su panel. */
@@ -73,6 +80,16 @@ export const fijarSaldoInicialSchema = z.strictObject({
   motivo: motivoSchema.meta({ example: 'Se cargó mal: eran $12.000' }),
 });
 export type FijarSaldoInicial = z.infer<typeof fijarSaldoInicialSchema>;
+
+/** Un producto de la "lista personal de compras" del cliente. */
+export interface ProductoFrecuente {
+  productoId: number;
+  nombre: string;
+  /** Precio actual de la lista. */
+  precio: string;
+  /** Cuántas unidades compró en total (sin contar lo anulado). */
+  cantidadComprada: number;
+}
 
 export interface CodigoVinculacionRespuesta {
   /** Código para darle al cliente, ej.: "K7M2-QX9P". Sirve una sola vez. */

@@ -1,0 +1,53 @@
+/*
+ * Variables de diseño: colores, letras, bordes y sombras en un solo lugar.
+ * Los colores salen del prototipo de Figma (crema, terracota y verde
+ * salvia). Para cambiar el aspecto de toda la app, se cambia acá.
+ */
+:root {
+  /* Terracota: el color principal (botones, menú lateral, importes). */
+  --terracota: #d2693a;
+  --terracota-oscuro: #b4532a;
+  --terracota-claro: #f3c4a2;
+
+  /* Durazno y crema: fondos de tarjetas y de la página. */
+  --durazno: #fbe1cc;
+  --durazno-claro: #fdeee1;
+  --crema: #fff7ee;
+  --crema-fondo: #fdf1e5;
+  --borde: #f1d4bd;
+
+  /* Café: títulos y texto. */
+  --cafe: #4a2a1c;
+  --texto: #5c4033;
+  --texto-suave: #8b6f61;
+
+  /* Verde salvia: estados buenos ("Activo", pagos, crecimiento). */
+  --salvia: #7f9160;
+  --salvia-oscuro: #4f6631;
+  --salvia-claro: #e2e7cd;
+
+  /* Otros estados. */
+  --gris: #8a7f78;
+  --gris-claro: #ebe4de;
+  --error: #b3261e;
+  --error-claro: #fbe4e1;
+  --blanco: #ffffff;
+
+  /* Letras: Nunito para títulos, Lato para el resto. */
+  --fuente-titulos: 'Nunito', system-ui, sans-serif;
+  --fuente-texto: 'Lato', system-ui, sans-serif;
+
+  /* Bordes redondeados. */
+  --radio-chico: 10px;
+  --radio: 16px;
+  --radio-grande: 22px;
+  --radio-pildora: 999px;
+
+  /* Sombras suaves, en tono café. */
+  --sombra: 0 2px 8px rgba(74, 42, 28, 0.08);
+  --sombra-alta: 0 10px 28px rgba(74, 42, 28, 0.14);
+
+  /* Menú lateral. */
+  --ancho-menu: 240px;
+  --degradado-menu: linear-gradient(180deg, #db7a46 0%, #c65f30 100%);
+}

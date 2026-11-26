@@ -32,6 +32,7 @@ import {
   type FijarSaldoInicial,
   type FiltroCuenta,
   type ModificarCliente,
+  type ProductoFrecuente,
 } from './clientes.schemas.js';
 
 @ApiTags('Clientes')
@@ -65,6 +66,20 @@ export class ClientesController {
     @Param('clienteId', { schema: idSchema }) clienteId: number,
   ): Promise<ClienteRespuesta> {
     return this.clientes.obtener(comercioId, clienteId);
+  }
+
+  @ApiOperation({
+    summary: 'Productos frecuentes del cliente',
+    description:
+      'Su "lista personal de compras": los productos que más compra (hasta 5), para cargarle una venta rápido. Cualquier miembro del comercio.',
+  })
+  @PermisoComercio('ver')
+  @Get(':clienteId/frecuentes')
+  frecuentes(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('clienteId', { schema: idSchema }) clienteId: number,
+  ): Promise<ProductoFrecuente[]> {
+    return this.clientes.frecuentes(comercioId, clienteId);
   }
 
   @ApiOperation({

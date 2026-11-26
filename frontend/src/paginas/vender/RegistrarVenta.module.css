@@ -1,0 +1,470 @@
+.columnas {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radio-grande);
+  border: 1px solid var(--borde);
+  background: var(--crema);
+}
+
+.venta {
+  position: sticky;
+  top: 20px;
+}
+
+.tituloTarjeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.iconoTitulo {
+  color: var(--terracota);
+}
+
+/* ----- Buscadores ----- */
+
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  background: var(--blanco);
+  color: var(--texto-suave);
+}
+
+.buscador:focus-within {
+  border-color: var(--terracota);
+}
+
+.buscador input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--texto);
+}
+
+.selector {
+  position: relative;
+}
+
+.resultados {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: var(--radio);
+  background: var(--blanco);
+  box-shadow: var(--sombra-alta);
+}
+
+.resultado {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: var(--radio-chico);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resultado:hover {
+  background: var(--durazno-claro);
+}
+
+.nombreResultado {
+  flex: 1;
+  font-weight: 700;
+}
+
+.saldoResultado {
+  color: var(--terracota-oscuro);
+  font-weight: 700;
+}
+
+.sinResultados {
+  padding: 10px;
+  color: var(--texto-suave);
+}
+
+.clienteElegido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radio);
+  background: var(--durazno);
+}
+
+.datosCliente {
+  flex: 1;
+}
+
+.nombreCliente {
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.saldoCliente {
+  font-size: 0.9rem;
+}
+
+/* ----- Productos ----- */
+
+.frecuentes {
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--salvia-claro);
+}
+
+.tituloFrecuentes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-weight: 700;
+  color: var(--salvia-oscuro);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--salvia);
+  border-radius: var(--radio-pildora);
+  background: var(--blanco);
+  color: var(--salvia-oscuro);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: #f4f6ea;
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.producto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 92px;
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+
+.producto:hover {
+  background: var(--durazno);
+}
+
+.producto:active {
+  transform: scale(0.98);
+}
+
+.nombreProducto {
+  font-weight: 700;
+  color: var(--cafe);
+  padding-right: 26px;
+}
+
+.precioProducto {
+  margin-top: auto;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  color: var(--terracota-oscuro);
+}
+
+.mas {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--terracota);
+  color: var(--blanco);
+}
+
+.vacio {
+  color: var(--texto-suave);
+}
+
+.libre {
+  padding-top: 14px;
+  border-top: 1px dashed var(--borde);
+}
+
+.tituloLibre {
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.filaLibre {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filaLibre input {
+  flex: 1;
+  min-width: 120px;
+  padding: 10px 12px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--blanco);
+}
+
+.filaLibre input:focus {
+  outline: none;
+  border-color: var(--terracota);
+}
+
+.filaLibre .precioLibre {
+  flex: 0 1 120px;
+}
+
+.errorLibre {
+  margin-top: 6px;
+  color: var(--error);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* ----- Venta ----- */
+
+.modalidad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--radio-pildora);
+  background: var(--durazno-claro);
+}
+
+.opcion {
+  padding: 9px;
+  border: none;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.opcion:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.opcionActiva {
+  background: var(--terracota);
+  color: var(--blanco);
+  box-shadow: var(--sombra);
+}
+
+.estadoCredito,
+.estadoCreditoMal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radio-chico);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.estadoCredito {
+  background: var(--salvia-claro);
+  color: var(--salvia-oscuro);
+}
+
+.estadoCreditoMal {
+  background: var(--durazno);
+  color: var(--terracota-oscuro);
+}
+
+.estadoCredito svg,
+.estadoCreditoMal svg {
+  flex-shrink: 0;
+}
+
+.carritoVacio {
+  padding: 20px 0;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.carrito {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.renglon {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.renglonTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.renglonNombre {
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.renglonPrecio {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.cantidad {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cantidad input {
+  width: 52px;
+  padding: 6px 4px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  text-align: center;
+  background: var(--blanco);
+}
+
+.botonIcono {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: var(--durazno);
+  color: var(--cafe);
+  cursor: pointer;
+}
+
+.botonIcono:hover {
+  background: var(--terracota-claro);
+}
+
+.subtotal {
+  min-width: 80px;
+  text-align: right;
+  font-weight: 700;
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: 1.2rem;
+  color: var(--cafe);
+}
+
+.importeTotal {
+  font-size: 2.2rem;
+  color: var(--terracota);
+}
+
+/* Barrita con el total: solo en pantallas chicas (ver más abajo). */
+.barraMovil {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .columnas {
+    grid-template-columns: 1fr;
+    /* Lugar para que la barrita del total no tape el final. */
+    padding-bottom: 72px;
+  }
+
+  .venta {
+    position: static;
+    scroll-margin-top: 16px;
+  }
+
+  .barraMovil {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px 10px 18px;
+    border-radius: var(--radio-pildora);
+    background: var(--cafe);
+    color: var(--blanco);
+    box-shadow: var(--sombra-alta);
+  }
+}
+
+@media (max-width: 900px) {
+  /* Arriba de la barra de secciones del celular. */
+  .barraMovil {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

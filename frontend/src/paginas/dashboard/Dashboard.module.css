@@ -1,0 +1,403 @@
+/* ----- Tarjeta del comercio (arriba a la derecha) ----- */
+
+.tarjetaComercio {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: var(--radio);
+  background: var(--durazno);
+}
+
+.iconoComercio {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--crema);
+  color: var(--terracota);
+}
+
+.nombreComercio,
+.selectorComercio {
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.selectorComercio {
+  padding: 2px 4px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--crema);
+}
+
+.enLinea,
+.sinConexion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.enLinea::before,
+.sinConexion::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--salvia);
+}
+
+.sinConexion::before {
+  background: var(--error);
+}
+
+.separador {
+  width: 1px;
+  align-self: stretch;
+  background: var(--terracota-claro);
+}
+
+.fecha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cafe);
+}
+
+.fecha svg {
+  color: var(--terracota);
+}
+
+/* ----- Indicadores ----- */
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.indicador {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px 22px;
+  border-radius: var(--radio-grande);
+  border: 1px solid var(--borde);
+}
+
+/* La "ola" de color al pie de cada tarjeta. */
+.indicador::after {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -46px;
+  height: 80px;
+  border-radius: 50% 50% 0 0;
+  opacity: 0.55;
+}
+
+.durazno {
+  background: var(--durazno-claro);
+}
+
+.durazno::after {
+  background: var(--terracota-claro);
+}
+
+.salvia {
+  background: #f1f3e6;
+  border-color: #dfe4cc;
+}
+
+.salvia::after {
+  background: var(--salvia-claro);
+}
+
+.iconoIndicador {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+}
+
+.durazno .iconoIndicador {
+  background: var(--durazno);
+  color: var(--terracota-oscuro);
+}
+
+.salvia .iconoIndicador {
+  background: var(--salvia-claro);
+  color: var(--salvia-oscuro);
+}
+
+.tituloIndicador {
+  font-family: var(--fuente-texto);
+  font-weight: 400;
+  font-size: 1.05rem;
+  color: var(--cafe);
+}
+
+.valor {
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+  color: var(--cafe);
+}
+
+.cambio {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--salvia-oscuro);
+}
+
+.cambioMalo {
+  color: var(--terracota-oscuro);
+}
+
+.contraAyer {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* ----- Acciones rápidas y movimientos ----- */
+
+.medio {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.tarjeta {
+  padding: 20px;
+  border-radius: var(--radio-grande);
+  border: 1px solid var(--borde);
+  background: var(--crema);
+}
+
+.cabeceraTarjeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tituloTarjeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.cabeceraTarjeta .tituloTarjeta {
+  margin-bottom: 0;
+}
+
+.iconoTitulo {
+  color: var(--terracota);
+}
+
+.acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.accion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 12px;
+  border-radius: var(--radio);
+  background: var(--durazno);
+  color: var(--cafe);
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.accion:hover {
+  background: var(--terracota-claro);
+}
+
+.accionPrincipal {
+  background: var(--terracota);
+  color: var(--blanco);
+}
+
+.accionPrincipal:hover {
+  background: var(--terracota-oscuro);
+}
+
+.verTodos {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--terracota-oscuro);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.movimientos {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movimiento {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.movimiento:last-child {
+  border-bottom: none;
+}
+
+.iconoMovimiento {
+  color: var(--terracota);
+}
+
+.detalleMovimiento {
+  min-width: 0;
+}
+
+.fiado {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.importe {
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.cuando {
+  min-width: 84px;
+  text-align: right;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.anulado .importe {
+  text-decoration: line-through;
+  color: var(--texto-suave);
+}
+
+.vacio {
+  padding: 20px 0;
+  color: var(--texto-suave);
+}
+
+/* ----- Tip del día ----- */
+
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  border-radius: var(--radio-grande);
+  background: var(--salvia-claro);
+}
+
+.iconoTip {
+  flex-shrink: 0;
+  color: #d9a441;
+}
+
+.textoTip {
+  flex: 1;
+}
+
+.tituloTip {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+/* ----- Pantallas más chicas ----- */
+
+@media (max-width: 1200px) {
+  .indicadores {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .medio {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  /* De a dos y más compactos, para ver los cuatro sin bajar tanto. */
+  .indicadores {
+    gap: 12px;
+  }
+
+  .indicador {
+    padding: 14px 14px 18px;
+  }
+
+  .iconoIndicador {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 8px;
+  }
+
+  .iconoIndicador svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .tituloIndicador {
+    font-size: 0.88rem;
+  }
+
+  .valor {
+    font-size: 1.35rem;
+  }
+
+  .cambio {
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+  }
+
+  .tarjetaComercio {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .tarjetaComercio .separador {
+    display: none;
+  }
+
+  .movimiento {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .cuando {
+    grid-column: 2 / -1;
+    text-align: left;
+  }
+
+  .tip {
+    flex-direction: column;
+    text-align: center;
+  }
+}

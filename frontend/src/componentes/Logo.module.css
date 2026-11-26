@@ -1,0 +1,63 @@
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+}
+
+.texto {
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+/* Variante sobre fondo claro: ícono terracota sobre durazno. */
+.sobreClaro .icono {
+  background: var(--durazno);
+  color: var(--terracota);
+}
+
+.sobreClaro .texto {
+  color: var(--cafe);
+}
+
+/* Variante sobre el menú terracota: todo blanco y centrado. */
+.sobreTerracota {
+  flex-direction: column;
+  text-align: center;
+  gap: 6px;
+}
+
+.sobreTerracota .icono {
+  color: var(--blanco);
+}
+
+.sobreTerracota .texto {
+  color: var(--blanco);
+  font-size: 1.35rem;
+}
+
+/* Tamaños. */
+.tamanoNormal .icono {
+  width: 52px;
+  height: 52px;
+}
+
+.tamanoNormal.sobreClaro .texto {
+  font-size: 1.2rem;
+}
+
+.tamanoGrande .icono {
+  width: 96px;
+  height: 96px;
+  border-radius: 26px;
+}
+
+.tamanoGrande .texto {
+  font-size: clamp(2.2rem, 5vw, 3.2rem);
+}

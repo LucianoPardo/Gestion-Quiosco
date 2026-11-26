@@ -1,0 +1,23 @@
+.cargando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--texto-suave);
+}
+
+.pantallaCompleta {
+  min-height: 100vh;
+}
+
+.girando {
+  color: var(--terracota);
+  animation: girar 0.9s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}

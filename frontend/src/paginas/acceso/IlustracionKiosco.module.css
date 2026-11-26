@@ -1,0 +1,95 @@
+.ilustracion {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1 / 1.05;
+  margin: 0 auto;
+}
+
+.fondo {
+  position: absolute;
+  inset: 6% 2% 18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 45%,
+    var(--durazno) 0%,
+    var(--durazno-claro) 70%,
+    transparent 71%
+  );
+}
+
+.hoja {
+  position: absolute;
+  top: 6%;
+  left: 2%;
+  color: var(--salvia);
+  transform: rotate(-20deg);
+}
+
+.kiosco {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 32px;
+  background: var(--crema);
+  color: var(--terracota);
+  box-shadow: var(--sombra-alta);
+}
+
+.pizarra {
+  position: absolute;
+  left: 4%;
+  bottom: 22%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 34%;
+  padding: 14px 10px;
+  border: 6px solid #a8673f;
+  border-radius: 10px;
+  background: #4a2f24;
+  color: #fff7ee;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-style: italic;
+  font-size: clamp(0.85rem, 2vw, 1.1rem);
+  line-height: 1.2;
+  text-align: center;
+  transform: rotate(-4deg);
+  box-shadow: var(--sombra-alta);
+}
+
+.planta {
+  position: absolute;
+  right: 6%;
+  bottom: 20%;
+  color: var(--salvia-oscuro);
+}
+
+.lema {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  font-family: var(--fuente-titulos);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--cafe);
+  text-align: center;
+}
+
+.lema::after {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 3px;
+  margin: 8px auto 0;
+  border-radius: 3px;
+  background: var(--terracota);
+}

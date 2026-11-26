@@ -1,0 +1,19 @@
+.mensaje {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radio-chico);
+  background: var(--error-claro);
+  color: var(--error);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.mensaje p {
+  flex: 1;
+}
+
+.icono {
+  flex-shrink: 0;
+}

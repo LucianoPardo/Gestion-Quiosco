@@ -1,0 +1,28 @@
+.insignia {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radio-pildora);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bien {
+  background: var(--salvia-claro);
+  color: var(--salvia-oscuro);
+}
+
+.neutra {
+  background: var(--gris-claro);
+  color: var(--gris);
+}
+
+.atencion {
+  background: var(--durazno);
+  color: var(--terracota-oscuro);
+}
+
+.error {
+  background: var(--error-claro);
+  color: var(--error);
+}
