@@ -108,7 +108,7 @@ function ListaClientes() {
                 `${estilos.item} ${isActive ? estilos.itemElegido : ''}`
               }
             >
-              <Avatar nombre={c.nombre} tamano={46} />
+              <Avatar nombre={c.nombre} foto={c.foto} tamano={46} />
               <span className={estilos.datosItem}>
                 <span className={estilos.nombreItem}>{c.nombre}</span>
                 <Insignia variante={c.activo ? 'bien' : 'neutra'}>

@@ -29,7 +29,7 @@ export class ErrorApi extends Error {
   }
 }
 
-type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH';
+type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export type Consulta = Record<string, string | number | boolean | undefined>;
 
 export async function pedir<T>(

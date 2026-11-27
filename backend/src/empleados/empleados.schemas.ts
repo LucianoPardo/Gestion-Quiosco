@@ -52,6 +52,8 @@ export interface EmpleadoRespuesta {
   usuarioId: number;
   nombre: string;
   email: string;
+  /** URL de su foto de perfil, o null si no subió ninguna. */
+  foto: string | null;
   activo: boolean;
   permisos: MapaPermisos;
   creadoEn: Date;

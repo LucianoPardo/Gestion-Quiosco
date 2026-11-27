@@ -16,6 +16,7 @@ import { VentasModule } from './ventas/ventas.module.js';
 import { PagosModule } from './pagos/pagos.module.js';
 import { MiCuentaModule } from './mi-cuenta/mi-cuenta.module.js';
 import { ResumenModule } from './resumen/resumen.module.js';
+import { FotosModule } from './fotos/fotos.module.js';
 import { ErroresEnCastellanoFilter } from './comun/errores-en-castellano.filter.js';
 import { SaludController } from './salud/salud.controller.js';
 
@@ -42,6 +43,7 @@ import { SaludController } from './salud/salud.controller.js';
     PagosModule,
     MiCuentaModule,
     ResumenModule,
+    FotosModule,
   ],
   controllers: [SaludController],
   // Traduce al castellano los errores que llegan en inglés (401, 403, ...).

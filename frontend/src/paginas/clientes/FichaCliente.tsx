@@ -156,7 +156,7 @@ function Ficha({ cliente }: { cliente: Cliente }) {
 
       {/* ----- Datos ----- */}
       <header className={estilos.cabeceraFicha}>
-        <Avatar nombre={cliente.nombre} tamano={84} />
+        <Avatar nombre={cliente.nombre} foto={cliente.foto} tamano={84} />
         <div className={estilos.datosFicha}>
           <h2 className={estilos.nombreFicha}>{cliente.nombre}</h2>
           <div className={estilos.insignias}>

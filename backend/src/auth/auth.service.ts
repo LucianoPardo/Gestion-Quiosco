@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { esViolacionUnica } from '../comun/errores-prisma.js';
 import { permisosDe, type MapaPermisos } from '../comun/permisos.js';
 import type { RolMiembro } from '../generated/prisma/client.js';
+import { CAMPOS_FOTO, rutaFoto } from '../fotos/ruta-foto.js';
 import type {
   CambiarPassword,
   ModificarPerfil,
@@ -27,6 +28,8 @@ export interface PerfilUsuario {
   id: number;
   nombre: string;
   email: string;
+  /** URL de su foto de perfil, o null si no subió ninguna. */
+  foto: string | null;
   /** Comercios donde trabaja (como dueño o empleado) y qué puede hacer en cada uno. */
   comercios: ComercioDelUsuario[];
   /** Comercios donde es cliente (vinculó su cuenta con su ficha). */
@@ -195,6 +198,7 @@ export class AuthService {
         id: true,
         nombre: true,
         email: true,
+        foto: CAMPOS_FOTO,
         membresias: {
           where: { activo: true, comercio: { activo: true } },
           orderBy: { comercioId: 'asc' },
@@ -220,6 +224,7 @@ export class AuthService {
       id: usuario.id,
       nombre: usuario.nombre,
       email: usuario.email,
+      foto: rutaFoto(usuario.id, usuario.foto),
       comercios: usuario.membresias.map((m) => ({
         id: m.comercio.id,
         nombre: m.comercio.nombre,

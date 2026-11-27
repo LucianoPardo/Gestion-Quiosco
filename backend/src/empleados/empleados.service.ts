@@ -9,6 +9,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { esViolacionUnica } from '../comun/errores-prisma.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
 import { columnasDePermisos, permisosDe } from '../comun/permisos.js';
+import { CAMPOS_FOTO, rutaFoto } from '../fotos/ruta-foto.js';
 import type {
   CrearEmpleado,
   EmpleadoRespuesta,
@@ -27,7 +28,7 @@ const CAMPOS_EMPLEADO = {
   puedeAnular: true,
   puedeGestionarProductos: true,
   puedeGestionarClientes: true,
-  usuario: { select: { nombre: true, email: true } },
+  usuario: { select: { nombre: true, email: true, foto: CAMPOS_FOTO } },
 } as const;
 
 type FilaEmpleado = Prisma.MiembroComercioGetPayload<{
@@ -40,6 +41,7 @@ function aRespuesta(fila: FilaEmpleado): EmpleadoRespuesta {
     usuarioId: fila.usuarioId,
     nombre: fila.usuario.nombre,
     email: fila.usuario.email,
+    foto: rutaFoto(fila.usuarioId, fila.usuario.foto),
     activo: fila.activo,
     permisos: permisosDe(fila),
     creadoEn: fila.creadoEn,

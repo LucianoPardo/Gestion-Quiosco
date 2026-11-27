@@ -40,7 +40,7 @@ export function SelectorCliente({
   if (cliente) {
     return (
       <div className={estilos.clienteElegido}>
-        <Avatar nombre={cliente.nombre} tamano={44} />
+        <Avatar nombre={cliente.nombre} foto={cliente.foto} tamano={44} />
         <div className={estilos.datosCliente}>
           <p className={estilos.nombreCliente}>{cliente.nombre}</p>
           <p className={estilos.saldoCliente}>Debe {pesos(cliente.saldo)}</p>
@@ -82,7 +82,7 @@ export function SelectorCliente({
                 className={estilos.resultado}
                 onClick={() => onElegir(c)}
               >
-                <Avatar nombre={c.nombre} tamano={34} />
+                <Avatar nombre={c.nombre} foto={c.foto} tamano={34} />
                 <span className={estilos.nombreResultado}>{c.nombre}</span>
                 <span className={estilos.saldoResultado}>{pesos(c.saldo)}</span>
               </button>

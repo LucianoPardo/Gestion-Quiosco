@@ -29,6 +29,7 @@ import { PERMISOS } from '../../sesion/permisos';
 import { useGuardarPerfil, usePerfil } from '../../sesion/sesion';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { VentanaCambiarPassword } from '../acceso/VentanaCambiarPassword';
+import { BotonesFoto } from './FotoDePerfil';
 import formularios from '../../componentes/Formulario.module.css';
 import estilos from './Perfil.module.css';
 
@@ -134,7 +135,7 @@ function TusDatos({ perfil }: { perfil: DatosPerfil }) {
   return (
     <section className={estilos.tarjeta} aria-labelledby="titulo-datos">
       <div className={estilos.cabecera}>
-        <Avatar nombre={perfil.nombre} tamano={88} />
+        <Avatar nombre={perfil.nombre} foto={perfil.foto} tamano={88} />
         <div>
           <h2 id="titulo-datos" className={estilos.nombre}>
             {perfil.nombre}
@@ -142,6 +143,7 @@ function TusDatos({ perfil }: { perfil: DatosPerfil }) {
           <p className={estilos.email}>
             <Mail size={16} aria-hidden /> {perfil.email}
           </p>
+          <BotonesFoto perfil={perfil} />
         </div>
       </div>
 

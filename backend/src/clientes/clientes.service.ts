@@ -13,6 +13,7 @@ import type { FiltroListado } from '../comun/esquemas.js';
 import { ComercioPolicy } from '../comercios/comercio.policy.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
 import { marcarVentaAnulada } from '../ventas/anular-venta.js';
+import { CAMPOS_FOTO, rutaFoto } from '../fotos/ruta-foto.js';
 import { bloquearCliente, TX_CON_BLOQUEO } from './bloqueo-cliente.js';
 import { generarCodigo, mostrarCodigo } from './codigo-vinculacion.js';
 import { saldoDeCliente, saldosDeClientes } from './saldos.js';
@@ -40,6 +41,7 @@ const CAMPOS_CLIENTE = {
   activo: true,
   usuarioId: true,
   creadoEn: true,
+  usuario: { select: { foto: CAMPOS_FOTO } },
 } as const;
 
 type FilaCliente = Prisma.ClienteGetPayload<{ select: typeof CAMPOS_CLIENTE }>;
@@ -56,6 +58,7 @@ function aRespuesta(
     notas: fila.notas,
     activo: fila.activo,
     tieneCuenta: fila.usuarioId !== null,
+    foto: rutaFoto(fila.usuarioId, fila.usuario?.foto),
     saldo: formatearImporte(saldo),
     creadoEn: fila.creadoEn,
   };

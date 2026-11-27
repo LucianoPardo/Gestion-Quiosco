@@ -66,6 +66,8 @@ export interface ClienteRespuesta {
   activo: boolean;
   /** true si el cliente vinculó su cuenta para ver su panel. */
   tieneCuenta: boolean;
+  /** URL de la foto de su cuenta, o null (sin cuenta o sin foto). */
+  foto: string | null;
   /** Lo que debe hoy, con dos decimales: "12400.00". */
   saldo: string;
   creadoEn: Date;

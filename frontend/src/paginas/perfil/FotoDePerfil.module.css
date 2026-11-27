@@ -1,0 +1,74 @@
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ----- Ventana para encuadrar ----- */
+
+.encuadre {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* El cuadro donde se mueve la foto. El círculo marca lo que se guarda. */
+.visor {
+  position: relative;
+  align-self: center;
+  overflow: hidden;
+  border-radius: var(--radio);
+  background: var(--gris-claro);
+  cursor: grab;
+  /* En el celular, arrastrar mueve la foto y no la página. */
+  touch-action: none;
+  user-select: none;
+}
+
+.visor:active {
+  cursor: grabbing;
+}
+
+.visor:focus-visible {
+  outline: 3px solid var(--terracota);
+  outline-offset: 3px;
+}
+
+.visor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--blanco);
+  /* Vela las esquinas, fuera del círculo. */
+  box-shadow: 0 0 0 200px rgb(255 255 255 / 0.62);
+  pointer-events: none;
+}
+
+.imagen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  width: min(100%, 300px);
+  color: var(--texto-suave);
+}
+
+.zoom input {
+  flex: 1;
+  accent-color: var(--terracota);
+}
+
+.elegirOtra {
+  align-self: center;
+  margin-top: -6px;
+}

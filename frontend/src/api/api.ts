@@ -66,6 +66,10 @@ export const api = {
       pedir<void>('POST', '/auth/cambiar-password', {
         cuerpo: { actual, nueva },
       }),
+    /** La foto ya recortada, en base64. Devuelve el perfil con la URL nueva. */
+    subirFoto: (imagen: string) =>
+      pedir<Perfil>('PUT', '/auth/yo/foto', { cuerpo: { imagen } }),
+    quitarFoto: () => pedir<Perfil>('DELETE', '/auth/yo/foto'),
   },
 
   resumen: (comercioId: number) =>

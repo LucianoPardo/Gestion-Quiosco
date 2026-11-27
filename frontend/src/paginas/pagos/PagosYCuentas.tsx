@@ -137,7 +137,7 @@ export function PagosYCuentas() {
           <ul className={estilos.deudores}>
             {conDeuda.map((c) => (
               <li key={c.id} className={estilos.deudor}>
-                <Avatar nombre={c.nombre} tamano={40} />
+                <Avatar nombre={c.nombre} foto={c.foto} tamano={40} />
                 <Link
                   to={`/panel/clientes/${c.id}`}
                   className={estilos.nombreDeudor}

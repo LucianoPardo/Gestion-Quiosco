@@ -43,6 +43,7 @@ const TABLAS = [
   'clientes',
   'miembros_comercio',
   'comercios',
+  'fotos_usuario',
   'usuarios',
 ];
 

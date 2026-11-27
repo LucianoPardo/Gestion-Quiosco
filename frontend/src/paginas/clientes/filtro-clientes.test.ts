@@ -16,6 +16,7 @@ function cliente(
     direccion: null,
     notas: null,
     tieneCuenta: false,
+    foto: null,
     creadoEn: '2026-11-01T12:00:00.000Z',
   };
 }

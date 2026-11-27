@@ -216,7 +216,11 @@ function Empleados() {
               className={`${estilos.empleado} ${!empleado.activo ? estilos.inactivo : ''}`}
             >
               <div className={estilos.cabeceraEmpleado}>
-                <Avatar nombre={empleado.nombre} tamano={44} />
+                <Avatar
+                  nombre={empleado.nombre}
+                  foto={empleado.foto}
+                  tamano={44}
+                />
                 <div className={estilos.datosEmpleado}>
                   <p className={estilos.nombreEmpleado}>{empleado.nombre}</p>
                   <p className={estilos.emailEmpleado}>{empleado.email}</p>

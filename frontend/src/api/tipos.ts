@@ -32,6 +32,8 @@ export interface Perfil {
   id: number;
   nombre: string;
   email: string;
+  /** URL de su foto de perfil, o null si no subió ninguna. */
+  foto: string | null;
   /** Comercios donde trabaja (dueño o empleado). */
   comercios: ComercioDelUsuario[];
   /** Comercios donde es cliente. */
@@ -133,6 +135,8 @@ export interface Cliente {
   notas: string | null;
   activo: boolean;
   tieneCuenta: boolean;
+  /** URL de la foto de su cuenta, o null (sin cuenta o sin foto). */
+  foto: string | null;
   /** Lo que debe hoy. */
   saldo: string;
   creadoEn: string;
@@ -383,6 +387,8 @@ export interface Empleado {
   usuarioId: number;
   nombre: string;
   email: string;
+  /** URL de su foto de perfil, o null si no subió ninguna. */
+  foto: string | null;
   activo: boolean;
   permisos: Permisos;
   creadoEn: string;

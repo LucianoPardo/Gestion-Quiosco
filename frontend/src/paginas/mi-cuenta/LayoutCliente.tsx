@@ -6,6 +6,7 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
+import { Avatar } from '../../componentes/Avatar';
 import { Logo } from '../../componentes/Logo';
 import { useCerrarSesion, usePerfil } from '../../sesion/sesion';
 import estilos from './MiCuenta.module.css';
@@ -65,7 +66,16 @@ export function LayoutCliente() {
                   aria-current={activa(pathname) ? 'page' : undefined}
                   className={`${estilos.seccion} ${activa(pathname) ? estilos.seccionActiva : ''}`}
                 >
-                  <Icono size={18} aria-hidden />
+                  {ruta === MI_PERFIL.ruta ? (
+                    // Su cara (o sus iniciales) en lugar del ícono.
+                    <Avatar
+                      nombre={perfil.nombre}
+                      foto={perfil.foto}
+                      tamano={26}
+                    />
+                  ) : (
+                    <Icono size={18} aria-hidden />
+                  )}
                   {texto}
                 </Link>
               </li>

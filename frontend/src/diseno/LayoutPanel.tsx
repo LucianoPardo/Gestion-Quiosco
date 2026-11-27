@@ -129,7 +129,7 @@ export function LayoutPanel() {
               }
               title="Mi perfil"
             >
-              <Avatar nombre={perfil.nombre} tamano={42} />
+              <Avatar nombre={perfil.nombre} foto={perfil.foto} tamano={42} />
               <div>
                 <p className={estilos.nombre}>{perfil.nombre}</p>
                 <p className={estilos.rol}>
@@ -157,7 +157,7 @@ export function LayoutPanel() {
         {perfil && (
           <div className={estilos.cuentaMovil}>
             <Link to="/panel/perfil" className={estilos.perfilMovil}>
-              <Avatar nombre={perfil.nombre} tamano={34} />
+              <Avatar nombre={perfil.nombre} foto={perfil.foto} tamano={34} />
               <span className={estilos.nombreMovil}>{perfil.nombre}</span>
             </Link>
             {esCliente && (

@@ -79,8 +79,25 @@ model Usuario {
   pagosCreados       Pago[]             @relation("PagoCreadoPor")
   pagosAnulados      Pago[]             @relation("PagoAnuladoPor")
   registrosAuditoria Auditoria[]
+  foto               FotoUsuario?
 
   @@map("usuarios")
+}
+
+/// Foto de perfil de un usuario (una por persona). Va en una tabla aparte
+/// para que las consultas de usuarios no carguen la imagen sin necesidad.
+model FotoUsuario {
+  usuarioId     Int      @id @map("usuario_id")
+  /// La imagen ya recortada en el navegador (256x256, unos 20-30 KB).
+  datos         Bytes    @db.MediumBlob
+  /// Tipo de imagen detectado al subirla: image/jpeg, image/png o image/webp.
+  tipo          String   @db.VarChar(20)
+  /// Sirve de "versión": la URL de la foto cambia cada vez que se cambia.
+  actualizadaEn DateTime @updatedAt @map("actualizada_en")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@map("fotos_usuario")
 }
 
 /// Un negocio. Cada comercio administra solo sus propios datos (reglas 1 y 3).
