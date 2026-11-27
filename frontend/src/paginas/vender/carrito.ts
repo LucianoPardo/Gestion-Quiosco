@@ -114,17 +114,3 @@ export function aItemsDeVenta(renglones: Renglon[]): ItemVentaNuevo[] {
         },
   );
 }
-
-/**
- * Lee un precio escrito a mano ("1500", "1500,50", "1.500,50") y lo
- * devuelve como "1500.50", o null si no es válido.
- */
-export function leerPrecio(texto: string): string | null {
-  let limpio = texto.trim().replace(/\s|\$/g, '');
-  // "1.500,50" → "1500.50"; "1500,5" → "1500.5"
-  if (limpio.includes(','))
-    limpio = limpio.replace(/\./g, '').replace(',', '.');
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(limpio)) return null;
-  const valor = Number(limpio);
-  return valor > 0 ? valor.toFixed(2) : null;
-}

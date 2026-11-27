@@ -31,7 +31,7 @@ configurar nada más.
 |-----------------|-----------------------------------------------|
 | `npm run dev`   | Servidor de desarrollo (se actualiza al guardar) |
 | `npm run build` | Revisa los tipos y genera la versión final en `dist/` |
-| `npm test`      | Pruebas (formato de importes y fechas, carrito) |
+| `npm test`      | Pruebas (importes y fechas, carrito, filtro de clientes, libreta, crédito) |
 | `npm run lint`  | Revisa el código                              |
 
 ## Cómo está organizado

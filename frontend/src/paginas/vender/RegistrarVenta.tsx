@@ -1,10 +1,17 @@
-import { useMemo, useReducer, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CircleCheck,
   Minus,
   Plus,
-  Search,
   ShoppingBasket,
   ShoppingCart,
   Star,
@@ -15,19 +22,25 @@ import { api } from '../../api/api';
 import type { Cliente, TipoVenta } from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
 import { Boton } from '../../componentes/Boton';
+import { Buscador } from '../../componentes/Buscador';
 import { Cargando } from '../../componentes/Cargando';
 import { MensajeError } from '../../componentes/MensajeError';
+import { SelectorCliente } from '../../componentes/SelectorCliente';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
-import { aCentavos, deCentavos, normalizar, pesos } from '../../utiles/formato';
+import {
+  aCentavos,
+  deCentavos,
+  leerImporte,
+  normalizar,
+  pesos,
+} from '../../utiles/formato';
 import {
   aItemsDeVenta,
   CANTIDAD_MAXIMA,
   carritoReducer,
-  leerPrecio,
   totalEnCentavos,
 } from './carrito';
-import { SelectorCliente } from './SelectorCliente';
 import estilos from './RegistrarVenta.module.css';
 
 const MAXIMO_VISIBLES = 60;
@@ -46,6 +59,21 @@ export function RegistrarVenta() {
   const [cliente, setCliente] = useState<Cliente | null>(null);
   const [tipo, setTipo] = useState<TipoVenta>('CONTADO');
   const [busqueda, setBusqueda] = useState('');
+
+  // "Venderle" desde la ficha de un cliente abre esta pantalla con
+  // ?cliente=ID: se trae ese cliente y queda elegido.
+  const [parametros, setParametros] = useSearchParams();
+  const clienteDeLaUrl = Number(parametros.get('cliente')) || null;
+  const clientePedido = useQuery({
+    queryKey: ['clientes', comercio.id, clienteDeLaUrl],
+    queryFn: () => api.clientes.obtener(comercio.id, clienteDeLaUrl!),
+    enabled: clienteDeLaUrl !== null,
+  });
+  useEffect(() => {
+    if (!clientePedido.data) return;
+    setCliente(clientePedido.data);
+    setParametros({}, { replace: true });
+  }, [clientePedido.data, setParametros]);
 
   const productos = useQuery({
     queryKey: ['productos', comercio.id, {}],
@@ -167,15 +195,12 @@ export function RegistrarVenta() {
             </div>
           )}
 
-          <label className={estilos.buscador}>
-            <Search size={20} aria-hidden />
-            <span className="solo-lector">Buscar producto</span>
-            <input
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar producto por nombre…"
-            />
-          </label>
+          <Buscador
+            valor={busqueda}
+            alCambiar={setBusqueda}
+            etiqueta="Buscar producto"
+            placeholder="Buscar producto por nombre…"
+          />
 
           {productos.isPending && <Cargando />}
           {productos.isError && (
@@ -241,7 +266,11 @@ export function RegistrarVenta() {
             Venta actual
           </h2>
 
-          <SelectorCliente cliente={cliente} onElegir={elegirCliente} />
+          <SelectorCliente
+            cliente={cliente}
+            onElegir={elegirCliente}
+            placeholder="Buscar cliente… (vacío = consumidor final)"
+          />
 
           <div
             className={estilos.modalidad}
@@ -450,7 +479,7 @@ function RenglonLibre({
 
   const agregar = (evento: FormEvent) => {
     evento.preventDefault();
-    const precioLeido = leerPrecio(precio);
+    const precioLeido = leerImporte(precio);
     if (descripcion.trim().length < 2)
       return setError('Escribí qué es (al menos 2 letras).');
     if (!precioLeido)

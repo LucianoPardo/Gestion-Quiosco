@@ -1,0 +1,132 @@
+/* Estilos comunes de los formularios que van dentro de una ventana. */
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ayuda {
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+/* Casilla tipo "llave" (sí / no). */
+.llave {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+  font-weight: 700;
+  color: var(--cafe);
+  cursor: pointer;
+}
+
+.llave input {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: var(--radio-pildora);
+  background: var(--gris-claro);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.llave input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--blanco);
+  box-shadow: var(--sombra);
+  transition: transform 0.15s;
+}
+
+.llave input:checked {
+  background: var(--salvia);
+}
+
+.llave input:checked::after {
+  transform: translateX(18px);
+}
+
+.llave input:focus-visible {
+  outline: 3px solid var(--terracota-claro);
+  outline-offset: 2px;
+}
+
+.textoLlave {
+  display: flex;
+  flex-direction: column;
+}
+
+.detalleLlave {
+  font-weight: 400;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+/* Campo de varias líneas, con el mismo aspecto que Campo. */
+.areaTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--cafe);
+}
+
+.areaTexto textarea {
+  min-height: 76px;
+  padding: 10px 14px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--blanco);
+  font-weight: 400;
+  font-size: 1rem;
+  color: var(--texto);
+  resize: vertical;
+}
+
+.areaTexto textarea:focus {
+  border-color: var(--terracota);
+  outline: none;
+}
+
+@media (max-width: 600px) {
+  .fila {
+    grid-template-columns: 1fr;
+  }
+
+  .botones > * {
+    flex: 1;
+  }
+}

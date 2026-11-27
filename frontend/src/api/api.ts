@@ -1,10 +1,22 @@
 import { pedir } from './cliente-http';
 import type {
+  CambiosCliente,
+  CambiosProducto,
   Cliente,
   ComercioDelCliente,
   Credito,
+  CuentaCorriente,
+  FijarCredito,
+  FiltroFechas,
   FiltroListado,
+  FiltroPagos,
   NuevaVenta,
+  NuevoCliente,
+  NuevoPago,
+  NuevoProducto,
+  Pagina,
+  Pago,
+  PagoRegistrado,
   Perfil,
   Producto,
   ProductoFrecuente,
@@ -48,6 +60,20 @@ export const api = {
       pedir<Producto[]>('GET', `/comercios/${comercioId}/productos`, {
         consulta: { ...filtro },
       }),
+    crear: (comercioId: number, datos: NuevoProducto) =>
+      pedir<Producto>('POST', `/comercios/${comercioId}/productos`, {
+        cuerpo: datos,
+      }),
+    modificar: (
+      comercioId: number,
+      productoId: number,
+      cambios: CambiosProducto,
+    ) =>
+      pedir<Producto>(
+        'PATCH',
+        `/comercios/${comercioId}/productos/${productoId}`,
+        { cuerpo: cambios },
+      ),
   },
 
   clientes: {
@@ -55,16 +81,81 @@ export const api = {
       pedir<Cliente[]>('GET', `/comercios/${comercioId}/clientes`, {
         consulta: { ...filtro },
       }),
+    obtener: (comercioId: number, clienteId: number) =>
+      pedir<Cliente>('GET', `/comercios/${comercioId}/clientes/${clienteId}`),
+    crear: (comercioId: number, datos: NuevoCliente) =>
+      pedir<Cliente>('POST', `/comercios/${comercioId}/clientes`, {
+        cuerpo: datos,
+      }),
+    modificar: (
+      comercioId: number,
+      clienteId: number,
+      cambios: CambiosCliente,
+    ) =>
+      pedir<Cliente>(
+        'PATCH',
+        `/comercios/${comercioId}/clientes/${clienteId}`,
+        { cuerpo: cambios },
+      ),
+    /** La "libreta": compras y pagos con el saldo después de cada uno. */
+    cuenta: (
+      comercioId: number,
+      clienteId: number,
+      filtro: FiltroFechas = {},
+    ) =>
+      pedir<CuentaCorriente>(
+        'GET',
+        `/comercios/${comercioId}/clientes/${clienteId}/cuenta`,
+        { consulta: { ...filtro } },
+      ),
     credito: (comercioId: number, clienteId: number) =>
       pedir<Credito>(
         'GET',
         `/comercios/${comercioId}/clientes/${clienteId}/credito`,
+      ),
+    fijarCredito: (
+      comercioId: number,
+      clienteId: number,
+      datos: FijarCredito,
+    ) =>
+      pedir<Credito>(
+        'PUT',
+        `/comercios/${comercioId}/clientes/${clienteId}/credito`,
+        { cuerpo: datos },
+      ),
+    fijarSaldoInicial: (
+      comercioId: number,
+      clienteId: number,
+      datos: { monto: string; motivo: string },
+    ) =>
+      pedir<Cliente>(
+        'PUT',
+        `/comercios/${comercioId}/clientes/${clienteId}/saldo-inicial`,
+        { cuerpo: datos },
+      ),
+    generarCodigo: (comercioId: number, clienteId: number) =>
+      pedir<{ codigo: string }>(
+        'POST',
+        `/comercios/${comercioId}/clientes/${clienteId}/codigo`,
       ),
     frecuentes: (comercioId: number, clienteId: number) =>
       pedir<ProductoFrecuente[]>(
         'GET',
         `/comercios/${comercioId}/clientes/${clienteId}/frecuentes`,
       ),
+  },
+
+  pagos: {
+    registrar: (comercioId: number, clienteId: number, pago: NuevoPago) =>
+      pedir<PagoRegistrado>(
+        'POST',
+        `/comercios/${comercioId}/clientes/${clienteId}/pagos`,
+        { cuerpo: pago },
+      ),
+    listar: (comercioId: number, filtro: FiltroPagos = {}) =>
+      pedir<Pagina<Pago>>('GET', `/comercios/${comercioId}/pagos`, {
+        consulta: { ...filtro },
+      }),
   },
 
   ventas: {

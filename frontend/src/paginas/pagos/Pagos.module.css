@@ -1,0 +1,253 @@
+.columnas {
+  display: grid;
+  /* minmax(0, ...): el contenido no estira las columnas fuera de la
+     pantalla. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 20px;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radio-grande);
+  border: 1px solid var(--borde);
+  background: var(--crema);
+}
+
+.cabeceraTarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.tituloTarjeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.iconoTitulo {
+  color: var(--terracota);
+}
+
+.vacio {
+  color: var(--texto-suave);
+}
+
+/* ----- Cobrar ----- */
+
+.cobrar {
+  scroll-margin-top: 16px;
+}
+
+.debe {
+  font-size: 1.1rem;
+}
+
+.debe strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--terracota-oscuro);
+}
+
+.pagaTodo {
+  margin-right: 6px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radio-pildora);
+  background: var(--durazno);
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--terracota-oscuro);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pagaTodo:hover {
+  background: var(--terracota-claro);
+}
+
+.medios {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radio-pildora);
+  background: var(--durazno-claro);
+}
+
+.medio {
+  padding: 9px 4px;
+  border: none;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.medioElegido {
+  background: var(--terracota);
+  color: var(--blanco);
+}
+
+.alDia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--salvia-claro);
+  font-weight: 700;
+  color: var(--salvia-oscuro);
+}
+
+/* ----- Clientes con deuda ----- */
+
+.totalDeuda {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--fuente-titulos);
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--terracota-oscuro);
+}
+
+.totalDeuda span {
+  font-family: var(--fuente-texto);
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.deudores {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deudor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.deudor:last-child {
+  border-bottom: none;
+}
+
+.nombreDeudor {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  color: var(--cafe);
+  text-decoration: none;
+}
+
+.nombreDeudor:hover {
+  text-decoration: underline;
+}
+
+.saldoDeudor {
+  font-weight: 700;
+  color: var(--terracota-oscuro);
+}
+
+/* ----- Últimos cobros ----- */
+
+.verTodos {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--terracota-oscuro);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cobros {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cobro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.cobro:last-child {
+  border-bottom: none;
+}
+
+.cuando {
+  flex-shrink: 0;
+  width: 110px;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.detalleCobro {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.detalleCobro strong {
+  color: var(--cafe);
+}
+
+.detalleCobro span {
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.montoCobro {
+  font-weight: 700;
+  color: var(--salvia-oscuro);
+}
+
+.anulado .montoCobro {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+@media (max-width: 1100px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .medios {
+    grid-template-columns: 1fr 1fr;
+    border-radius: var(--radio);
+  }
+
+  .cobro {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .cuando {
+    width: 100%;
+  }
+}

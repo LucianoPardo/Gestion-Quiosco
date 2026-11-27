@@ -256,19 +256,31 @@ describe('Anulaciones y correcciones', () => {
     const { body: cuenta } = await dueno
       .get(`/api/comercios/1/clientes/${lucia}/cuenta`)
       .expect(200);
-    const saldosIniciales = (
-      cuenta.movimientos as Array<{
-        tipo: string;
-        estado: string;
-        importe: string;
-      }>
-    )
+    const movimientos = cuenta.movimientos as Array<{
+      tipo: string;
+      estado: string;
+      importe: string;
+      fecha: string;
+      saldo: string | null;
+    }>;
+    const saldosIniciales = movimientos
       .filter((m) => m.tipo === 'SALDO_INICIAL')
       .map((m) => [m.estado, m.importe]);
     expect(saldosIniciales).toEqual([
       ['ANULADA', '30000.00'],
       ['ACTIVA', '28000.00'],
     ]);
+    // La corregida conserva la fecha de la original: la libreta sigue
+    // siendo lo primero de la cuenta y el saldo nunca pasa por negativo.
+    expect(movimientos[1]).toMatchObject({
+      tipo: 'SALDO_INICIAL',
+      estado: 'ACTIVA',
+      fecha: movimientos[0].fecha,
+      saldo: '28000.00',
+    });
+    expect(
+      movimientos.every((m) => m.saldo === null || !m.saldo.startsWith('-')),
+    ).toBe(true);
 
     const deMenos = await dueno
       .put(ruta)

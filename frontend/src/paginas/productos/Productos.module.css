@@ -1,0 +1,83 @@
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radio-grande);
+  border: 1px solid var(--borde);
+  background: var(--crema);
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.buscador {
+  flex: 1 1 260px;
+}
+
+.cuenta {
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.producto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+}
+
+.nombre {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.precio {
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--terracota-oscuro);
+}
+
+.acciones {
+  display: flex;
+  gap: 4px;
+}
+
+@media (max-width: 600px) {
+  .lista {
+    grid-template-columns: 1fr;
+  }
+
+  .barra > button {
+    width: 100%;
+  }
+
+  /* En el celular, los botones quedan solo con el ícono. */
+  .textoAccion {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

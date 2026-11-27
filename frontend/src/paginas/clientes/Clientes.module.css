@@ -1,0 +1,553 @@
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(0, 1.2fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radio-grande);
+  border: 1px solid var(--borde);
+  background: var(--crema);
+}
+
+.vacio {
+  color: var(--texto-suave);
+}
+
+/* ----- Lista ----- */
+
+.columnaLista {
+  position: sticky;
+  top: 20px;
+}
+
+.barra {
+  display: flex;
+  gap: 10px;
+}
+
+.buscador {
+  flex: 1;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100vh - 300px);
+  min-height: 160px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.item:hover {
+  border-color: var(--terracota-claro);
+}
+
+.itemElegido {
+  border-color: var(--terracota);
+  background: var(--durazno);
+}
+
+.datosItem {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.nombreItem {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--cafe);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saldoItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.saldoItem strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--cafe);
+}
+
+.saldoItem small {
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+
+.flecha {
+  flex-shrink: 0;
+  color: var(--terracota);
+}
+
+.agregar {
+  align-self: center;
+}
+
+.sinElegir {
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.sinElegir svg {
+  color: var(--terracota-claro);
+}
+
+/* ----- Ficha ----- */
+
+.ficha {
+  gap: 18px;
+  padding: 22px;
+  background: var(--blanco);
+}
+
+.volver {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-weight: 700;
+  color: var(--terracota-oscuro);
+  text-decoration: none;
+}
+
+.cabeceraFicha {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.datosFicha {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nombreFicha {
+  font-size: clamp(1.4rem, 2.4vw, 1.8rem);
+  font-weight: 800;
+}
+
+.insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.contacto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--texto);
+}
+
+.contacto li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.contacto svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--terracota);
+}
+
+.contacto a {
+  color: inherit;
+}
+
+.accionesPrincipales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.saldo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radio);
+  background: var(--durazno);
+}
+
+.iconoSaldo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--crema);
+  color: #d9a441;
+}
+
+.tituloSaldo {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--cafe);
+}
+
+.montoSaldo {
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+  line-height: 1.1;
+  color: var(--terracota-oscuro);
+}
+
+.credito {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: -6px;
+}
+
+.creditoBien,
+.creditoMal {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.creditoBien {
+  color: var(--salvia-oscuro);
+}
+
+.creditoMal {
+  color: var(--terracota-oscuro);
+}
+
+.creditoBien svg,
+.creditoMal svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.detalleCredito {
+  padding-left: 26px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.cabeceraSeccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tituloSeccion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.tituloSeccion svg {
+  color: var(--terracota);
+}
+
+.verMas {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border: 1.5px solid var(--terracota-claro);
+  border-radius: var(--radio-pildora);
+  background: var(--blanco);
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--cafe);
+  text-decoration: none;
+}
+
+.verMas:hover {
+  background: var(--durazno-claro);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.tabla th {
+  padding: 8px 10px;
+  background: var(--durazno);
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  color: var(--cafe);
+  text-align: left;
+}
+
+.tabla th:first-child {
+  border-radius: var(--radio-chico) 0 0 var(--radio-chico);
+}
+
+.tabla th:last-child {
+  border-radius: 0 var(--radio-chico) var(--radio-chico) 0;
+}
+
+.tabla td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--gris-claro);
+  vertical-align: top;
+}
+
+.numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabla th.numero {
+  text-align: right;
+}
+
+.total {
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.productos {
+  overflow-wrap: anywhere;
+}
+
+.anulada td {
+  color: var(--texto-suave);
+}
+
+.anulada .total {
+  text-decoration: line-through;
+  color: var(--texto-suave);
+}
+
+.listaPersonal {
+  padding: 16px 18px;
+  border-radius: var(--radio);
+  background: var(--salvia-claro);
+}
+
+.listaPersonal .tituloSeccion svg {
+  color: #d9a441;
+}
+
+.cuerpoLista {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.frecuentes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.frecuentes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.frecuentes svg {
+  flex-shrink: 0;
+  color: var(--salvia-oscuro);
+}
+
+.nombreFrecuente {
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.vecesFrecuente {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.canasta {
+  flex-shrink: 0;
+  color: var(--terracota);
+  opacity: 0.85;
+}
+
+.administrar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ----- Código para el panel ----- */
+
+.codigo {
+  padding: 18px;
+  border: 2px dashed var(--terracota-claro);
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: 2.2rem;
+  letter-spacing: 0.12em;
+  color: var(--cafe);
+  text-align: center;
+}
+
+.pasos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+/* ----- Pantallas más chicas: una cosa por vez ----- */
+
+@media (max-width: 1000px) {
+  /* minmax(0, ...): un nombre largo no estira la columna fuera de la
+     pantalla (se corta con "…"). */
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .columnaLista {
+    position: static;
+  }
+
+  .lista {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .conFicha .columnaLista,
+  .columnas:not(.conFicha) .columnaFicha {
+    display: none;
+  }
+
+  .volver {
+    display: flex;
+  }
+}
+
+@media (max-width: 600px) {
+  .ficha {
+    padding: 16px;
+  }
+
+  .cabeceraFicha {
+    gap: 14px;
+  }
+
+  .accionesPrincipales > * {
+    flex: 1;
+  }
+
+  .barra {
+    flex-wrap: wrap;
+  }
+
+  /* En la lista, el nombre completo (en dos renglones si hace falta). */
+  .nombreItem {
+    white-space: normal;
+  }
+
+  .saldoItem small,
+  .flecha {
+    display: none;
+  }
+
+  .buscador {
+    flex-basis: 100%;
+  }
+
+  /* La tabla de compras: la fecha arriba y el resto abajo. */
+  .tabla thead {
+    display: none;
+  }
+
+  .tabla tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gris-claro);
+  }
+
+  .tabla td {
+    padding: 0;
+    border: none;
+  }
+
+  .tabla td:first-child {
+    font-size: 0.85rem;
+    color: var(--texto-suave);
+  }
+
+  .tabla td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .tabla td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .tabla td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 0.85rem;
+    text-align: right;
+  }
+}

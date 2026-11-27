@@ -74,6 +74,12 @@ function crearSaldoInicial(
     usuarioId: number;
     monto: string;
     reemplazaAVentaId: number | null;
+    /**
+     * Fecha del movimiento. La deuda de la libreta es de ANTES de usar la
+     * app: al corregirla se conserva la fecha de la original (o la del alta
+     * del cliente), así sigue siendo lo primero de su cuenta corriente.
+     */
+    creadoEn?: Date;
   },
 ): Promise<{ id: number }> {
   return tx.venta.create({
@@ -85,6 +91,7 @@ function crearSaldoInicial(
       total: datos.monto,
       creadoPorId: datos.usuarioId,
       reemplazaAVentaId: datos.reemplazaAVentaId,
+      creadoEn: datos.creadoEn,
       items: {
         create: {
           descripcion: DESCRIPCION_SALDO_INICIAL,
@@ -213,8 +220,10 @@ export class ClientesService {
   /**
    * Corrige la deuda de la libreta (o la carga, si al crear el cliente no
    * se cargó). Solo el dueño. El saldo inicial anterior queda ANULADO y
-   * enlazado con el nuevo. No puede quedar por debajo de lo que el
-   * cliente ya pagó (no se admite saldo a favor).
+   * enlazado con el nuevo, que conserva su fecha (o toma la del alta del
+   * cliente): así la cuenta corriente sigue empezando por la libreta. No
+   * puede quedar por debajo de lo que el cliente ya pagó (no se admite
+   * saldo a favor).
    */
   fijarSaldoInicial(
     comercioId: number,
@@ -233,7 +242,7 @@ export class ClientesService {
           estado: 'ACTIVA',
         },
         orderBy: { id: 'desc' },
-        select: { id: true, total: true },
+        select: { id: true, total: true, creadoEn: true },
       });
       if (actual?.total.equals(datos.monto)) {
         return aRespuesta(
@@ -251,6 +260,7 @@ export class ClientesService {
         usuarioId,
         monto: datos.monto,
         reemplazaAVentaId: actual?.id ?? null,
+        creadoEn: actual?.creadoEn ?? fila.creadoEn,
       });
       const saldo = await saldoDeCliente(tx, comercioId, clienteId);
       if (saldo.isNegative()) {

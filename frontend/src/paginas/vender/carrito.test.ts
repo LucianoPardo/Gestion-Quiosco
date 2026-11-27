@@ -1,7 +1,6 @@
 import {
   aItemsDeVenta,
   carritoReducer,
-  leerPrecio,
   totalEnCentavos,
   type Renglon,
 } from './carrito';
@@ -82,23 +81,4 @@ describe('carrito', () => {
     ).toHaveLength(1);
     expect(carritoReducer(carrito, { tipo: 'vaciar' })).toEqual([]);
   });
-});
-
-describe('leerPrecio', () => {
-  it.each([
-    ['1500', '1500.00'],
-    ['1500,5', '1500.50'],
-    ['1.500,50', '1500.50'],
-    ['$ 800', '800.00'],
-    ['99.99', '99.99'],
-  ])('"%s" → %s', (texto, esperado) => {
-    expect(leerPrecio(texto)).toBe(esperado);
-  });
-
-  it.each(['', '0', 'abc', '-5', '1,555', '12.345.678,9x'])(
-    'rechaza "%s"',
-    (texto) => {
-      expect(leerPrecio(texto)).toBeNull();
-    },
-  );
 });

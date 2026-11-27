@@ -1,0 +1,30 @@
+.desplegable {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.desplegable select {
+  appearance: none;
+  padding: 11px 40px 11px 18px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  background: var(--durazno-claro);
+  font-weight: 700;
+  color: var(--cafe);
+  cursor: pointer;
+}
+
+.desplegable select:focus-visible {
+  border-color: var(--terracota);
+  outline: none;
+}
+
+.flecha {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  color: var(--texto-suave);
+  pointer-events: none;
+}

@@ -152,6 +152,128 @@ export interface FiltroListado {
   incluirInactivos?: boolean;
 }
 
+/** Datos de un cliente nuevo. El saldo inicial solo lo carga el dueño. */
+export interface NuevoCliente {
+  nombre: string;
+  telefono?: string | null;
+  direccion?: string | null;
+  notas?: string | null;
+  /** Deuda que ya tenía anotada en la libreta. */
+  saldoInicial?: string;
+}
+
+/** Cambios a un cliente: lo que no se manda queda igual. */
+export interface CambiosCliente {
+  nombre?: string;
+  telefono?: string | null;
+  direccion?: string | null;
+  notas?: string | null;
+  /** false = dar de baja; true = reactivar. */
+  activo?: boolean;
+}
+
+export interface NuevoProducto {
+  nombre: string;
+  precio: string;
+}
+
+export interface CambiosProducto {
+  nombre?: string;
+  precio?: string;
+  activo?: boolean;
+}
+
+/** Condición de crédito completa: reemplaza a la anterior. */
+export interface FijarCredito {
+  habilitado: boolean;
+  /** null = sin límite. */
+  limiteMonto: string | null;
+  /** null = sin plazo. */
+  plazo: { fecha: string; monto: string } | null;
+}
+
+export type TipoMovimiento =
+  'SALDO_INICIAL' | 'VENTA_FIADA' | 'VENTA_CONTADO' | 'PAGO';
+
+/** Una línea de la cuenta corriente del cliente. */
+export interface MovimientoCuenta {
+  tipo: TipoMovimiento;
+  id: number;
+  fecha: string;
+  /** Renglones de la venta ("Alfajor triple x2, Varios") o medio del pago. */
+  descripcion: string;
+  importe: string;
+  estado: EstadoOperacion;
+  /** Saldo después del movimiento; null si no lo mueve. */
+  saldo: string | null;
+}
+
+export interface CuentaCorriente {
+  cliente: { id: number; nombre: string; activo: boolean };
+  saldo: string;
+  credito: Credito;
+  desde: string | null;
+  hasta: string | null;
+  /** Lo que debía antes de "desde". */
+  saldoAnterior: string;
+  /** Del más viejo al más nuevo. */
+  movimientos: MovimientoCuenta[];
+}
+
+export interface FiltroFechas {
+  /** "2026-11-01" */
+  desde?: string;
+  hasta?: string;
+}
+
+// ---------------------------------------------------------------------
+// Pagos
+// ---------------------------------------------------------------------
+
+export interface NuevoPago {
+  monto: string;
+  medio: MedioPago;
+  nota?: string | null;
+}
+
+export interface Pago {
+  id: number;
+  creadoEn: string;
+  cliente: PersonaResumen;
+  monto: string;
+  medio: MedioPago;
+  nota: string | null;
+  estado: EstadoOperacion;
+  cobradoPor: PersonaResumen;
+  anulacion: {
+    anuladaEn: string;
+    anuladaPor: PersonaResumen;
+    motivo: string | null;
+  } | null;
+}
+
+/** Respuesta al cobrar: incluye cuánto sigue debiendo. */
+export interface PagoRegistrado extends Pago {
+  saldoRestante: string;
+}
+
+export interface FiltroPagos extends FiltroFechas {
+  clienteId?: number;
+  medio?: MedioPago;
+  estado?: EstadoOperacion;
+  pagina?: number;
+  porPagina?: number;
+}
+
+/** Una página de un listado largo. */
+export interface Pagina<T> {
+  resultados: T[];
+  pagina: number;
+  porPagina: number;
+  total: number;
+  totalPaginas: number;
+}
+
 // ---------------------------------------------------------------------
 // Ventas
 // ---------------------------------------------------------------------

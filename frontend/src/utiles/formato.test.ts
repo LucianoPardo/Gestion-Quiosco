@@ -4,7 +4,11 @@ import {
   deCentavos,
   diaDeLaSemana,
   fechaCorta,
+  fechaDeDia,
+  hoyIso,
+  importeParaCampo,
   iniciales,
+  leerImporte,
   normalizar,
   pesos,
   primerNombre,
@@ -18,6 +22,8 @@ describe('pesos', () => {
     ['0.00', '$0'],
     [85400, '$85.400'],
     ['1234567.89', '$1.234.567,89'],
+    ['-600.00', '-$600'],
+    ['-0.50', '-$0,50'],
   ])('%j → %s', (importe, esperado) => {
     expect(pesos(importe)).toBe(esperado);
   });
@@ -66,5 +72,56 @@ describe('centavos', () => {
   it('suma sin errores de redondeo', () => {
     const total = aCentavos('0.10') + aCentavos('0.20');
     expect(deCentavos(total)).toBe('0.30');
+  });
+});
+
+describe('leerImporte', () => {
+  it.each([
+    ['1500', '1500.00'],
+    ['1500,5', '1500.50'],
+    ['1.500,50', '1500.50'],
+    ['$ 800', '800.00'],
+    ['99.99', '99.99'],
+    // Puntos de miles, como se escribe en Argentina.
+    ['50.000', '50000.00'],
+    ['1.500.000', '1500000.00'],
+    ['$ 15.000', '15000.00'],
+  ])('"%s" → %s', (texto, esperado) => {
+    expect(leerImporte(texto)).toBe(esperado);
+  });
+
+  it.each([
+    '',
+    '0',
+    'abc',
+    '-5',
+    '1,555',
+    '12.345.678,9x',
+    '1.5000',
+    '50.00.0',
+  ])('rechaza "%s"', (texto) => {
+    expect(leerImporte(texto)).toBeNull();
+  });
+});
+
+describe('importeParaCampo', () => {
+  it('muestra los centavos solo si hay, con coma', () => {
+    expect(importeParaCampo('17300.00')).toBe('17300');
+    expect(importeParaCampo('1500.50')).toBe('1500,50');
+  });
+
+  it('lo que muestra se vuelve a leer igual', () => {
+    expect(leerImporte(importeParaCampo('1500.50'))).toBe('1500.50');
+  });
+});
+
+describe('fechas de calendario', () => {
+  it('hoyIso usa el día de Argentina, no el de la compu', () => {
+    // 01:30 en UTC del 27 = 22:30 del 26 en Argentina.
+    expect(hoyIso(new Date('2026-11-27T01:30:00Z'))).toBe('2026-11-26');
+  });
+
+  it('fechaDeDia da vuelta la fecha sin moverla de día', () => {
+    expect(fechaDeDia('2026-12-15')).toBe('15/12/2026');
   });
 });

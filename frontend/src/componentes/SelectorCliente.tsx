@@ -1,32 +1,39 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search, X } from 'lucide-react';
-import { api } from '../../api/api';
-import type { Cliente } from '../../api/tipos';
-import { Avatar } from '../../componentes/Avatar';
-import { useComercio } from '../../sesion/comercio-actual';
-import { pesos } from '../../utiles/formato';
-import { useDemora } from '../../utiles/useDemora';
-import estilos from './RegistrarVenta.module.css';
+import { X } from 'lucide-react';
+import { api } from '../api/api';
+import type { Cliente } from '../api/tipos';
+import { useComercio } from '../sesion/comercio-actual';
+import { pesos } from '../utiles/formato';
+import { useDemora } from '../utiles/useDemora';
+import { Avatar } from './Avatar';
+import { Buscador } from './Buscador';
+import estilos from './SelectorCliente.module.css';
 
 /**
- * Buscador de clientes para la venta. Sin cliente elegido, la venta es a
- * "consumidor final" (solo al contado).
+ * Buscador para elegir un cliente (al vender o al cobrar). Con un cliente
+ * elegido, muestra su tarjeta con una X para cambiarlo.
  */
 export function SelectorCliente({
   cliente,
   onElegir,
+  placeholder = 'Buscar cliente…',
+  incluirInactivos = false,
 }: {
   cliente: Cliente | null;
   onElegir: (cliente: Cliente | null) => void;
+  placeholder?: string;
+  /** Al cobrar también se busca entre los dados de baja. */
+  incluirInactivos?: boolean;
 }) {
   const { comercio } = useComercio();
   const [texto, setTexto] = useState('');
   const buscar = useDemora(texto.trim());
 
   const resultados = useQuery({
-    queryKey: ['clientes', comercio.id, { buscar }],
-    queryFn: () => api.clientes.listar(comercio.id, { buscar }),
+    queryKey: ['clientes', comercio.id, { buscar, incluirInactivos }],
+    queryFn: () =>
+      api.clientes.listar(comercio.id, { buscar, incluirInactivos }),
     enabled: buscar.length > 0 && cliente === null,
   });
 
@@ -40,7 +47,7 @@ export function SelectorCliente({
         </div>
         <button
           type="button"
-          className={estilos.botonIcono}
+          className={estilos.quitar}
           onClick={() => {
             onElegir(null);
             setTexto('');
@@ -55,16 +62,12 @@ export function SelectorCliente({
 
   return (
     <div className={estilos.selector}>
-      <label className={estilos.buscador}>
-        <Search size={20} aria-hidden />
-        <span className="solo-lector">Buscar cliente</span>
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscar cliente… (vacío = consumidor final)"
-          autoComplete="off"
-        />
-      </label>
+      <Buscador
+        valor={texto}
+        alCambiar={setTexto}
+        etiqueta="Buscar cliente"
+        placeholder={placeholder}
+      />
       {buscar.length > 0 && resultados.data && (
         <ul className={estilos.resultados}>
           {resultados.data.length === 0 && (

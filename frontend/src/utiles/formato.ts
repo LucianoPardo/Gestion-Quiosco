@@ -15,12 +15,13 @@ const pesosConCentavos = new Intl.NumberFormat('es-AR', {
 
 /**
  * "12500.00" → "$12.500" y "1500.50" → "$1.500,50": los centavos solo
- * se muestran si hay.
+ * se muestran si hay. Los negativos llevan el signo adelante: "-$600".
  */
 export function pesos(importe: string | number): string {
   const numero = typeof importe === 'string' ? Number(importe) : importe;
   const formato = Number.isInteger(numero) ? pesosEnteros : pesosConCentavos;
-  return `$${formato.format(numero)}`;
+  const signo = numero < 0 ? '-' : '';
+  return `${signo}$${formato.format(Math.abs(numero))}`;
 }
 
 /** Partes de una fecha en hora argentina. */
@@ -67,6 +68,20 @@ export function fechaNumerica(fecha: Date): string {
   const p = partes(fecha);
   return `${p.dia}/${p.mes}/${p.anio}`;
 }
+
+/** "24/11/2025 10:24" */
+export function fechaYHora(iso: string): string {
+  const p = partes(new Date(iso));
+  return `${p.dia}/${p.mes}/${p.anio} ${p.hora}:${p.minuto}`;
+}
+
+/** Cómo se muestra cada medio de pago. */
+export const NOMBRE_MEDIO = {
+  EFECTIVO: 'Efectivo',
+  TRANSFERENCIA: 'Transferencia',
+  TARJETA: 'Tarjeta',
+  OTRO: 'Otro',
+} as const;
 
 /** "Hoy, 10:24", "Ayer, 19:30" o "21/11, 09:15". */
 export function cuandoFue(iso: string, ahora: Date = new Date()): string {
@@ -124,4 +139,42 @@ export function aCentavos(importe: string): number {
 /** 120000 centavos → "1200.00" */
 export function deCentavos(centavos: number): string {
   return (centavos / 100).toFixed(2);
+}
+
+/**
+ * Lee un importe escrito a mano ("1500", "1500,50", "1.500,50", "50.000",
+ * "$ 800") y lo devuelve como lo espera la API ("1500.50"), o null si no
+ * es válido o no es mayor a cero.
+ */
+export function leerImporte(texto: string): string | null {
+  let limpio = texto.trim().replace(/\s|\$/g, '');
+  // "1.500,50" → "1500.50"; "1500,5" → "1500.5"
+  if (limpio.includes(','))
+    limpio = limpio.replace(/\./g, '').replace(',', '.');
+  // Sin coma, puntos cada tres cifras son de miles: "50.000" → "50000".
+  else if (/^\d{1,3}(\.\d{3})+$/.test(limpio))
+    limpio = limpio.replace(/\./g, '');
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(limpio)) return null;
+  const valor = Number(limpio);
+  return valor > 0 ? valor.toFixed(2) : null;
+}
+
+/** "1500.50" → "1500,50": para mostrar un importe dentro de un campo. */
+export function importeParaCampo(importe: string): string {
+  const numero = Number(importe);
+  return Number.isInteger(numero)
+    ? String(numero)
+    : numero.toFixed(2).replace('.', ',');
+}
+
+/** La fecha de hoy en Argentina como "2026-11-26" (para los campos de fecha). */
+export function hoyIso(ahora: Date = new Date()): string {
+  const p = partes(ahora);
+  return `${p.anio}-${p.mes}-${p.dia}`;
+}
+
+/** "2026-12-15" → "15/12/2026" (una fecha sin hora, tal cual viene). */
+export function fechaDeDia(dia: string): string {
+  const [anio, mes, numero] = dia.split('-');
+  return `${numero}/${mes}/${anio}`;
 }

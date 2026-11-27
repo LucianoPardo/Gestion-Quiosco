@@ -1,0 +1,188 @@
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radio-grande);
+  border: 1px solid var(--borde);
+  background: var(--blanco);
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.volver {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  font-weight: 700;
+  color: var(--terracota-oscuro);
+  text-decoration: none;
+}
+
+.fechas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.debeHoy {
+  align-self: center;
+  font-size: 1.05rem;
+}
+
+.debeHoy strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--terracota-oscuro);
+}
+
+.vacio,
+.nota {
+  color: var(--texto-suave);
+}
+
+.nota {
+  font-size: 0.88rem;
+}
+
+/* La tabla, con renglones como la libreta de papel. */
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla th {
+  padding: 10px 12px;
+  background: var(--durazno);
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  color: var(--cafe);
+  text-align: left;
+}
+
+.tabla th:first-child {
+  border-radius: var(--radio-chico) 0 0 var(--radio-chico);
+}
+
+.tabla th:last-child {
+  border-radius: 0 var(--radio-chico) var(--radio-chico) 0;
+}
+
+.tabla td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f3e2d3;
+  vertical-align: top;
+}
+
+.tabla tbody tr:nth-child(even) {
+  background: #fffaf5;
+}
+
+.numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabla th.numero {
+  text-align: right;
+}
+
+.fecha {
+  width: 150px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+.detalle {
+  overflow-wrap: anywhere;
+}
+
+.textoDetalle {
+  margin-right: 8px;
+}
+
+.compro {
+  color: var(--terracota-oscuro);
+}
+
+.pago {
+  color: var(--salvia-oscuro);
+  font-weight: 700;
+}
+
+.saldo {
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.contado .compro {
+  color: var(--texto-suave);
+}
+
+.anulado td {
+  color: var(--texto-suave);
+}
+
+.anulado .textoDetalle,
+.anulado .compro,
+.anulado .pago {
+  text-decoration: line-through;
+}
+
+.anterior td {
+  background: var(--durazno-claro);
+  font-style: italic;
+}
+
+@media (max-width: 700px) {
+  .tabla thead {
+    display: none;
+  }
+
+  .tabla tr {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px 8px;
+    padding: 12px 4px;
+    border-bottom: 1px solid #f3e2d3;
+  }
+
+  .tabla td {
+    padding: 0;
+    border: none;
+  }
+
+  .fecha,
+  .detalle {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  /* Cada importe con su título encima ("Compró", "Pagó", "Saldo"). */
+  .tabla td[data-titulo] {
+    text-align: left;
+  }
+
+  .tabla td[data-titulo]::before {
+    content: attr(data-titulo);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 400;
+    font-style: normal;
+    color: var(--texto-suave);
+  }
+
+  .tabla td[data-titulo]:empty {
+    visibility: hidden;
+  }
+}

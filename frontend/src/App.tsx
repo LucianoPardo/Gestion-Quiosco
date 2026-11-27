@@ -1,12 +1,17 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { History, Package, Settings, Users, Wallet } from 'lucide-react';
+import { History, Settings } from 'lucide-react';
 import { LayoutPanel } from './diseno/LayoutPanel';
 import { Bienvenida } from './paginas/acceso/Bienvenida';
 import { CrearCuenta } from './paginas/acceso/CrearCuenta';
 import { IniciarSesion } from './paginas/acceso/IniciarSesion';
+import { Clientes, SinClienteElegido } from './paginas/clientes/Clientes';
+import { FichaCliente } from './paginas/clientes/FichaCliente';
+import { Libreta } from './paginas/clientes/Libreta';
 import { Dashboard } from './paginas/dashboard/Dashboard';
 import { MiCuenta } from './paginas/mi-cuenta/MiCuenta';
 import { NoEncontrada } from './paginas/NoEncontrada';
+import { PagosYCuentas } from './paginas/pagos/PagosYCuentas';
+import { Productos } from './paginas/productos/Productos';
 import { Proximamente } from './paginas/Proximamente';
 import { RegistrarVenta } from './paginas/vender/RegistrarVenta';
 import {
@@ -48,35 +53,17 @@ const rutas = createBrowserRouter([
                 children: [{ path: 'vender', element: <RegistrarVenta /> }],
               },
               {
+                // Lista + ficha del cliente elegido (ruta hija).
                 path: 'clientes',
-                element: (
-                  <Proximamente
-                    titulo="Clientes"
-                    bajada="Gestioná la información de tus clientes"
-                    icono={Users}
-                  />
-                ),
+                element: <Clientes />,
+                children: [
+                  { index: true, element: <SinClienteElegido /> },
+                  { path: ':clienteId', element: <FichaCliente /> },
+                ],
               },
-              {
-                path: 'productos',
-                element: (
-                  <Proximamente
-                    titulo="Productos"
-                    bajada="Tu lista de precios"
-                    icono={Package}
-                  />
-                ),
-              },
-              {
-                path: 'pagos',
-                element: (
-                  <Proximamente
-                    titulo="Pagos y cuentas"
-                    bajada="Cobrá y revisá lo que deben tus clientes"
-                    icono={Wallet}
-                  />
-                ),
-              },
+              { path: 'clientes/:clienteId/libreta', element: <Libreta /> },
+              { path: 'productos', element: <Productos /> },
+              { path: 'pagos', element: <PagosYCuentas /> },
               {
                 path: 'historial',
                 element: (
