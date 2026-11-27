@@ -56,6 +56,24 @@ export interface RegistroCliente {
 // Panel del cliente
 // ---------------------------------------------------------------------
 
+/** Una compra vista por el cliente (sin datos internos del comercio). */
+export interface CompraDetalle {
+  id: number;
+  creadoEn: string;
+  tipo: TipoVenta;
+  estado: EstadoOperacion;
+  total: string;
+  esSaldoInicial: boolean;
+  items: Array<{
+    productoId: number | null;
+    descripcion: string;
+    precioUnitario: string;
+    cantidad: number;
+    subtotal: string;
+  }>;
+  anulacion: { anuladaEn: string; motivo: string | null } | null;
+}
+
 export interface ComercioDelCliente {
   comercio: { id: number; nombre: string };
   /** Lo que debe hoy en ese comercio. */

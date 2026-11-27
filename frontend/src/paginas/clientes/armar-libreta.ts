@@ -14,6 +14,8 @@ export interface RenglonLibreta {
   /** Saldo después del renglón; null si no lo cambia. */
   saldo: string | null;
   anulado: boolean;
+  /** Id de la venta (compras y deuda de la libreta), para ver su detalle. */
+  ventaId: number | null;
 }
 
 const esCompra = (m: MovimientoCuenta) =>
@@ -41,6 +43,7 @@ export function armarLibreta(cuenta: CuentaCorriente): RenglonLibreta[] {
       pago: null,
       saldo: cuenta.saldoAnterior,
       anulado: false,
+      ventaId: null,
     });
   }
 
@@ -59,6 +62,7 @@ export function armarLibreta(cuenta: CuentaCorriente): RenglonLibreta[] {
       pago: m.tipo === 'PAGO' ? m.importe : null,
       saldo: m.saldo,
       anulado,
+      ventaId: m.tipo === 'PAGO' ? null : m.id,
     });
   }
   return renglones;

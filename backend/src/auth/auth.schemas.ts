@@ -58,3 +58,9 @@ export const cambiarPasswordSchema = z.strictObject({
   nueva: passwordNuevaSchema.meta({ example: 'OtraClave2026!' }),
 });
 export type CambiarPassword = z.infer<typeof cambiarPasswordSchema>;
+
+/** Lo que cada usuario puede cambiar de su perfil (el email no: es su usuario). */
+export const modificarPerfilSchema = z.strictObject({
+  nombre: z.string().trim().min(2).max(100).meta({ example: 'Rosa Medina' }),
+});
+export type ModificarPerfil = z.infer<typeof modificarPerfilSchema>;

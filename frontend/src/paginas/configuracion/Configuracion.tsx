@@ -24,7 +24,7 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { CLAVE_PERFIL } from '../../sesion/consultas';
-import { PERMISOS } from './permisos';
+import { PERMISOS } from '../../sesion/permisos';
 import { VentanaEmpleado } from './VentanaEmpleado';
 import { VentanaPasswordEmpleado } from './VentanaPasswordEmpleado';
 import formularios from '../../componentes/Formulario.module.css';

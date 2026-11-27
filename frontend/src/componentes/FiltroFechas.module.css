@@ -1,0 +1,16 @@
+.fechas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .fechas {
+    width: 100%;
+  }
+
+  .fechas > * {
+    flex: 1;
+  }
+}

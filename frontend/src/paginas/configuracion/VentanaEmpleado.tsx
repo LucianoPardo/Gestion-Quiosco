@@ -12,7 +12,7 @@ import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { CampoClave } from '../acceso/CampoClave';
-import { PERMISOS } from './permisos';
+import { PERMISOS } from '../../sesion/permisos';
 import formularios from '../../componentes/Formulario.module.css';
 import estilos from './Configuracion.module.css';
 

@@ -28,8 +28,12 @@ export function SumarComercio({ alSumar, alCancelar }: PropsSumarComercio) {
   const sumar = useMutation({
     mutationFn: () => api.miCuenta.vincular(codigo),
     onSuccess: async ({ comercio }) => {
-      // El perfil trae la lista de comercios: se vuelve a pedir.
-      await consultas.invalidateQueries({ queryKey: CLAVE_PERFIL });
+      // El perfil y "Mis compras" traen la lista de comercios: se vuelven
+      // a pedir.
+      await Promise.all([
+        consultas.invalidateQueries({ queryKey: CLAVE_PERFIL }),
+        consultas.invalidateQueries({ queryKey: ['miCuenta'] }),
+      ]);
       avisar(`¡Listo! Ya sos cliente de ${comercio.nombre}.`);
       setCodigo('');
       alSumar?.();

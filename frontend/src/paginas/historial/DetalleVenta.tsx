@@ -54,7 +54,13 @@ export function DetalleVenta({
   }
 
   return (
-    <Modal titulo={`Venta #${ventaId}`} alCerrar={alCerrar} ancho="ancho">
+    <Modal
+      titulo={
+        venta.data?.esSaldoInicial ? 'Deuda de la libreta' : `Venta #${ventaId}`
+      }
+      alCerrar={alCerrar}
+      ancho="ancho"
+    >
       {venta.isPending && <Cargando />}
       {venta.isError && <MensajeError error={venta.error} />}
       {venta.data && (
@@ -101,7 +107,10 @@ function Contenido({
     },
   });
 
-  const activa = venta.estado === 'ACTIVA';
+  // La deuda de la libreta no se anula ni se corrige desde acá: tiene su
+  // propio botón en la ficha del cliente (solo el dueño).
+  const anulada = venta.estado === 'ANULADA';
+  const activa = !anulada && !venta.esSaldoInicial;
   const porCampo =
     anular.error instanceof ErrorApi ? anular.error.porCampo : {};
   const hayErrorGeneral = anular.isError && Object.keys(porCampo).length === 0;
@@ -129,7 +138,7 @@ function Contenido({
             >
               {venta.tipo === 'CREDITO' ? 'Fiado' : 'Contado'}
             </Insignia>
-            {!activa && <Insignia variante="error">Anulada</Insignia>}
+            {anulada && <Insignia variante="error">Anulada</Insignia>}
           </span>
         </p>
       </div>
@@ -165,7 +174,7 @@ function Contenido({
               Total
             </th>
             <td
-              className={`${estilos.numero} ${!activa ? estilos.tachado : ''}`}
+              className={`${estilos.numero} ${anulada ? estilos.tachado : ''}`}
             >
               {pesos(venta.total)}
             </td>
@@ -181,6 +190,13 @@ function Contenido({
           </p>
           {venta.anulacion.motivo && <p>Motivo: {venta.anulacion.motivo}</p>}
         </div>
+      )}
+
+      {venta.esSaldoInicial && venta.estado === 'ACTIVA' && (
+        <p className={formularios.ayuda}>
+          Es la deuda que traía de la libreta de papel. Se corrige desde la
+          ficha del cliente, con “Deuda de la libreta”.
+        </p>
       )}
 
       {(venta.reemplazaAVentaId || venta.reemplazadaPorVentaId) && (

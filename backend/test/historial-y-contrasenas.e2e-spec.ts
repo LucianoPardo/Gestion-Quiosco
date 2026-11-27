@@ -85,6 +85,30 @@ describe('Historial y contraseñas', () => {
       .expect(401);
   });
 
+  it('cada uno cambia su nombre, pero no su email', async () => {
+    const { body } = await empleado
+      .patch('/api/auth/yo')
+      .send({ nombre: '  Tomás H.  ' })
+      .expect(200);
+    expect(body).toMatchObject({ nombre: 'Tomás H.', email: EMPLEADO });
+
+    await empleado.patch('/api/auth/yo').send({ nombre: 'T' }).expect(400);
+    await empleado
+      .patch('/api/auth/yo')
+      .send({ nombre: 'Tomás', email: 'otro@ejemplo.test' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .patch('/api/auth/yo')
+      .send({ nombre: 'Nadie' })
+      .expect(401);
+
+    // Se deja como estaba (las otras pruebas lo buscan por su nombre).
+    await empleado
+      .patch('/api/auth/yo')
+      .send({ nombre: 'Tomás Herrera' })
+      .expect(200);
+  });
+
   it('el dueño le pone una contraseña nueva a un empleado', async () => {
     const { body: empleados } = await dueno
       .get('/api/comercios/1/empleados')

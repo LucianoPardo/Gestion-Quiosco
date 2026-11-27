@@ -1,12 +1,11 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import {
   History,
   House,
-  KeyRound,
   LogOut,
   Package,
   Settings,
+  ShoppingBag,
   ShoppingCart,
   Users,
   Wallet,
@@ -15,7 +14,6 @@ import {
 import type { Permisos } from '../api/tipos';
 import { Avatar } from '../componentes/Avatar';
 import { Logo } from '../componentes/Logo';
-import { VentanaCambiarPassword } from '../paginas/acceso/VentanaCambiarPassword';
 import { useComercio } from '../sesion/comercio-actual';
 import { useCerrarSesion, usePerfil } from '../sesion/sesion';
 import estilos from './LayoutPanel.module.css';
@@ -83,7 +81,8 @@ export function LayoutPanel() {
   const { comercio, puede, esDueno } = useComercio();
   const cerrarSesion = useCerrarSesion();
   const navegar = useNavigate();
-  const [cambiandoClave, setCambiandoClave] = useState(false);
+  // Si además compra en algún comercio, tiene acceso a "Mis compras".
+  const esCliente = (perfil?.cuentasCliente.length ?? 0) > 0;
 
   const visibles = SECCIONES.filter(
     (s) => (!s.permiso || puede(s.permiso)) && (!s.soloDueno || esDueno),
@@ -122,24 +121,29 @@ export function LayoutPanel() {
 
         <div className={estilos.pie}>
           {perfil && (
-            <div className={estilos.usuario}>
+            // La tarjeta del usuario lleva a "Mi perfil".
+            <NavLink
+              to="/panel/perfil"
+              className={({ isActive }) =>
+                `${estilos.usuario} ${isActive ? estilos.activa : ''}`
+              }
+              title="Mi perfil"
+            >
               <Avatar nombre={perfil.nombre} tamano={42} />
               <div>
                 <p className={estilos.nombre}>{perfil.nombre}</p>
                 <p className={estilos.rol}>
-                  {comercio.rol === 'DUENO' ? 'Dueño' : 'Empleado'}
+                  {comercio.rol === 'DUENO' ? 'Dueño' : 'Empleado'} · Mi perfil
                 </p>
               </div>
-            </div>
+            </NavLink>
           )}
-          <button
-            type="button"
-            className={estilos.salir}
-            onClick={() => setCambiandoClave(true)}
-          >
-            <KeyRound size={20} aria-hidden />
-            Cambiar contraseña
-          </button>
+          {esCliente && (
+            <Link to="/mi-cuenta" className={estilos.salir}>
+              <ShoppingBag size={20} aria-hidden />
+              Mis compras
+            </Link>
+          )}
           <button type="button" className={estilos.salir} onClick={salir}>
             <LogOut size={20} aria-hidden />
             Cerrar sesión
@@ -149,19 +153,22 @@ export function LayoutPanel() {
 
       <main className={estilos.contenido}>
         {/* En el celular el menú es una barra abajo, sin la tarjeta del
-            usuario: su nombre, la contraseña y salir quedan acá arriba. */}
+            usuario: su nombre (que lleva al perfil) y salir quedan acá. */}
         {perfil && (
           <div className={estilos.cuentaMovil}>
-            <Avatar nombre={perfil.nombre} tamano={34} />
-            <span className={estilos.nombreMovil}>{perfil.nombre}</span>
-            <button
-              type="button"
-              className={estilos.botonMovil}
-              onClick={() => setCambiandoClave(true)}
-              aria-label="Cambiar contraseña"
-            >
-              <KeyRound size={20} aria-hidden />
-            </button>
+            <Link to="/panel/perfil" className={estilos.perfilMovil}>
+              <Avatar nombre={perfil.nombre} tamano={34} />
+              <span className={estilos.nombreMovil}>{perfil.nombre}</span>
+            </Link>
+            {esCliente && (
+              <Link
+                to="/mi-cuenta"
+                className={estilos.botonMovil}
+                aria-label="Mis compras"
+              >
+                <ShoppingBag size={20} aria-hidden />
+              </Link>
+            )}
             <button
               type="button"
               className={estilos.botonMovil}
@@ -174,10 +181,6 @@ export function LayoutPanel() {
         )}
         <Outlet />
       </main>
-
-      {cambiandoClave && (
-        <VentanaCambiarPassword alCerrar={() => setCambiandoClave(false)} />
-      )}
     </div>
   );
 }

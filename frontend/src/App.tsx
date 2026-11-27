@@ -9,9 +9,12 @@ import { Libreta } from './paginas/clientes/Libreta';
 import { Configuracion } from './paginas/configuracion/Configuracion';
 import { Dashboard } from './paginas/dashboard/Dashboard';
 import { Historial } from './paginas/historial/Historial';
-import { MiCuenta } from './paginas/mi-cuenta/MiCuenta';
+import { CuentaEnComercio } from './paginas/mi-cuenta/CuentaEnComercio';
+import { LayoutCliente } from './paginas/mi-cuenta/LayoutCliente';
+import { MisComercios } from './paginas/mi-cuenta/MisComercios';
 import { NoEncontrada } from './paginas/NoEncontrada';
 import { PagosYCuentas } from './paginas/pagos/PagosYCuentas';
+import { Perfil } from './paginas/perfil/Perfil';
 import { Productos } from './paginas/productos/Productos';
 import { RegistrarVenta } from './paginas/vender/RegistrarVenta';
 import {
@@ -26,7 +29,8 @@ import {
  * Las pantallas de la app y quién puede entrar a cada una:
  * - sin sesión: bienvenida, iniciar sesión y crear cuenta;
  * - /panel: dueños y empleados (cada sección según sus permisos);
- * - /mi-cuenta: clientes.
+ * - /mi-cuenta: clientes (y quien trabaja en un comercio y además compra
+ *   en otro). "Mi perfil" está en los dos lados.
  */
 const rutas = createBrowserRouter([
   {
@@ -65,6 +69,7 @@ const rutas = createBrowserRouter([
               { path: 'productos', element: <Productos /> },
               { path: 'pagos', element: <PagosYCuentas /> },
               { path: 'historial', element: <Historial /> },
+              { path: 'perfil', element: <Perfil /> },
               {
                 element: <SoloDueno />,
                 children: [
@@ -75,7 +80,15 @@ const rutas = createBrowserRouter([
           },
         ],
       },
-      { path: '/mi-cuenta', element: <MiCuenta /> },
+      {
+        path: '/mi-cuenta',
+        element: <LayoutCliente />,
+        children: [
+          { index: true, element: <MisComercios /> },
+          { path: 'comercios/:comercioId', element: <CuentaEnComercio /> },
+          { path: 'perfil', element: <Perfil /> },
+        ],
+      },
     ],
   },
   { path: '*', element: <NoEncontrada /> },

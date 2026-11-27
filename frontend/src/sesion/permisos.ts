@@ -1,4 +1,4 @@
-import type { Permisos } from '../../api/tipos';
+import type { Permisos } from '../api/tipos';
 
 /** Cada permiso del empleado, con su nombre corto y qué le deja hacer. */
 export const PERMISOS: ReadonlyArray<

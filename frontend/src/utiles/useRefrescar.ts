@@ -13,6 +13,7 @@ export type Datos =
   | 'productos'
   | 'pagos'
   | 'empleados'
+  | 'miCuenta'
   | 'ventas'
   | 'resumen';
 

@@ -107,6 +107,17 @@ describe('armarLibreta', () => {
     );
     expect(new Set(libreta.map((r) => r.clave)).size).toBe(2);
   });
+
+  it('las compras llevan el id de su venta (para ver el detalle); los pagos no', () => {
+    const [venta, pago] = armarLibreta(
+      cuenta([
+        movimiento('VENTA_FIADA', 7, '100.00', '100.00'),
+        movimiento('PAGO', 8, '100.00', '0.00'),
+      ]),
+    );
+    expect(venta.ventaId).toBe(7);
+    expect(pago.ventaId).toBeNull();
+  });
 });
 
 describe('ultimasCompras', () => {

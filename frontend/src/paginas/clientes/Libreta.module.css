@@ -26,13 +26,6 @@
   text-decoration: none;
 }
 
-.fechas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-}
-
 .debeHoy {
   align-self: center;
   font-size: 1.05rem;
@@ -109,6 +102,23 @@
 
 .textoDetalle {
   margin-right: 8px;
+}
+
+/* Una compra que se toca para ver su detalle. */
+.verVenta {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--terracota-claro);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.verVenta:hover {
+  color: var(--terracota-oscuro);
 }
 
 .compro {

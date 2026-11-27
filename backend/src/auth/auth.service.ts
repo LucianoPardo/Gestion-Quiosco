@@ -11,6 +11,7 @@ import { permisosDe, type MapaPermisos } from '../comun/permisos.js';
 import type { RolMiembro } from '../generated/prisma/client.js';
 import type {
   CambiarPassword,
+  ModificarPerfil,
   Registro,
   RegistroCliente,
 } from './auth.schemas.js';
@@ -168,6 +169,18 @@ export class AuthService {
       where: { id: usuarioId },
       data: { passwordHash: await this.passwordHasher.hash(datos.nueva) },
     });
+  }
+
+  /** Cambia el nombre del usuario con sesión y devuelve su perfil. */
+  async modificarPerfil(
+    usuarioId: number,
+    datos: ModificarPerfil,
+  ): Promise<PerfilUsuario> {
+    await this.prisma.usuario.update({
+      where: { id: usuarioId },
+      data: { nombre: datos.nombre },
+    });
+    return this.perfil(usuarioId);
   }
 
   /** Firma el token de sesión. Solo guarda el id: el resto se lee de la base. */

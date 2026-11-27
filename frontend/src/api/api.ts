@@ -7,6 +7,7 @@ import type {
   Cliente,
   Comercio,
   ComercioDelCliente,
+  CompraDetalle,
   CorregirVenta,
   Credito,
   CuentaCorriente,
@@ -59,6 +60,8 @@ export const api = {
       pedir<Perfil>('POST', '/auth/registro', { cuerpo: datos }),
     registrarCliente: (datos: RegistroCliente) =>
       pedir<Perfil>('POST', '/auth/registro-cliente', { cuerpo: datos }),
+    cambiarNombre: (nombre: string) =>
+      pedir<Perfil>('PATCH', '/auth/yo', { cuerpo: { nombre } }),
     cambiarPassword: (actual: string, nueva: string) =>
       pedir<void>('POST', '/auth/cambiar-password', {
         cuerpo: { actual, nueva },
@@ -247,5 +250,17 @@ export const api = {
       pedir<ComercioDelCliente>('POST', '/mi-cuenta/vincular', {
         cuerpo: { codigo },
       }),
+    /** Los comercios donde es cliente, con cuánto debe en cada uno. */
+    comercios: () => pedir<ComercioDelCliente[]>('GET', '/mi-cuenta/comercios'),
+    /** Su libreta en un comercio (sin las notas internas). */
+    cuenta: (comercioId: number, filtro: FiltroFechas = {}) =>
+      pedir<CuentaCorriente>('GET', `/mi-cuenta/comercios/${comercioId}`, {
+        consulta: { ...filtro },
+      }),
+    compra: (comercioId: number, ventaId: number) =>
+      pedir<CompraDetalle>(
+        'GET',
+        `/mi-cuenta/comercios/${comercioId}/ventas/${ventaId}`,
+      ),
   },
 };

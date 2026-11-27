@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Patch,
   Post,
   Res,
   UnauthorizedException,
@@ -23,10 +24,12 @@ import { AuthService, type PerfilUsuario } from './auth.service.js';
 import {
   cambiarPasswordSchema,
   loginSchema,
+  modificarPerfilSchema,
   registroClienteSchema,
   registroSchema,
   type CambiarPassword,
   type Login,
+  type ModificarPerfil,
   type Registro,
   type RegistroCliente,
 } from './auth.schemas.js';
@@ -121,6 +124,21 @@ export class AuthController {
   @Get('yo')
   yo(@CurrentUser('id') usuarioId: number): Promise<PerfilUsuario> {
     return this.auth.perfil(usuarioId);
+  }
+
+  @ApiOperation({
+    summary: 'Cambiar mi nombre',
+    description:
+      'Cualquier usuario con sesión. El email no se cambia: es con lo que inicia sesión.',
+  })
+  @ApiCookieAuth(COOKIE_SESION)
+  @Can.Anyone()
+  @Patch('yo')
+  modificarPerfil(
+    @CurrentUser('id') usuarioId: number,
+    @Body({ schema: modificarPerfilSchema }) datos: ModificarPerfil,
+  ): Promise<PerfilUsuario> {
+    return this.auth.modificarPerfil(usuarioId, datos);
   }
 
   @ApiOperation({
