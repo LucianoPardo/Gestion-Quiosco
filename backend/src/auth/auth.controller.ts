@@ -21,9 +21,11 @@ import type { Response } from 'express';
 import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
 import { AuthService, type PerfilUsuario } from './auth.service.js';
 import {
+  cambiarPasswordSchema,
   loginSchema,
   registroClienteSchema,
   registroSchema,
+  type CambiarPassword,
   type Login,
   type Registro,
   type RegistroCliente,
@@ -119,6 +121,25 @@ export class AuthController {
   @Get('yo')
   yo(@CurrentUser('id') usuarioId: number): Promise<PerfilUsuario> {
     return this.auth.perfil(usuarioId);
+  }
+
+  @ApiOperation({
+    summary: 'Cambiar mi contraseña',
+    description:
+      'Cualquier usuario con sesión. Pide la contraseña actual para confirmar que es la persona dueña de la cuenta.',
+  })
+  @ApiNoContentResponse({ description: 'Contraseña cambiada' })
+  @ApiCookieAuth(COOKIE_SESION)
+  @Can.Anyone()
+  // Limitado: con una sesión robada no se puede probar contraseñas sin fin.
+  @Throttle(LIMITE_INTENTOS)
+  @Post('cambiar-password')
+  @HttpCode(204)
+  cambiarPassword(
+    @CurrentUser('id') usuarioId: number,
+    @Body({ schema: cambiarPasswordSchema }) datos: CambiarPassword,
+  ): Promise<void> {
+    return this.auth.cambiarPassword(usuarioId, datos);
   }
 
   private async iniciarSesion(res: Response, usuarioId: number) {

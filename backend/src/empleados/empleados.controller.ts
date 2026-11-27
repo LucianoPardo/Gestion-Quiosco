@@ -1,6 +1,20 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
-import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCookieAuth,
+  ApiNoContentResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
 import { idSchema } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
@@ -8,9 +22,11 @@ import { EmpleadosService } from './empleados.service.js';
 import {
   crearEmpleadoSchema,
   modificarEmpleadoSchema,
+  restablecerPasswordSchema,
   type CrearEmpleado,
   type EmpleadoRespuesta,
   type ModificarEmpleado,
+  type RestablecerPassword,
 } from './empleados.schemas.js';
 
 /** Todo lo de empleados es exclusivo del dueño. */
@@ -58,5 +74,27 @@ export class EmpleadosController {
     @Body({ schema: modificarEmpleadoSchema }) datos: ModificarEmpleado,
   ): Promise<EmpleadoRespuesta> {
     return this.empleados.modificar(comercioId, empleadoId, duenoId, datos);
+  }
+
+  @ApiOperation({
+    summary: 'Poner una contraseña nueva a un empleado',
+    description:
+      'Para un empleado que se olvidó la suya: el dueño se la comunica. No se permite si esa cuenta también se usa en otro comercio. Solo el dueño.',
+  })
+  @ApiNoContentResponse({ description: 'Contraseña cambiada' })
+  @Put(':empleadoId/password')
+  @HttpCode(204)
+  restablecerPassword(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('empleadoId', { schema: idSchema }) empleadoId: number,
+    @CurrentUser('id') duenoId: number,
+    @Body({ schema: restablecerPasswordSchema }) datos: RestablecerPassword,
+  ): Promise<void> {
+    return this.empleados.restablecerPassword(
+      comercioId,
+      empleadoId,
+      duenoId,
+      datos.password,
+    );
   }
 }

@@ -12,6 +12,7 @@ export type Datos =
   | 'frecuentes'
   | 'productos'
   | 'pagos'
+  | 'empleados'
   | 'ventas'
   | 'resumen';
 

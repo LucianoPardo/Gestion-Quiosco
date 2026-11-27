@@ -1,5 +1,4 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { History, Settings } from 'lucide-react';
 import { LayoutPanel } from './diseno/LayoutPanel';
 import { Bienvenida } from './paginas/acceso/Bienvenida';
 import { CrearCuenta } from './paginas/acceso/CrearCuenta';
@@ -7,12 +6,13 @@ import { IniciarSesion } from './paginas/acceso/IniciarSesion';
 import { Clientes, SinClienteElegido } from './paginas/clientes/Clientes';
 import { FichaCliente } from './paginas/clientes/FichaCliente';
 import { Libreta } from './paginas/clientes/Libreta';
+import { Configuracion } from './paginas/configuracion/Configuracion';
 import { Dashboard } from './paginas/dashboard/Dashboard';
+import { Historial } from './paginas/historial/Historial';
 import { MiCuenta } from './paginas/mi-cuenta/MiCuenta';
 import { NoEncontrada } from './paginas/NoEncontrada';
 import { PagosYCuentas } from './paginas/pagos/PagosYCuentas';
 import { Productos } from './paginas/productos/Productos';
-import { Proximamente } from './paginas/Proximamente';
 import { RegistrarVenta } from './paginas/vender/RegistrarVenta';
 import {
   ConComercio,
@@ -64,29 +64,11 @@ const rutas = createBrowserRouter([
               { path: 'clientes/:clienteId/libreta', element: <Libreta /> },
               { path: 'productos', element: <Productos /> },
               { path: 'pagos', element: <PagosYCuentas /> },
-              {
-                path: 'historial',
-                element: (
-                  <Proximamente
-                    titulo="Historial"
-                    bajada="Buscá ventas y pagos anteriores"
-                    icono={History}
-                  />
-                ),
-              },
+              { path: 'historial', element: <Historial /> },
               {
                 element: <SoloDueno />,
                 children: [
-                  {
-                    path: 'configuracion',
-                    element: (
-                      <Proximamente
-                        titulo="Configuración"
-                        bajada="Tu comercio y tus empleados"
-                        icono={Settings}
-                      />
-                    ),
-                  },
+                  { path: 'configuracion', element: <Configuracion /> },
                 ],
               },
             ],

@@ -48,3 +48,13 @@ export const loginSchema = z.strictObject({
     .meta({ example: 'Demo1234!' }),
 });
 export type Login = z.infer<typeof loginSchema>;
+
+export const cambiarPasswordSchema = z.strictObject({
+  actual: z
+    .string()
+    .min(1, 'Ingresá tu contraseña actual')
+    .max(128)
+    .meta({ example: 'Demo1234!' }),
+  nueva: passwordNuevaSchema.meta({ example: 'OtraClave2026!' }),
+});
+export type CambiarPassword = z.infer<typeof cambiarPasswordSchema>;

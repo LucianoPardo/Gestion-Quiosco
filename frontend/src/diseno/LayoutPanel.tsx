@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import {
   History,
   House,
+  KeyRound,
   LogOut,
   Package,
   Settings,
@@ -13,6 +15,7 @@ import {
 import type { Permisos } from '../api/tipos';
 import { Avatar } from '../componentes/Avatar';
 import { Logo } from '../componentes/Logo';
+import { VentanaCambiarPassword } from '../paginas/acceso/VentanaCambiarPassword';
 import { useComercio } from '../sesion/comercio-actual';
 import { useCerrarSesion, usePerfil } from '../sesion/sesion';
 import estilos from './LayoutPanel.module.css';
@@ -80,6 +83,7 @@ export function LayoutPanel() {
   const { comercio, puede, esDueno } = useComercio();
   const cerrarSesion = useCerrarSesion();
   const navegar = useNavigate();
+  const [cambiandoClave, setCambiandoClave] = useState(false);
 
   const visibles = SECCIONES.filter(
     (s) => (!s.permiso || puede(s.permiso)) && (!s.soloDueno || esDueno),
@@ -128,6 +132,14 @@ export function LayoutPanel() {
               </div>
             </div>
           )}
+          <button
+            type="button"
+            className={estilos.salir}
+            onClick={() => setCambiandoClave(true)}
+          >
+            <KeyRound size={20} aria-hidden />
+            Cambiar contraseña
+          </button>
           <button type="button" className={estilos.salir} onClick={salir}>
             <LogOut size={20} aria-hidden />
             Cerrar sesión
@@ -136,8 +148,36 @@ export function LayoutPanel() {
       </aside>
 
       <main className={estilos.contenido}>
+        {/* En el celular el menú es una barra abajo, sin la tarjeta del
+            usuario: su nombre, la contraseña y salir quedan acá arriba. */}
+        {perfil && (
+          <div className={estilos.cuentaMovil}>
+            <Avatar nombre={perfil.nombre} tamano={34} />
+            <span className={estilos.nombreMovil}>{perfil.nombre}</span>
+            <button
+              type="button"
+              className={estilos.botonMovil}
+              onClick={() => setCambiandoClave(true)}
+              aria-label="Cambiar contraseña"
+            >
+              <KeyRound size={20} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className={estilos.botonMovil}
+              onClick={salir}
+              aria-label="Cerrar sesión"
+            >
+              <LogOut size={20} aria-hidden />
+            </button>
+          </div>
+        )}
         <Outlet />
       </main>
+
+      {cambiandoClave && (
+        <VentanaCambiarPassword alCerrar={() => setCambiandoClave(false)} />
+      )}
     </div>
   );
 }

@@ -1,21 +1,12 @@
-import {
-  useEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-  type FormEvent,
-} from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CircleCheck,
-  Minus,
   Plus,
   ShoppingBasket,
   ShoppingCart,
   Star,
-  Trash2,
   TriangleAlert,
 } from 'lucide-react';
 import { api } from '../../api/api';
@@ -28,19 +19,10 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { SelectorCliente } from '../../componentes/SelectorCliente';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
-import {
-  aCentavos,
-  deCentavos,
-  leerImporte,
-  normalizar,
-  pesos,
-} from '../../utiles/formato';
-import {
-  aItemsDeVenta,
-  CANTIDAD_MAXIMA,
-  carritoReducer,
-  totalEnCentavos,
-} from './carrito';
+import { aCentavos, deCentavos, normalizar, pesos } from '../../utiles/formato';
+import { aItemsDeVenta, carritoReducer, totalEnCentavos } from './carrito';
+import { ListaRenglones } from './ListaRenglones';
+import { RenglonLibre } from './RenglonLibre';
 import estilos from './RegistrarVenta.module.css';
 
 const MAXIMO_VISIBLES = 60;
@@ -329,81 +311,7 @@ export function RegistrarVenta() {
             </p>
           )}
 
-          {renglones.length === 0 ? (
-            <p className={estilos.carritoVacio}>
-              Tocá un producto para agregarlo.
-            </p>
-          ) : (
-            <ul className={estilos.carrito}>
-              {renglones.map((r) => (
-                <li key={r.clave} className={estilos.renglon}>
-                  <div className={estilos.renglonTexto}>
-                    <span className={estilos.renglonNombre}>{r.nombre}</span>
-                    <span className={estilos.renglonPrecio}>
-                      {pesos(r.precio)} c/u
-                    </span>
-                  </div>
-                  <div className={estilos.cantidad}>
-                    <button
-                      type="button"
-                      className={estilos.botonIcono}
-                      onClick={() =>
-                        r.cantidad === 1
-                          ? despachar({ tipo: 'quitar', clave: r.clave })
-                          : despachar({
-                              tipo: 'cambiarCantidad',
-                              clave: r.clave,
-                              cantidad: r.cantidad - 1,
-                            })
-                      }
-                      aria-label={
-                        r.cantidad === 1
-                          ? `Quitar ${r.nombre}`
-                          : `Uno menos de ${r.nombre}`
-                      }
-                    >
-                      {r.cantidad === 1 ? (
-                        <Trash2 size={18} />
-                      ) : (
-                        <Minus size={18} />
-                      )}
-                    </button>
-                    <input
-                      type="number"
-                      min={1}
-                      max={CANTIDAD_MAXIMA}
-                      value={r.cantidad}
-                      onChange={(e) =>
-                        despachar({
-                          tipo: 'cambiarCantidad',
-                          clave: r.clave,
-                          cantidad: Number(e.target.value),
-                        })
-                      }
-                      aria-label={`Cantidad de ${r.nombre}`}
-                    />
-                    <button
-                      type="button"
-                      className={estilos.botonIcono}
-                      onClick={() =>
-                        despachar({
-                          tipo: 'cambiarCantidad',
-                          clave: r.clave,
-                          cantidad: r.cantidad + 1,
-                        })
-                      }
-                      aria-label={`Uno más de ${r.nombre}`}
-                    >
-                      <Plus size={18} />
-                    </button>
-                  </div>
-                  <span className={estilos.subtotal}>
-                    {pesos(deCentavos(aCentavos(r.precio) * r.cantidad))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ListaRenglones renglones={renglones} despachar={despachar} />
 
           <div className={estilos.total}>
             <span>Total</span>
@@ -464,58 +372,5 @@ export function RegistrarVenta() {
         </div>
       )}
     </>
-  );
-}
-
-/** Formulario chico para un renglón sin producto ("Varios $1.500"). */
-function RenglonLibre({
-  onAgregar,
-}: {
-  onAgregar: (descripcion: string, precio: string) => void;
-}) {
-  const [descripcion, setDescripcion] = useState('');
-  const [precio, setPrecio] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  const agregar = (evento: FormEvent) => {
-    evento.preventDefault();
-    const precioLeido = leerImporte(precio);
-    if (descripcion.trim().length < 2)
-      return setError('Escribí qué es (al menos 2 letras).');
-    if (!precioLeido)
-      return setError('Escribí un precio válido, por ejemplo 1500 o 1500,50.');
-    onAgregar(descripcion.trim(), precioLeido);
-    setDescripcion('');
-    setPrecio('');
-    setError(null);
-  };
-
-  return (
-    <form className={estilos.libre} onSubmit={agregar}>
-      <p className={estilos.tituloLibre}>
-        ¿No está en la lista? Agregá un renglón libre
-      </p>
-      <div className={estilos.filaLibre}>
-        <input
-          value={descripcion}
-          onChange={(e) => setDescripcion(e.target.value)}
-          placeholder="Ej.: Varios"
-          aria-label="Descripción"
-          maxLength={120}
-        />
-        <input
-          value={precio}
-          onChange={(e) => setPrecio(e.target.value)}
-          placeholder="Precio"
-          aria-label="Precio"
-          inputMode="decimal"
-          className={estilos.precioLibre}
-        />
-        <Boton type="submit" variante="suave" icono={Plus}>
-          Agregar
-        </Boton>
-      </div>
-      {error && <p className={estilos.errorLibre}>{error}</p>}
-    </form>
   );
 }

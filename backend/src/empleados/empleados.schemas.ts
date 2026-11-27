@@ -39,6 +39,12 @@ export const modificarEmpleadoSchema = z
   .refine(tieneAlgunCampo, MENSAJE_SIN_CAMBIOS);
 export type ModificarEmpleado = z.infer<typeof modificarEmpleadoSchema>;
 
+/** Contraseña nueva para un empleado que se olvidó la suya. */
+export const restablecerPasswordSchema = z.strictObject({
+  password: passwordNuevaSchema.meta({ example: 'Nueva1234!' }),
+});
+export type RestablecerPassword = z.infer<typeof restablecerPasswordSchema>;
+
 /** Lo que la API devuelve de un empleado. */
 export interface EmpleadoRespuesta {
   /** Id de la membresía (se usa en la URL para modificarlo). */

@@ -20,7 +20,7 @@ import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { ComercioPolicy } from '../comercios/comercio.policy.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
 import { marcarVentaAnulada } from './anular-venta.js';
-import { armarRenglones } from './renglones.js';
+import { armarRenglones, describirRenglones } from './renglones.js';
 import type { TipoDeVenta } from './tipos-venta/tipo-de-venta.js';
 import { VentaAlContado } from './tipos-venta/venta-al-contado.js';
 import { VentaACredito } from './tipos-venta/venta-a-credito.js';
@@ -42,6 +42,10 @@ const CAMPOS_RESUMEN = {
   total: true,
   cliente: PERSONA,
   creadoPor: PERSONA,
+  items: {
+    select: { descripcion: true, cantidad: true },
+    orderBy: { id: 'asc' },
+  },
 } as const;
 
 const CAMPOS_DETALLE = {
@@ -87,6 +91,7 @@ function aResumen(fila: FilaResumen): VentaResumen {
     tipo: fila.tipo,
     estado: fila.estado,
     total: formatearImporte(fila.total),
+    descripcion: describirRenglones(fila.items),
     cliente: fila.cliente,
     vendidoPor: fila.creadoPor,
   };

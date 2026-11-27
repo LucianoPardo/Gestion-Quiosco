@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { LogOut, Plus, Store } from 'lucide-react';
+import { KeyRound, LogOut, Plus, Store } from 'lucide-react';
 import { Boton } from '../../componentes/Boton';
 import { Logo } from '../../componentes/Logo';
+import { VentanaCambiarPassword } from '../acceso/VentanaCambiarPassword';
 import { useCerrarSesion, usePerfil } from '../../sesion/sesion';
 import { primerNombre } from '../../utiles/formato';
 import { SumarComercio } from './SumarComercio';
@@ -18,6 +19,7 @@ export function MiCuenta() {
   const cerrarSesion = useCerrarSesion();
   const navegar = useNavigate();
   const [sumandoOtro, setSumandoOtro] = useState(false);
+  const [cambiandoClave, setCambiandoClave] = useState(false);
 
   if (!perfil) return null;
   const comercios = perfil.cuentasCliente;
@@ -26,19 +28,32 @@ export function MiCuenta() {
     <div className={estilos.pagina}>
       <header className={estilos.barra}>
         <Logo />
-        <Boton
-          variante="fantasma"
-          tamano="chico"
-          icono={LogOut}
-          onClick={() =>
-            cerrarSesion.mutate(undefined, {
-              onSettled: () => navegar('/', { replace: true }),
-            })
-          }
-        >
-          Cerrar sesión
-        </Boton>
+        <div className={estilos.botonesBarra}>
+          <Boton
+            variante="fantasma"
+            tamano="chico"
+            icono={KeyRound}
+            onClick={() => setCambiandoClave(true)}
+          >
+            Contraseña
+          </Boton>
+          <Boton
+            variante="fantasma"
+            tamano="chico"
+            icono={LogOut}
+            onClick={() =>
+              cerrarSesion.mutate(undefined, {
+                onSettled: () => navegar('/', { replace: true }),
+              })
+            }
+          >
+            Cerrar sesión
+          </Boton>
+        </div>
       </header>
+      {cambiandoClave && (
+        <VentanaCambiarPassword alCerrar={() => setCambiandoClave(false)} />
+      )}
 
       <main className={estilos.contenido}>
         <h1 className={estilos.saludo}>Hola, {primerNombre(perfil.nombre)}</h1>

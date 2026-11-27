@@ -93,3 +93,16 @@ export async function armarRenglones(
   }
   return resultado;
 }
+
+/** "Alfajor triple x2, Varios": los renglones de una venta en una línea. */
+export function describirRenglones(
+  items: Array<{ descripcion: string; cantidad: number }>,
+): string {
+  return items
+    .map((item) =>
+      item.cantidad > 1
+        ? `${item.descripcion} x${item.cantidad}`
+        : item.descripcion,
+    )
+    .join(', ');
+}

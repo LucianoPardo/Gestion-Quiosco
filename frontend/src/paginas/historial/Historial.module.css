@@ -1,0 +1,386 @@
+/* ----- Pestañas Ventas / Pagos ----- */
+
+.pestanas {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: var(--radio-pildora);
+  background: var(--durazno);
+}
+
+.pestana {
+  padding: 9px 26px;
+  border: none;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: 1.02rem;
+  color: var(--cafe);
+  cursor: pointer;
+}
+
+.pestanaActiva {
+  background: var(--terracota);
+  color: var(--blanco);
+}
+
+/* ----- Filtros ----- */
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: var(--radio-grande);
+  border: 1px solid var(--borde);
+  background: var(--crema);
+}
+
+.fechas {
+  display: flex;
+  gap: 10px;
+}
+
+.cliente {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* ----- Resultados ----- */
+
+.resultados {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radio-grande);
+  border: 1px solid var(--borde);
+  background: var(--blanco);
+}
+
+.vacio {
+  padding: 12px 4px;
+  color: var(--texto-suave);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 10px;
+  border: none;
+  border-bottom: 1px solid var(--gris-claro);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fila:hover {
+  background: var(--durazno-claro);
+}
+
+.lista li:last-child .fila {
+  border-bottom: none;
+}
+
+.cuando {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 128px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.cuando small {
+  font-size: 0.78rem;
+}
+
+.detalle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.detalle strong {
+  overflow: hidden;
+  color: var(--cafe);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detalle span {
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.insignias {
+  flex-shrink: 0;
+}
+
+.importe {
+  flex-shrink: 0;
+  min-width: 90px;
+  font-weight: 700;
+  color: var(--cafe);
+  text-align: right;
+}
+
+.pago {
+  color: var(--salvia-oscuro);
+}
+
+.anulada .importe,
+.tachado {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+.flecha {
+  flex-shrink: 0;
+  color: var(--terracota);
+}
+
+.paginador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+/* ----- Detalle ----- */
+
+.datosVenta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+}
+
+.datosVenta p {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.datosVenta p > span:first-child {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.nota {
+  grid-column: 1 / -1;
+}
+
+.insigniasDetalle {
+  display: flex;
+  gap: 6px;
+}
+
+.montoPago {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--fuente-titulos);
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--salvia-oscuro);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla th,
+.tabla td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--gris-claro);
+  text-align: left;
+}
+
+.tabla thead th {
+  background: var(--durazno);
+  font-family: var(--fuente-titulos);
+  color: var(--cafe);
+}
+
+.tabla tfoot th,
+.tabla tfoot td {
+  border-bottom: none;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--cafe);
+}
+
+.tabla .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.anulacion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--error-claro);
+  color: var(--error);
+}
+
+.enlaces {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+}
+
+.enlace {
+  padding: 0;
+  border: none;
+  background: none;
+  font-weight: 700;
+  color: var(--terracota-oscuro);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ----- Corregir ----- */
+
+.correccion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.columnasCorreccion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.agregarProducto {
+  position: relative;
+}
+
+.encontrados {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: var(--radio);
+  background: var(--blanco);
+  box-shadow: var(--sombra-alta);
+}
+
+.encontrados button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: var(--radio-chico);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.encontrados button:hover {
+  background: var(--durazno-claro);
+}
+
+.encontrados span {
+  flex: 1;
+  font-weight: 700;
+}
+
+.encontrados strong {
+  color: var(--terracota-oscuro);
+}
+
+@media (max-width: 700px) {
+  .columnasCorreccion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fila {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .cuando {
+    flex-direction: row;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .detalle {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .importe {
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .flecha {
+    display: none;
+  }
+
+  .fechas,
+  .filtros > label {
+    width: 100%;
+  }
+
+  .fechas > * {
+    flex: 1;
+  }
+
+  .filtros > label select {
+    width: 100%;
+  }
+
+  .pestanas {
+    display: flex;
+  }
+
+  .paginador span {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+
+  .paginador button {
+    flex: 1;
+  }
+
+  .pestana {
+    flex: 1;
+  }
+}

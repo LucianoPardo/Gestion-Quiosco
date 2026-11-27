@@ -257,6 +257,11 @@ export interface PagoRegistrado extends Pago {
   saldoRestante: string;
 }
 
+/** Respuesta al anular un pago: cuánto debe ahora el cliente. */
+export interface PagoAnulado extends Pago {
+  saldoCliente: string;
+}
+
 export interface FiltroPagos extends FiltroFechas {
   clienteId?: number;
   medio?: MedioPago;
@@ -293,14 +298,34 @@ export interface PersonaResumen {
   nombre: string;
 }
 
-export interface VentaDetalle {
+/** Venta en un listado (sin los renglones). */
+export interface VentaResumen {
   id: number;
   creadoEn: string;
   tipo: TipoVenta;
   estado: EstadoOperacion;
   total: string;
+  /** "Alfajor triple x2, Varios" */
+  descripcion: string;
+  /** null = consumidor final. */
   cliente: PersonaResumen | null;
   vendidoPor: PersonaResumen;
+}
+
+export interface FiltroVentas extends FiltroFechas {
+  clienteId?: number;
+  tipo?: TipoVenta;
+  estado?: EstadoOperacion;
+  pagina?: number;
+  porPagina?: number;
+}
+
+/** Corregir = anular la venta y registrar la correcta, con un motivo. */
+export interface CorregirVenta extends NuevaVenta {
+  motivo: string;
+}
+
+export interface VentaDetalle extends VentaResumen {
   esSaldoInicial: boolean;
   items: Array<{
     productoId: number | null;
@@ -316,4 +341,44 @@ export interface VentaDetalle {
   } | null;
   reemplazaAVentaId: number | null;
   reemplazadaPorVentaId: number | null;
+}
+
+// ---------------------------------------------------------------------
+// Configuración: comercio y empleados
+// ---------------------------------------------------------------------
+
+export interface Comercio {
+  id: number;
+  nombre: string;
+  direccion: string | null;
+  creadoEn: string;
+}
+
+export interface CambiosComercio {
+  nombre?: string;
+  direccion?: string | null;
+}
+
+export interface Empleado {
+  /** Id de la membresía (el que va en la URL). */
+  id: number;
+  usuarioId: number;
+  nombre: string;
+  email: string;
+  activo: boolean;
+  permisos: Permisos;
+  creadoEn: string;
+}
+
+export interface NuevoEmpleado {
+  nombre: string;
+  email: string;
+  /** Contraseña inicial: el dueño se la pasa al empleado. */
+  password: string;
+  permisos: Partial<Permisos>;
+}
+
+export interface CambiosEmpleado {
+  activo?: boolean;
+  permisos?: Partial<Permisos>;
 }

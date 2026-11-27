@@ -130,6 +130,8 @@ export interface VentaResumen {
   tipo: TipoVenta;
   estado: EstadoOperacion;
   total: string;
+  /** Lo que se vendió en una línea: "Alfajor triple x2, Varios". */
+  descripcion: string;
   /** null = consumidor final (venta al contado sin cliente). */
   cliente: PersonaResumen | null;
   vendidoPor: PersonaResumen;

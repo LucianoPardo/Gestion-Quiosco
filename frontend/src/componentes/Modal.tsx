@@ -19,7 +19,7 @@ export function Modal({
   titulo: ReactNode;
   alCerrar: () => void;
   children: ReactNode;
-  ancho?: 'normal' | 'ancho';
+  ancho?: 'normal' | 'ancho' | 'muyAncho';
 }) {
   const refDialogo = useRef<HTMLDialogElement>(null);
   // Se cierra al tocar afuera solo si el clic EMPEZÓ afuera: así no se
@@ -36,7 +36,7 @@ export function Modal({
   return (
     <dialog
       ref={refDialogo}
-      className={`${estilos.dialogo} ${ancho === 'ancho' ? estilos.ancho : ''}`}
+      className={`${estilos.dialogo} ${ancho === 'normal' ? '' : estilos[ancho]}`}
       aria-labelledby={idTitulo}
       onCancel={(evento) => {
         // Esc: lo cierra quien lo abrió (así se entera).

@@ -5,6 +5,7 @@ import type {
   TipoVenta,
 } from '../generated/prisma/enums.js';
 import { formatearImporte } from '../comun/dinero.js';
+import { describirRenglones } from '../ventas/renglones.js';
 import type { MovimientoCuenta } from './clientes.schemas.js';
 
 /** Venta tal como la lee la cuenta corriente. */
@@ -104,17 +105,4 @@ export function armarMovimientos(
     saldo = efecto > 0 ? saldo.plus(importe) : saldo.minus(importe);
     return { ...movimiento, saldo: formatearImporte(saldo) };
   });
-}
-
-/** "Alfajor triple x2, Varios" */
-function describirRenglones(
-  items: Array<{ descripcion: string; cantidad: number }>,
-): string {
-  return items
-    .map((item) =>
-      item.cantidad > 1
-        ? `${item.descripcion} x${item.cantidad}`
-        : item.descripcion,
-    )
-    .join(', ');
 }

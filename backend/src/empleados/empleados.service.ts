@@ -118,6 +118,58 @@ export class EmpleadosService {
     }
   }
 
+  /**
+   * Le pone una contraseña nueva a un empleado que se olvidó la suya (el
+   * dueño se la comunica). Solo si esa cuenta no se usa en otro comercio
+   * (como cliente, por ejemplo): si no, un dueño podría quedarse con una
+   * cuenta que también es de otro lado. En ese caso, el empleado la
+   * cambia desde su propia cuenta.
+   */
+  async restablecerPassword(
+    comercioId: number,
+    empleadoId: number,
+    duenoId: number,
+    password: string,
+  ): Promise<void> {
+    const fila = await this.prisma.miembroComercio.findFirst({
+      where: { id: empleadoId, comercioId, rol: 'EMPLEADO' },
+      select: { usuarioId: true, usuario: { select: { nombre: true } } },
+    });
+    if (!fila) {
+      throw new NotFoundException('No existe ese empleado en este comercio');
+    }
+
+    const otroComercio = { not: comercioId };
+    const [membresias, fichas] = await Promise.all([
+      this.prisma.miembroComercio.count({
+        where: { usuarioId: fila.usuarioId, comercioId: otroComercio },
+      }),
+      this.prisma.cliente.count({
+        where: { usuarioId: fila.usuarioId, comercioId: otroComercio },
+      }),
+    ]);
+    if (membresias + fichas > 0) {
+      throw new ConflictException(
+        `La cuenta de ${fila.usuario.nombre} también se usa en otro comercio: tiene que cambiar su contraseña desde su propia cuenta.`,
+      );
+    }
+
+    const passwordHash = await this.passwordHasher.hash(password);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.usuario.update({
+        where: { id: fila.usuarioId },
+        data: { passwordHash },
+      });
+      await registrarAuditoria(tx, {
+        comercioId,
+        usuarioId: duenoId,
+        accion: 'EMPLEADO_PASSWORD_RESTABLECIDA',
+        entidad: 'miembro_comercio',
+        entidadId: empleadoId,
+      });
+    });
+  }
+
   /** Cambia permisos, da de baja o reactiva a un empleado. */
   modificar(
     comercioId: number,

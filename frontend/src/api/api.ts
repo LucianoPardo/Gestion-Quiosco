@@ -1,21 +1,29 @@
 import { pedir } from './cliente-http';
 import type {
   CambiosCliente,
+  CambiosComercio,
+  CambiosEmpleado,
   CambiosProducto,
   Cliente,
+  Comercio,
   ComercioDelCliente,
+  CorregirVenta,
   Credito,
   CuentaCorriente,
+  Empleado,
   FijarCredito,
   FiltroFechas,
   FiltroListado,
   FiltroPagos,
+  FiltroVentas,
   NuevaVenta,
   NuevoCliente,
+  NuevoEmpleado,
   NuevoPago,
   NuevoProducto,
   Pagina,
   Pago,
+  PagoAnulado,
   PagoRegistrado,
   Perfil,
   Producto,
@@ -24,6 +32,7 @@ import type {
   RegistroDueno,
   Resumen,
   VentaDetalle,
+  VentaResumen,
 } from './tipos';
 
 /**
@@ -50,6 +59,10 @@ export const api = {
       pedir<Perfil>('POST', '/auth/registro', { cuerpo: datos }),
     registrarCliente: (datos: RegistroCliente) =>
       pedir<Perfil>('POST', '/auth/registro-cliente', { cuerpo: datos }),
+    cambiarPassword: (actual: string, nueva: string) =>
+      pedir<void>('POST', '/auth/cambiar-password', {
+        cuerpo: { actual, nueva },
+      }),
   },
 
   resumen: (comercioId: number) =>
@@ -156,6 +169,12 @@ export const api = {
       pedir<Pagina<Pago>>('GET', `/comercios/${comercioId}/pagos`, {
         consulta: { ...filtro },
       }),
+    anular: (comercioId: number, pagoId: number, motivo: string) =>
+      pedir<PagoAnulado>(
+        'POST',
+        `/comercios/${comercioId}/pagos/${pagoId}/anular`,
+        { cuerpo: { motivo } },
+      ),
   },
 
   ventas: {
@@ -163,6 +182,63 @@ export const api = {
       pedir<VentaDetalle>('POST', `/comercios/${comercioId}/ventas`, {
         cuerpo: venta,
       }),
+    listar: (comercioId: number, filtro: FiltroVentas = {}) =>
+      pedir<Pagina<VentaResumen>>('GET', `/comercios/${comercioId}/ventas`, {
+        consulta: { ...filtro },
+      }),
+    obtener: (comercioId: number, ventaId: number) =>
+      pedir<VentaDetalle>('GET', `/comercios/${comercioId}/ventas/${ventaId}`),
+    anular: (comercioId: number, ventaId: number, motivo: string) =>
+      pedir<VentaDetalle>(
+        'POST',
+        `/comercios/${comercioId}/ventas/${ventaId}/anular`,
+        { cuerpo: { motivo } },
+      ),
+    /** Devuelve la venta nueva (la correcta). */
+    corregir: (comercioId: number, ventaId: number, datos: CorregirVenta) =>
+      pedir<VentaDetalle>(
+        'POST',
+        `/comercios/${comercioId}/ventas/${ventaId}/corregir`,
+        { cuerpo: datos },
+      ),
+  },
+
+  comercio: {
+    obtener: (comercioId: number) =>
+      pedir<Comercio>('GET', `/comercios/${comercioId}`),
+    modificar: (comercioId: number, cambios: CambiosComercio) =>
+      pedir<Comercio>('PATCH', `/comercios/${comercioId}`, {
+        cuerpo: cambios,
+      }),
+  },
+
+  empleados: {
+    listar: (comercioId: number) =>
+      pedir<Empleado[]>('GET', `/comercios/${comercioId}/empleados`),
+    crear: (comercioId: number, datos: NuevoEmpleado) =>
+      pedir<Empleado>('POST', `/comercios/${comercioId}/empleados`, {
+        cuerpo: datos,
+      }),
+    modificar: (
+      comercioId: number,
+      empleadoId: number,
+      cambios: CambiosEmpleado,
+    ) =>
+      pedir<Empleado>(
+        'PATCH',
+        `/comercios/${comercioId}/empleados/${empleadoId}`,
+        { cuerpo: cambios },
+      ),
+    restablecerPassword: (
+      comercioId: number,
+      empleadoId: number,
+      password: string,
+    ) =>
+      pedir<void>(
+        'PUT',
+        `/comercios/${comercioId}/empleados/${empleadoId}/password`,
+        { cuerpo: { password } },
+      ),
   },
 
   /** Panel del cliente: sus propias cuentas en cada comercio. */

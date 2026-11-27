@@ -7,6 +7,8 @@
   flex-direction: column;
   gap: 10px;
   max-width: min(420px, calc(100vw - 32px));
+  /* El contenedor no tapa los clics de lo que hay atrás: solo los avisos. */
+  pointer-events: none;
 }
 
 .aviso {
@@ -18,6 +20,7 @@
   box-shadow: var(--sombra-alta);
   font-weight: 700;
   animation: entrar 0.2s ease-out;
+  pointer-events: auto;
 }
 
 .aviso span {

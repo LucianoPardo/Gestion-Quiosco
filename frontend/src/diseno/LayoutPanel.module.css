@@ -108,6 +108,39 @@
   padding: 28px 32px 40px;
 }
 
+/* Barra de la cuenta: solo en el celular (ver abajo). */
+.cuentaMovil {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin: -4px 0 14px;
+  padding: 6px 6px 6px 8px;
+  border-radius: var(--radio-pildora);
+  background: var(--durazno-claro);
+}
+
+.nombreMovil {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  color: var(--cafe);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.botonMovil {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: var(--crema);
+  color: var(--cafe);
+  cursor: pointer;
+}
+
 /* ----- Celular: el menú pasa a ser una barra abajo ----- */
 
 @media (max-width: 900px) {
@@ -162,5 +195,9 @@
 
   .contenido {
     padding: 18px 16px 96px;
+  }
+
+  .cuentaMovil {
+    display: flex;
   }
 }

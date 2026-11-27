@@ -1,11 +1,19 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { esViolacionUnica } from '../comun/errores-prisma.js';
 import { permisosDe, type MapaPermisos } from '../comun/permisos.js';
 import type { RolMiembro } from '../generated/prisma/client.js';
-import type { Registro, RegistroCliente } from './auth.schemas.js';
+import type {
+  CambiarPassword,
+  Registro,
+  RegistroCliente,
+} from './auth.schemas.js';
 
 export interface ComercioDelUsuario {
   id: number;
@@ -131,6 +139,35 @@ export class AuthService {
       });
     }
     return encontrado.id;
+  }
+
+  /**
+   * Cambia la contraseña del usuario con sesión, después de confirmar la
+   * actual. (Las sesiones abiertas en otros dispositivos siguen hasta que
+   * venzan: el token no guarda la contraseña.)
+   */
+  async cambiarPassword(
+    usuarioId: number,
+    datos: CambiarPassword,
+  ): Promise<void> {
+    const usuario = await this.prisma.usuario.findUniqueOrThrow({
+      where: { id: usuarioId },
+      select: { passwordHash: true },
+    });
+    const valida = await this.passwordHasher.verify(
+      datos.actual,
+      usuario.passwordHash,
+    );
+    if (!valida) {
+      // Con el nombre del campo, como los errores de validación.
+      throw new BadRequestException([
+        'actual: La contraseña actual no es correcta',
+      ]);
+    }
+    await this.prisma.usuario.update({
+      where: { id: usuarioId },
+      data: { passwordHash: await this.passwordHasher.hash(datos.nueva) },
+    });
   }
 
   /** Firma el token de sesión. Solo guarda el id: el resto se lee de la base. */
