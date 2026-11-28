@@ -11,9 +11,9 @@ import formularios from '../../componentes/Formulario.module.css';
 import estilos from './Clientes.module.css';
 
 /**
- * El código que el cliente carga en su panel ("Mi cuenta → Sumar
- * comercio") para ver sus compras y su saldo. Sirve una sola vez; generar
- * otro anula el anterior.
+ * El código que el cliente carga en su panel ("Mis compras → Cargar un
+ * código que me dieron") para ver sus compras y su saldo. Sirve una sola
+ * vez; generar otro anula el anterior.
  */
 export function VentanaCodigo({
   cliente,
@@ -48,11 +48,12 @@ export function VentanaCodigo({
           </p>
           <ol className={estilos.pasos}>
             <li>
-              {cliente.nombre} entra a la app y crea su cuenta (“Soy cliente”),
-              o inicia sesión si ya tiene una.
+              {cliente.nombre} entra a la app y crea su cuenta (“Soy cliente de
+              un comercio”), o inicia sesión si ya tiene una.
             </li>
             <li>
-              En “Mi cuenta” toca <strong>Sumar comercio</strong> y escribe este
+              En “Mis compras” toca{' '}
+              <strong>Cargar un código que me dieron</strong> y escribe este
               código.
             </li>
           </ol>

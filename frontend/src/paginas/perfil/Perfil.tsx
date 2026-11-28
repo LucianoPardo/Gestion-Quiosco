@@ -94,8 +94,8 @@ export function Perfil() {
                 </ul>
               ) : (
                 <p className={formularios.ayuda}>
-                  Todavía no sumaste ningún comercio.{' '}
-                  <Link to="/mi-cuenta">Sumá uno con su código</Link>.
+                  Todavía ningún comercio te agregó como cliente.{' '}
+                  <Link to="/mi-cuenta">Ver mi código para mostrarlo</Link>.
                 </p>
               )}
             </section>

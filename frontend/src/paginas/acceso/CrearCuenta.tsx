@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
-import { UserPlus } from 'lucide-react';
+import {
+  ChevronRight,
+  ShoppingBag,
+  Store,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react';
 import { api } from '../../api/api';
 import { ErrorApi } from '../../api/cliente-http';
 import { Boton } from '../../componentes/Boton';
@@ -14,15 +20,40 @@ import estilos from './Acceso.module.css';
 
 type TipoCuenta = 'comercio' | 'cliente';
 
+/** Las dos formas de usar la app, como se ofrecen en el primer paso. */
+const TIPOS: Array<{
+  tipo: TipoCuenta;
+  icono: LucideIcon;
+  titulo: string;
+  detalle: string;
+}> = [
+  {
+    tipo: 'comercio',
+    icono: Store,
+    titulo: 'Tengo un comercio',
+    detalle: 'Para anotar las ventas, los fiados y los pagos de mis clientes.',
+  },
+  {
+    tipo: 'cliente',
+    icono: ShoppingBag,
+    titulo: 'Soy cliente de un comercio',
+    detalle: 'Para ver lo que compré y lo que debo.',
+  },
+];
+
+function leerTipo(valor: string | null): TipoCuenta | null {
+  return valor === 'comercio' || valor === 'cliente' ? valor : null;
+}
+
 /**
- * Crear cuenta: como dueño de un comercio (crea la cuenta y el comercio)
- * o como cliente (solo la cuenta: los comercios los suma después, desde
- * su panel, con el código que le dé cada uno).
+ * Crear cuenta, en dos pasos. Primero se elige para qué se va a usar la
+ * app (nada viene elegido: así nadie crea, sin darse cuenta, la cuenta
+ * equivocada). Después, el formulario: el dueño crea su cuenta y la de su
+ * comercio; el cliente solo su cuenta, y el comercio lo agrega después.
  */
 export function CrearCuenta() {
   const [parametros, setParametros] = useSearchParams();
-  const tipo: TipoCuenta =
-    parametros.get('tipo') === 'cliente' ? 'cliente' : 'comercio';
+  const tipo = leerTipo(parametros.get('tipo'));
   const [datos, setDatos] = useState({
     nombre: '',
     email: '',
@@ -56,11 +87,10 @@ export function CrearCuenta() {
     (campo: keyof typeof datos) => (e: { target: { value: string } }) =>
       setDatos((d) => ({ ...d, [campo]: e.target.value }));
 
-  const elegirTipo = (nuevo: TipoCuenta) => {
+  // Elegir queda en el historial: "atrás" vuelve a la pregunta.
+  const elegirTipo = (nuevo: TipoCuenta | null) => {
     registrar.reset();
-    setParametros(nuevo === 'cliente' ? { tipo: 'cliente' } : {}, {
-      replace: true,
-    });
+    setParametros(nuevo ? { tipo: nuevo } : {});
   };
 
   const enviar = (evento: FormEvent) => {
@@ -73,6 +103,49 @@ export function CrearCuenta() {
   const hayErrorGeneral =
     registrar.isError && Object.keys(porCampo).length === 0;
 
+  if (!tipo) {
+    return (
+      <div className={estilos.pagina}>
+        <div className={estilos.tarjeta}>
+          <div className={estilos.cabecera}>
+            <Logo conTexto={false} />
+            <h1 className={estilos.titulo}>Crear cuenta</h1>
+            <p className={estilos.pregunta}>¿Cómo vas a usar la app?</p>
+          </div>
+
+          <div className={estilos.opciones}>
+            {TIPOS.map(({ tipo: valor, icono: Icono, titulo, detalle }) => (
+              <button
+                key={valor}
+                type="button"
+                className={estilos.opcion}
+                onClick={() => elegirTipo(valor)}
+              >
+                <span className={estilos.iconoOpcion} aria-hidden>
+                  <Icono size={26} />
+                </span>
+                <span className={estilos.textoOpcion}>
+                  <strong>{titulo}</strong>
+                  <small>{detalle}</small>
+                </span>
+                <ChevronRight
+                  size={22}
+                  aria-hidden
+                  className={estilos.flechaOpcion}
+                />
+              </button>
+            ))}
+          </div>
+
+          <Pie />
+        </div>
+      </div>
+    );
+  }
+
+  const elegido = TIPOS.find((t) => t.tipo === tipo)!;
+  const Icono = elegido.icono;
+
   return (
     <div className={estilos.pagina}>
       <div className={estilos.tarjeta}>
@@ -81,35 +154,42 @@ export function CrearCuenta() {
           <h1 className={estilos.titulo}>Crear cuenta</h1>
         </div>
 
-        <div
-          className={estilos.pestanas}
-          role="tablist"
-          aria-label="Tipo de cuenta"
-        >
-          {(
-            [
-              ['comercio', 'Tengo un comercio'],
-              ['cliente', 'Soy cliente'],
-            ] as const
-          ).map(([valor, texto]) => (
-            <button
-              key={valor}
-              type="button"
-              role="tab"
-              aria-selected={tipo === valor}
-              className={`${estilos.pestana} ${tipo === valor ? estilos.pestanaActiva : ''}`}
-              onClick={() => elegirTipo(valor)}
-            >
-              {texto}
-            </button>
-          ))}
+        <div className={estilos.tipoElegido}>
+          <Icono size={22} aria-hidden />
+          <strong>
+            {tipo === 'comercio'
+              ? 'Cuenta para tu comercio'
+              : 'Cuenta de cliente'}
+          </strong>
+          <button
+            type="button"
+            className={estilos.cambiarTipo}
+            onClick={() => elegirTipo(null)}
+          >
+            Cambiar
+          </button>
         </div>
 
-        <p className={estilos.bajada}>
-          {tipo === 'comercio'
-            ? 'Creá tu cuenta y la de tu comercio. Después vas a poder sumar empleados.'
-            : 'Creá tu cuenta. Después vas a poder sumar los comercios donde comprás, con el código que te den ahí.'}
-        </p>
+        {tipo === 'comercio' ? (
+          <p className={estilos.bajada}>
+            Vas a poder anotar las ventas, los fiados y los pagos de tus
+            clientes. Después podés agregar a tus empleados.
+          </p>
+        ) : (
+          <>
+            <p className={estilos.bajada}>
+              Vas a poder ver lo que comprás y lo que debés en el quiosco o
+              almacén donde comprás.
+            </p>
+            <div className={estilos.comoSigue}>
+              <strong>¿Y cómo te conecto con el comercio?</strong>
+              <p>
+                Cuando termines, la app te va a mostrar un código. Mostráselo a
+                quien te atiende y te agrega como cliente.
+              </p>
+            </div>
+          </>
+        )}
 
         <form className={estilos.formulario} onSubmit={enviar} noValidate>
           {hayErrorGeneral && <MensajeError error={registrar.error} />}
@@ -120,6 +200,7 @@ export function CrearCuenta() {
             onChange={cambiar('nombre')}
             error={porCampo.nombre}
             required
+            autoFocus
           />
           {tipo === 'comercio' && (
             <Campo
@@ -156,19 +237,25 @@ export function CrearCuenta() {
             icono={UserPlus}
             cargando={registrar.isPending}
           >
-            Crear cuenta
+            Crear mi cuenta
           </Boton>
         </form>
 
-        <div className={estilos.pie}>
-          <p>
-            ¿Ya tenés cuenta?{' '}
-            <Link to="/ingresar" className={estilos.enlace}>
-              Iniciar sesión
-            </Link>
-          </p>
-        </div>
+        <Pie />
       </div>
+    </div>
+  );
+}
+
+function Pie() {
+  return (
+    <div className={estilos.pie}>
+      <p>
+        ¿Ya tenés cuenta?{' '}
+        <Link to="/ingresar" className={estilos.enlace}>
+          Iniciar sesión
+        </Link>
+      </p>
     </div>
   );
 }

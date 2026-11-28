@@ -17,7 +17,7 @@ interface PropsSumarComercio {
 }
 
 /**
- * Formulario para sumar un comercio con el código que te dieron ahí. El
+ * Formulario para agregar un comercio con el código que te dieron ahí. El
  * código sirve una sola vez; se acepta con o sin guion y en minúsculas.
  */
 export function SumarComercio({ alSumar, alCancelar }: PropsSumarComercio) {
@@ -55,7 +55,7 @@ export function SumarComercio({ alSumar, alCancelar }: PropsSumarComercio) {
   return (
     <form className={estilos.formulario} onSubmit={enviar} noValidate>
       <Campo
-        etiqueta="Código del comercio"
+        etiqueta="Código que te dieron"
         placeholder="Ej.: K7M2-QX9P"
         autoComplete="off"
         autoCapitalize="characters"
@@ -67,7 +67,7 @@ export function SumarComercio({ alSumar, alCancelar }: PropsSumarComercio) {
           if (sumar.isError) sumar.reset();
         }}
         error={error}
-        ayuda="Pedíselo a quien te atiende en el comercio."
+        ayuda="Escribilo tal como te lo dieron, con o sin guion."
         required
       />
       <div className={estilos.botonesFormulario}>
@@ -82,7 +82,7 @@ export function SumarComercio({ alSumar, alCancelar }: PropsSumarComercio) {
           cargando={sumar.isPending}
           disabled={!codigo.trim()}
         >
-          Sumar comercio
+          Agregar comercio
         </Boton>
       </div>
     </form>

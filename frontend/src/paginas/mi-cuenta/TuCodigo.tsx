@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, KeyRound, RefreshCw } from 'lucide-react';
 import { api } from '../../api/api';
@@ -16,7 +17,20 @@ const CLAVE_CODIGO = ['miCuenta', 'codigo'] as const;
  * El código del cliente para que un comercio lo agregue sin llenar sus
  * datos. Sirve una sola vez y vence a las 24 horas.
  */
-export function TuCodigo() {
+export function TuCodigo({
+  titulo,
+  explicacion,
+  generarSolo = false,
+}: {
+  titulo: string;
+  explicacion: string;
+  /**
+   * Si no tiene un código vigente, genera uno sin esperar a que toque el
+   * botón (para quien recién crea su cuenta: lo primero que tiene que
+   * hacer es mostrarlo).
+   */
+  generarSolo?: boolean;
+}) {
   const consultas = useQueryClient();
   const avisar = useAvisos();
 
@@ -46,6 +60,13 @@ export function TuCodigo() {
     onSuccess: (nuevo) => consultas.setQueryData(CLAVE_CODIGO, nuevo),
   });
 
+  const sinCodigo = codigo.data !== undefined && !codigo.data.codigo;
+  const { isIdle: sinGenerar, mutate: generarCodigo } = generar;
+  useEffect(() => {
+    // Una sola vez: si falla, queda el botón para reintentar.
+    if (generarSolo && sinCodigo && sinGenerar) generarCodigo();
+  }, [generarSolo, sinCodigo, sinGenerar, generarCodigo]);
+
   const copiar = async (texto: string) => {
     try {
       await navigator.clipboard.writeText(texto);
@@ -60,13 +81,9 @@ export function TuCodigo() {
   return (
     <section className={estilos.tarjeta} aria-labelledby="titulo-tu-codigo">
       <h2 id="titulo-tu-codigo" className={estilos.tituloTarjeta}>
-        Tu código para que un comercio te agregue
+        {titulo}
       </h2>
-      <p className={estilos.explicacion}>
-        Si comprás en un comercio que todavía no te tiene en la app (o te tiene
-        anotado en la libreta), mostrales este código. Te agregan con tus datos
-        y vas a ver tus compras acá.
-      </p>
+      <p className={estilos.explicacion}>{explicacion}</p>
 
       {codigo.isPending && <Cargando />}
       {codigo.isError && (

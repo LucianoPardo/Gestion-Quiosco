@@ -110,6 +110,20 @@
   font-weight: 800;
 }
 
+/* La opción secundaria ("¿En el comercio te dieron un código a vos?"). */
+.tarjetaChica {
+  gap: 12px;
+  padding-block: 18px;
+  box-shadow: none;
+  border: 1px solid var(--borde);
+  background: var(--crema);
+}
+
+.tituloChico {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
 .explicacion {
   color: var(--texto-suave);
 }

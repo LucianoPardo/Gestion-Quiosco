@@ -30,6 +30,15 @@ export class ErrorApi extends Error {
 }
 
 type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+const SIN_CONEXION =
+  'No se pudo conectar con el servidor. Revisá que esté encendido.';
+
+/**
+ * Lo que responde quien está en el medio (el proxy de Vite, o el servidor
+ * web en producción) cuando el backend no contesta: está apagado o caído.
+ */
+const BACKEND_NO_RESPONDE = new Set([502, 503, 504]);
 export type Consulta = Record<string, string | number | boolean | undefined>;
 
 export async function pedir<T>(
@@ -56,9 +65,7 @@ export async function pedir<T>(
       body: conCuerpo ? JSON.stringify(opciones.cuerpo) : undefined,
     });
   } catch {
-    throw new ErrorApi(0, [
-      'No se pudo conectar con el servidor. Revisá que esté encendido.',
-    ]);
+    throw new ErrorApi(0, [SIN_CONEXION]);
   }
 
   if (respuesta.status === 204) return undefined as T;
@@ -69,10 +76,15 @@ export async function pedir<T>(
   return datos as T;
 }
 
-function mensajesDe(datos: unknown, estado: number): string[] {
+/**
+ * Los mensajes para mostrar de una respuesta de error: los que mandó el
+ * backend, o uno general si no mandó ninguno.
+ */
+export function mensajesDe(datos: unknown, estado: number): string[] {
   const mensaje = (datos as { message?: unknown } | null)?.message;
   if (Array.isArray(mensaje)) return mensaje.map(String);
   if (typeof mensaje === 'string') return [mensaje];
+  if (BACKEND_NO_RESPONDE.has(estado)) return [SIN_CONEXION];
   return [
     estado >= 500
       ? 'Ocurrió un error inesperado'

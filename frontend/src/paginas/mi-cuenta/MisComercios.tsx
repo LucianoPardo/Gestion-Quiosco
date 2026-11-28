@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Plus, Store } from 'lucide-react';
+import { ChevronRight, Store, TicketCheck } from 'lucide-react';
 import { api } from '../../api/api';
 import { Boton } from '../../componentes/Boton';
 import { Cargando } from '../../componentes/Cargando';
@@ -14,12 +14,15 @@ import estilos from './MiCuenta.module.css';
 
 /**
  * Inicio del cliente: los comercios donde compra, con cuánto debe en cada
- * uno, y las dos formas de sumar otro: cargar el código que le dio el
- * comercio, o mostrarle el suyo para que lo agreguen.
+ * uno, y cómo lo agrega otro comercio. Lo principal es mostrar su código
+ * a quien lo atiende; si el comercio le dio un código a él, lo carga
+ * abajo.
+ *
+ * Quien recién crea su cuenta ve primero su código, ya generado: es lo
+ * único que tiene que hacer para empezar.
  */
 export function MisComercios() {
   const { data: perfil } = usePerfil();
-  const [sumandoOtro, setSumandoOtro] = useState(false);
   const comercios = useQuery({
     queryKey: ['miCuenta', 'comercios'],
     queryFn: () => api.miCuenta.comercios(),
@@ -40,20 +43,11 @@ export function MisComercios() {
       )}
 
       {comercios.data?.length === 0 && (
-        <section className={estilos.tarjeta}>
-          <span className={estilos.iconoGrande} aria-hidden>
-            <Store size={34} />
-          </span>
-          <h2 className={estilos.tituloTarjeta}>
-            Todavía no sumaste ningún comercio
-          </h2>
-          <p className={estilos.explicacion}>
-            Si el comercio donde comprás te dio un código, cargalo acá. Así vas
-            a ver tus compras y lo que debés. Podés sumar todos los comercios
-            que quieras.
-          </p>
-          <SumarComercio />
-        </section>
+        <TuCodigo
+          titulo="Mostrale este código a quien te atiende"
+          explicacion="Así el comercio te agrega como cliente, y vas a ver acá lo que comprás y lo que debés."
+          generarSolo
+        />
       )}
 
       {comercios.data && comercios.data.length > 0 && (
@@ -96,24 +90,48 @@ export function MisComercios() {
               );
             })}
           </ul>
-          {sumandoOtro ? (
-            <SumarComercio
-              alSumar={() => setSumandoOtro(false)}
-              alCancelar={() => setSumandoOtro(false)}
-            />
-          ) : (
-            <Boton
-              variante="secundario"
-              icono={Plus}
-              onClick={() => setSumandoOtro(true)}
-            >
-              Sumar otro comercio
-            </Boton>
-          )}
         </section>
       )}
+      {comercios.data && comercios.data.length > 0 && (
+        <TuCodigo
+          titulo="¿Comprás en otro comercio?"
+          explicacion="Mostrale tu código a quien te atiende y te agrega como cliente."
+        />
+      )}
 
-      <TuCodigo />
+      {comercios.data && <CodigoQueTeDieron />}
     </div>
+  );
+}
+
+/**
+ * La otra forma: el comercio le dio un código a él (lo generó desde su
+ * ficha) y lo carga acá. Va cerrado para no confundir con su propio código.
+ */
+function CodigoQueTeDieron() {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <section
+      className={`${estilos.tarjeta} ${estilos.tarjetaChica}`}
+      aria-labelledby="titulo-codigo-que-te-dieron"
+    >
+      <h2 id="titulo-codigo-que-te-dieron" className={estilos.tituloChico}>
+        ¿En el comercio te dieron un código a vos?
+      </h2>
+      {abierto ? (
+        <SumarComercio
+          alSumar={() => setAbierto(false)}
+          alCancelar={() => setAbierto(false)}
+        />
+      ) : (
+        <Boton
+          variante="secundario"
+          icono={TicketCheck}
+          onClick={() => setAbierto(true)}
+        >
+          Cargar un código que me dieron
+        </Boton>
+      )}
+    </section>
   );
 }

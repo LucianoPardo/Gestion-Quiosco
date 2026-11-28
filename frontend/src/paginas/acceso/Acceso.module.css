@@ -77,29 +77,121 @@
   cursor: pointer;
 }
 
-/* Pestañas "Tengo un comercio" / "Soy cliente". */
-.pestanas {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 5px;
-  border-radius: var(--radio-pildora);
+/* ----- Crear cuenta, paso 1: ¿cómo vas a usar la app? ----- */
+
+.pregunta {
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 16px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--crema);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.opcion:hover {
+  border-color: var(--terracota);
   background: var(--durazno-claro);
 }
 
-.pestana {
-  padding: 9px 10px;
-  border: none;
-  border-radius: var(--radio-pildora);
-  background: transparent;
+.opcion:focus-visible {
+  outline: 3px solid var(--terracota);
+  outline-offset: 2px;
+}
+
+.iconoOpcion {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--durazno);
+  color: var(--terracota-oscuro);
+}
+
+.textoOpcion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.textoOpcion strong {
   font-family: var(--fuente-titulos);
-  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.textoOpcion small {
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.flechaOpcion {
+  flex-shrink: 0;
+  color: var(--terracota);
+}
+
+/* ----- Crear cuenta, paso 2: el formulario ----- */
+
+/* Qué cuenta se está creando, con el enlace para volver a elegir. */
+.tipoElegido {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+  color: var(--terracota-oscuro);
+}
+
+.tipoElegido strong {
+  flex: 1;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
   color: var(--texto);
+}
+
+.cambiarTipo {
+  padding: 4px;
+  border: none;
+  background: none;
+  color: var(--terracota-oscuro);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
   cursor: pointer;
 }
 
-.pestanaActiva {
-  background: var(--terracota);
-  color: var(--blanco);
-  box-shadow: var(--sombra);
+/* "¿Y cómo te conecto con el comercio?", para el cliente. */
+.comoSigue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: -8px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--salvia);
+  border-radius: var(--radio-chico);
+  background: var(--salvia-claro);
 }
