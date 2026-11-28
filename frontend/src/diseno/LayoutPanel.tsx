@@ -30,7 +30,7 @@ interface Seccion {
 }
 
 const SECCIONES: Seccion[] = [
-  { ruta: '/panel', texto: 'Dashboard', corto: 'Inicio', icono: House },
+  { ruta: '/panel', texto: 'Inicio', corto: 'Inicio', icono: House },
   {
     ruta: '/panel/vender',
     texto: 'Registrar venta',

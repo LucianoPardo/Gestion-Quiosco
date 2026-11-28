@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CircleCheck,
   Plus,
-  ShoppingBasket,
   ShoppingCart,
   Star,
   TriangleAlert,
@@ -16,10 +15,10 @@ import { Boton } from '../../componentes/Boton';
 import { Buscador } from '../../componentes/Buscador';
 import { Cargando } from '../../componentes/Cargando';
 import { MensajeError } from '../../componentes/MensajeError';
-import { SelectorCliente } from '../../componentes/SelectorCliente';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { aCentavos, deCentavos, normalizar, pesos } from '../../utiles/formato';
+import { AQuienLeVendes, type FormaDeVenta } from './AQuienLeVendes';
 import { aItemsDeVenta, carritoReducer, totalEnCentavos } from './carrito';
 import { ListaRenglones } from './ListaRenglones';
 import { RenglonLibre } from './RenglonLibre';
@@ -38,6 +37,8 @@ export function RegistrarVenta() {
   const avisar = useAvisos();
 
   const [renglones, despachar] = useReducer(carritoReducer, []);
+  // Paso 1: a quién se le vende. Empieza sin nada elegido.
+  const [forma, setForma] = useState<FormaDeVenta>(null);
   const [cliente, setCliente] = useState<Cliente | null>(null);
   const [tipo, setTipo] = useState<TipoVenta>('CONTADO');
   const [busqueda, setBusqueda] = useState('');
@@ -54,6 +55,7 @@ export function RegistrarVenta() {
   useEffect(() => {
     if (!clientePedido.data) return;
     setCliente(clientePedido.data);
+    setForma('anotado');
     setParametros({}, { replace: true });
   }, [clientePedido.data, setParametros]);
 
@@ -86,7 +88,11 @@ export function RegistrarVenta() {
 
   // Avisos antes de mandar (la API igual vuelve a controlar todo).
   let impedimento: string | null = null;
-  if (fiado && !cliente) impedimento = 'Para fiar, elegí un cliente.';
+  if (forma === null) {
+    impedimento = 'Primero elegí a quién le vendés (paso 1).';
+  } else if (forma === 'anotado' && !cliente) {
+    impedimento = 'Buscá y elegí al cliente (paso 1).';
+  } else if (fiado && !cliente) impedimento = 'Para fiar, elegí un cliente.';
   else if (fiado && credito.data && !credito.data.puedeFiar) {
     impedimento = credito.data.motivo;
   } else if (
@@ -111,6 +117,8 @@ export function RegistrarVenta() {
         }`,
       );
       despachar({ tipo: 'vaciar' });
+      // La próxima venta empieza de nuevo sin nada elegido.
+      setForma(null);
       setCliente(null);
       setTipo('CONTADO');
       // Lo que cambia con una venta: el dashboard, saldos y crédito.
@@ -126,9 +134,21 @@ export function RegistrarVenta() {
     },
   });
 
-  const elegirCliente = (nuevo: Cliente | null) => {
+  const elegirCliente = (nuevo: Cliente) => {
+    setForma('anotado');
     setCliente(nuevo);
-    if (!nuevo) setTipo('CONTADO');
+    registrar.reset();
+  };
+  const consumidorFinal = () => {
+    setForma('consumidor');
+    setCliente(null);
+    setTipo('CONTADO');
+    registrar.reset();
+  };
+  const cambiarCliente = () => {
+    setForma(null);
+    setCliente(null);
+    setTipo('CONTADO');
     registrar.reset();
   };
 
@@ -137,13 +157,26 @@ export function RegistrarVenta() {
       <Encabezado
         icono={ShoppingCart}
         titulo="Registrar venta"
-        bajada="Elegí los productos, el cliente y cómo paga"
+        bajada="Elegí a quién le vendés, los productos y cómo paga"
+      />
+
+      <AQuienLeVendes
+        forma={forma}
+        cliente={cliente}
+        credito={cliente ? credito.data : undefined}
+        alConsumidorFinal={consumidorFinal}
+        alBuscarCliente={() => setForma('anotado')}
+        alElegirCliente={elegirCliente}
+        alCambiar={cambiarCliente}
       />
 
       <div className={estilos.columnas}>
         {/* ----- Productos ----- */}
         <section className={estilos.tarjeta} aria-labelledby="titulo-productos">
           <h2 id="titulo-productos" className={estilos.tituloTarjeta}>
+            <span className={estilos.paso} aria-hidden>
+              2
+            </span>
             Productos
           </h2>
 
@@ -240,22 +273,15 @@ export function RegistrarVenta() {
           aria-labelledby="titulo-venta"
         >
           <h2 id="titulo-venta" className={estilos.tituloTarjeta}>
-            <ShoppingBasket
-              size={24}
-              aria-hidden
-              className={estilos.iconoTitulo}
-            />
+            <span className={estilos.paso} aria-hidden>
+              3
+            </span>
             Venta actual
           </h2>
 
-          <SelectorCliente cliente={cliente} onElegir={elegirCliente} />
-          {!cliente && (
-            // Antes iba dentro del buscador y en el celular se cortaba.
-            <p className={estilos.ayudaCliente}>
-              Sin cliente, la venta es al contado. Para fiar, elegí un cliente.
-            </p>
-          )}
+          <ListaRenglones renglones={renglones} despachar={despachar} />
 
+          <p className={estilos.etiquetaModalidad}>¿Cómo paga?</p>
           <div
             className={estilos.modalidad}
             role="radiogroup"
@@ -280,7 +306,7 @@ export function RegistrarVenta() {
                 disabled={valor === 'CREDITO' && !cliente}
                 title={
                   valor === 'CREDITO' && !cliente
-                    ? 'Elegí un cliente para fiar'
+                    ? 'Para fiar, elegí un cliente anotado o nuevo'
                     : undefined
                 }
               >
@@ -312,8 +338,6 @@ export function RegistrarVenta() {
               )}
             </p>
           )}
-
-          <ListaRenglones renglones={renglones} despachar={despachar} />
 
           <div className={estilos.total}>
             <span>Total</span>

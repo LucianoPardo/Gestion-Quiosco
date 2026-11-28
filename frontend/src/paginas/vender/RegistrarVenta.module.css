@@ -20,6 +20,126 @@
   top: 20px;
 }
 
+/* ----- Paso 1: ¿a quién le vendés? ----- */
+
+.pasoCliente {
+  margin-bottom: 20px;
+}
+
+/* El número del paso (1, 2, 3) delante de cada título. */
+.paso {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--terracota);
+  color: var(--blanco);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.opcionesCliente {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.opcionCliente {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--blanco);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.opcionCliente:hover,
+.opcionCliente:focus-visible {
+  border-color: var(--terracota);
+  background: var(--durazno-claro);
+}
+
+.iconoOpcion {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--durazno);
+  color: var(--terracota-oscuro);
+}
+
+.datosElegido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.datosElegido strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  color: var(--cafe);
+  overflow-wrap: break-word;
+}
+
+.datosElegido small {
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+/* Lo que quedó elegido, con "Cambiar". */
+.elegido {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radio);
+  background: var(--salvia-claro);
+}
+
+.puedeFiar,
+.noPuedeFiar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.datosElegido .puedeFiar {
+  color: var(--salvia-oscuro);
+}
+
+.datosElegido .noPuedeFiar {
+  color: var(--error);
+}
+
+.cambiar {
+  flex-shrink: 0;
+  align-self: center;
+  min-height: 32px;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: var(--terracota-oscuro);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .tituloTarjeta {
   display: flex;
   align-items: center;
@@ -183,10 +303,10 @@
 
 /* ----- Venta ----- */
 
-.ayudaCliente {
-  margin-top: -6px;
-  font-size: 0.85rem;
-  color: var(--texto-suave);
+.etiquetaModalidad {
+  margin-bottom: -8px;
+  font-weight: 700;
+  color: var(--cafe);
 }
 
 .modalidad {
