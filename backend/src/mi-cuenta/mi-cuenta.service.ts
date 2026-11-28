@@ -99,7 +99,10 @@ export class MiCuentaService {
         comercio: { activo: true },
       },
       orderBy: { comercioId: 'asc' },
-      select: { id: true, comercio: { select: { id: true, nombre: true } } },
+      select: {
+        id: true,
+        comercio: { select: { id: true, idPublico: true, nombre: true } },
+      },
     });
     return Promise.all(
       fichas.map(async (ficha) => {

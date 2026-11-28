@@ -20,9 +20,15 @@ import estilos from './Libreta.module.css';
  * se abre su detalle, desde donde se puede anular o corregir.
  */
 export function Libreta() {
-  const { clienteId } = useParams();
-  const id = Number(clienteId);
+  // En la dirección va el código al azar del cliente: primero se busca
+  // quién es, y con eso se trae su cuenta.
+  const { clienteRef = '' } = useParams();
   const { comercio } = useComercio();
+  const cliente = useQuery({
+    queryKey: ['clientes', comercio.id, 'ref', clienteRef],
+    queryFn: () => api.clientes.porIdPublico(comercio.id, clienteRef),
+  });
+  const id = cliente.data?.id ?? 0;
   const [fechas, setFechas] = useState({ desde: '', hasta: '' });
   const [ventaAbierta, setVentaAbierta] = useState<number | null>(null);
   const filtro = {
@@ -50,7 +56,7 @@ export function Libreta() {
 
       <section className={estilos.tarjeta} aria-label="Libreta">
         <div className={estilos.barra}>
-          <Link to={`/panel/clientes/${id}`} className={estilos.volver}>
+          <Link to={`/panel/clientes/${clienteRef}`} className={estilos.volver}>
             <ArrowLeft size={18} aria-hidden /> Volver a la ficha
           </Link>
           <FiltroFechas
@@ -65,7 +71,11 @@ export function Libreta() {
           )}
         </div>
 
-        {cuenta.isPending && <Cargando />}
+        {cliente.isError ? (
+          <MensajeError error={cliente.error} />
+        ) : (
+          cuenta.isPending && <Cargando />
+        )}
         {cuenta.isError && (
           <MensajeError
             error={cuenta.error}

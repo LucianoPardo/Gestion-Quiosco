@@ -23,11 +23,11 @@ import estilos from './Clientes.module.css';
 
 /**
  * Clientes: la lista a la izquierda y la ficha del cliente elegido a la
- * derecha (la ficha es una ruta hija: /panel/clientes/:clienteId). En el
+ * derecha (la ficha es una ruta hija: /panel/clientes/:clienteRef). En el
  * celular se ve una cosa por vez.
  */
 export function Clientes() {
-  const { clienteId } = useParams();
+  const { clienteRef } = useParams();
   return (
     <>
       <Encabezado
@@ -36,7 +36,7 @@ export function Clientes() {
         bajada="Gestioná la información de tus clientes"
       />
       <div
-        className={`${estilos.columnas} ${clienteId ? estilos.conFicha : ''}`}
+        className={`${estilos.columnas} ${clienteRef ? estilos.conFicha : ''}`}
       >
         <ListaClientes />
         <div className={estilos.columnaFicha}>
@@ -103,7 +103,7 @@ function ListaClientes() {
         {visibles.map((c) => (
           <li key={c.id}>
             <NavLink
-              to={`/panel/clientes/${c.id}`}
+              to={`/panel/clientes/${c.idPublico}`}
               className={({ isActive }) =>
                 `${estilos.item} ${isActive ? estilos.itemElegido : ''}`
               }
@@ -143,7 +143,7 @@ function ListaClientes() {
             setCreando(false);
             setFiltro('activos');
             setTexto('');
-            navegar(`/panel/clientes/${nuevo.id}`);
+            navegar(`/panel/clientes/${nuevo.idPublico}`);
           }}
         />
       )}

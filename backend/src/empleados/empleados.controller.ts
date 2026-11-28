@@ -18,8 +18,16 @@ import {
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
 import { idSchema } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
+import { Throttle } from '@nestjs/throttler';
+import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
+import {
+  consultarCodigoSchema,
+  type ConsultarCodigo,
+} from '../clientes/clientes.schemas.js';
 import { EmpleadosService } from './empleados.service.js';
 import {
+  agregarConCodigoSchema,
+  type AgregarEmpleadoConCodigo,
   crearEmpleadoSchema,
   modificarEmpleadoSchema,
   restablecerPasswordSchema,
@@ -60,6 +68,37 @@ export class EmpleadosController {
     @Body({ schema: crearEmpleadoSchema }) datos: CrearEmpleado,
   ): Promise<EmpleadoRespuesta> {
     return this.empleados.crear(comercioId, duenoId, datos);
+  }
+
+  @ApiOperation({
+    summary: 'Ver de quién es el código de una cuenta',
+    description:
+      'La persona genera su código en "Mis compras" (vale una vez y vence a las 24 horas). Esto muestra su nombre para confirmar, sin gastar el código. 409 si ya trabaja en el comercio. Solo el dueño.',
+  })
+  // Limitado como el login: no se pueden probar códigos al azar.
+  @Throttle(LIMITE_INTENTOS)
+  @Post('consultar-codigo')
+  @HttpCode(200)
+  consultarCodigo(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Body({ schema: consultarCodigoSchema }) datos: ConsultarCodigo,
+  ): Promise<{ nombre: string }> {
+    return this.empleados.consultarCodigo(comercioId, datos.codigo);
+  }
+
+  @ApiOperation({
+    summary: 'Agregar un empleado con el código de su cuenta',
+    description:
+      'Para alguien que ya tiene cuenta en la app (por ejemplo, cliente de otro comercio): entra con su propia contraseña, que el dueño nunca conoce. El código se gasta. Solo el dueño.',
+  })
+  @Throttle(LIMITE_INTENTOS)
+  @Post('con-codigo')
+  agregarConCodigo(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @CurrentUser('id') duenoId: number,
+    @Body({ schema: agregarConCodigoSchema }) datos: AgregarEmpleadoConCodigo,
+  ): Promise<EmpleadoRespuesta> {
+    return this.empleados.agregarConCodigo(comercioId, duenoId, datos);
   }
 
   @ApiOperation({

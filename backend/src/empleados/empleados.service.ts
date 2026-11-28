@@ -9,14 +9,42 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { esViolacionUnica } from '../comun/errores-prisma.js';
 import { bloquearUsuario } from '../comun/bloqueo-usuario.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
+import { cuentaDelCodigo, gastarCodigo } from '../clientes/codigo-personal.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
 import { columnasDePermisos, permisosDe } from '../comun/permisos.js';
 import { CAMPOS_FOTO, rutaFoto } from '../fotos/ruta-foto.js';
 import type {
+  AgregarEmpleadoConCodigo,
   CrearEmpleado,
   EmpleadoRespuesta,
   ModificarEmpleado,
 } from './empleados.schemas.js';
+
+/**
+ * 409 si esa cuenta ya es del comercio: el dueño, o un empleado (activo o
+ * dado de baja, que se reactiva desde la lista).
+ */
+async function exigirQueNoTrabajeAca(
+  tx: Prisma.TransactionClient,
+  comercioId: number,
+  cuenta: { id: number; nombre: string },
+): Promise<void> {
+  const membresia = await tx.miembroComercio.findFirst({
+    where: { comercioId, usuarioId: cuenta.id },
+    select: { rol: true, activo: true },
+  });
+  if (!membresia) return;
+  if (membresia.rol === 'DUENO') {
+    throw new ConflictException(
+      `${cuenta.nombre} es el dueño de este comercio`,
+    );
+  }
+  throw new ConflictException(
+    membresia.activo
+      ? `${cuenta.nombre} ya trabaja en este comercio`
+      : `${cuenta.nombre} ya trabajó acá y está dado de baja: reactivalo desde la lista de empleados`,
+  );
+}
 
 /** Columnas que se leen de una membresía para armar la respuesta. */
 const CAMPOS_EMPLEADO = {
@@ -123,6 +151,70 @@ export class EmpleadosService {
     } catch (error) {
       if (esViolacionUnica(error)) {
         throw new ConflictException('Ya existe una cuenta con ese email');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Muestra de quién es un código personal, para confirmar que es la
+   * persona correcta antes de agregarla (no gasta el código).
+   */
+  consultarCodigo(
+    comercioId: number,
+    codigo: string,
+  ): Promise<{ nombre: string }> {
+    return this.prisma.$transaction(async (tx) => {
+      const cuenta = await cuentaDelCodigo(tx, codigo);
+      await exigirQueNoTrabajeAca(tx, comercioId, cuenta);
+      return { nombre: cuenta.nombre };
+    });
+  }
+
+  /**
+   * Agrega como empleado a alguien que ya tiene cuenta, con el código que
+   * genera en "Mis compras". A diferencia de crear la cuenta, el dueño
+   * nunca conoce su contraseña: la persona entra con la suya.
+   */
+  async agregarConCodigo(
+    comercioId: number,
+    duenoId: number,
+    datos: AgregarEmpleadoConCodigo,
+  ): Promise<EmpleadoRespuesta> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const cuenta = await cuentaDelCodigo(tx, datos.codigo);
+        await exigirQueNoTrabajeAca(tx, comercioId, cuenta);
+        await gastarCodigo(tx, cuenta.id, datos.codigo);
+        const fila = await tx.miembroComercio.create({
+          data: {
+            usuarioId: cuenta.id,
+            comercioId,
+            rol: 'EMPLEADO',
+            ...columnasDePermisos(datos.permisos),
+            creadoPorId: duenoId,
+          },
+          select: CAMPOS_EMPLEADO,
+        });
+        const empleado = aRespuesta(fila);
+        await registrarAuditoria(tx, {
+          comercioId,
+          usuarioId: duenoId,
+          accion: 'EMPLEADO_AGREGADO_CON_CODIGO',
+          entidad: 'miembro_comercio',
+          entidadId: empleado.id,
+          despues: {
+            nombre: empleado.nombre,
+            email: empleado.email,
+            ...empleado.permisos,
+          },
+        });
+        return empleado;
+      });
+    } catch (error) {
+      // Si dos lo agregan a la vez, la base rechaza la segunda membresía.
+      if (esViolacionUnica(error)) {
+        throw new ConflictException('Esa persona ya trabaja en este comercio');
       }
       throw error;
     }

@@ -60,6 +60,8 @@ export type ModificarCliente = z.infer<typeof modificarClienteSchema>;
 /** Lo que la API devuelve de un cliente. */
 export interface ClienteRespuesta {
   id: number;
+  /** Lo que va en la dirección (/panel/clientes/...), en lugar del id. */
+  idPublico: string;
   nombre: string;
   telefono: string | null;
   direccion: string | null;

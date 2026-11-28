@@ -12,8 +12,9 @@ import type { Prisma } from '../generated/prisma/client.js';
  */
 export const VIGENCIA_CODIGO_PERSONAL_MS = 24 * 60 * 60 * 1000;
 
+// Neutro: lo usa el comercio al agregar un cliente o un empleado.
 export const CODIGO_PERSONAL_INVALIDO =
-  'El código no es válido, ya se usó o se venció. Pedile al cliente que genere otro.';
+  'El código no es válido, ya se usó o se venció. Pedile a la persona que genere otro.';
 
 /** La cuenta dueña de un código personal vigente. Si no hay, 400. */
 export async function cuentaDelCodigo(

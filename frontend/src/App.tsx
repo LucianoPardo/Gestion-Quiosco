@@ -117,7 +117,8 @@ const rutas = createBrowserRouter([
                         ),
                       },
                       {
-                        path: ':clienteId',
+                        // Un código al azar, no el id (ver idPublico).
+                        path: ':clienteRef',
                         ...pantalla(
                           'FichaCliente',
                           () => import('./paginas/clientes/FichaCliente'),
@@ -126,7 +127,7 @@ const rutas = createBrowserRouter([
                     ],
                   },
                   {
-                    path: 'clientes/:clienteId/libreta',
+                    path: 'clientes/:clienteRef/libreta',
                     ...pantalla(
                       'Libreta',
                       () => import('./paginas/clientes/Libreta'),
@@ -191,7 +192,7 @@ const rutas = createBrowserRouter([
                 ),
               },
               {
-                path: 'comercios/:comercioId',
+                path: 'comercios/:comercioRef',
                 ...pantalla(
                   'CuentaEnComercio',
                   () => import('./paginas/mi-cuenta/CuentaEnComercio'),

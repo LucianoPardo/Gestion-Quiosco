@@ -43,13 +43,13 @@ export function RegistrarVenta() {
   const [busqueda, setBusqueda] = useState('');
 
   // "Venderle" desde la ficha de un cliente abre esta pantalla con
-  // ?cliente=ID: se trae ese cliente y queda elegido.
+  // ?cliente=<su código al azar>: se trae ese cliente y queda elegido.
   const [parametros, setParametros] = useSearchParams();
-  const clienteDeLaUrl = Number(parametros.get('cliente')) || null;
+  const clienteDeLaUrl = parametros.get('cliente');
   const clientePedido = useQuery({
-    queryKey: ['clientes', comercio.id, clienteDeLaUrl],
-    queryFn: () => api.clientes.obtener(comercio.id, clienteDeLaUrl!),
-    enabled: clienteDeLaUrl !== null,
+    queryKey: ['clientes', comercio.id, 'ref', clienteDeLaUrl],
+    queryFn: () => api.clientes.porIdPublico(comercio.id, clienteDeLaUrl!),
+    enabled: Boolean(clienteDeLaUrl),
   });
   useEffect(() => {
     if (!clientePedido.data) return;

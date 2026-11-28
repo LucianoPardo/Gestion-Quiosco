@@ -29,6 +29,7 @@ import type {
   Pago,
   PagoAnulado,
   PagoRegistrado,
+  Permisos,
   Perfil,
   Producto,
   ProductoFrecuente,
@@ -106,6 +107,12 @@ export const api = {
       }),
     obtener: (comercioId: number, clienteId: number) =>
       pedir<Cliente>('GET', `/comercios/${comercioId}/clientes/${clienteId}`),
+    /** Por el código de la dirección (/panel/clientes/...). */
+    porIdPublico: (comercioId: number, idPublico: string) =>
+      pedir<Cliente>(
+        'GET',
+        `/comercios/${comercioId}/clientes/ref/${encodeURIComponent(idPublico)}`,
+      ),
     crear: (comercioId: number, datos: NuevoCliente) =>
       pedir<Cliente>('POST', `/comercios/${comercioId}/clientes`, {
         cuerpo: datos,
@@ -245,6 +252,21 @@ export const api = {
       pedir<Empleado[]>('GET', `/comercios/${comercioId}/empleados`),
     crear: (comercioId: number, datos: NuevoEmpleado) =>
       pedir<Empleado>('POST', `/comercios/${comercioId}/empleados`, {
+        cuerpo: datos,
+      }),
+    /** De quién es el código personal (sin gastarlo). */
+    consultarCodigo: (comercioId: number, codigo: string) =>
+      pedir<{ nombre: string }>(
+        'POST',
+        `/comercios/${comercioId}/empleados/consultar-codigo`,
+        { cuerpo: { codigo } },
+      ),
+    /** Agrega como empleado a alguien que ya tiene cuenta, con su código. */
+    agregarConCodigo: (
+      comercioId: number,
+      datos: { codigo: string; permisos: Permisos },
+    ) =>
+      pedir<Empleado>('POST', `/comercios/${comercioId}/empleados/con-codigo`, {
         cuerpo: datos,
       }),
     modificar: (

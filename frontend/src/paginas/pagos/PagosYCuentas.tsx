@@ -142,7 +142,7 @@ export function PagosYCuentas() {
                     chico, lo aplastaba. */}
                 <span className={estilos.datosDeudor}>
                   <Link
-                    to={`/panel/clientes/${c.id}`}
+                    to={`/panel/clientes/${c.idPublico}`}
                     className={estilos.nombreDeudor}
                   >
                     {c.nombre}

@@ -15,6 +15,9 @@ const FORMATO_CODIGO = /^[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 const CODIGO_INVALIDO = 'El código no es válido o ya se usó';
 
 /** Panel del cliente: vinculación con código y lo que el cliente ve. */
+/** El código al azar que va en las direcciones (12 letras y números). */
+const ID_PUBLICO = expect.stringMatching(/^[0-9a-f]{12}$/);
+
 describe('Panel del cliente', () => {
   let app: NestExpressApplication;
   let dueno: Agente;
@@ -93,11 +96,11 @@ describe('Panel del cliente', () => {
       segundo.codigo.toLowerCase().replace('-', ''),
     ).expect(201);
     expect(comercio).toMatchObject({
-      comercio: { id: 1, nombre: 'Almacén La Esquina' },
+      comercio: { id: 1, idPublico: ID_PUBLICO, nombre: 'Almacén La Esquina' },
     });
     const { body: yo } = await clienteCarlos.get('/api/auth/yo').expect(200);
     expect(yo.cuentasCliente).toEqual([
-      { comercioId: 1, nombre: 'Almacén La Esquina' },
+      { comercioId: 1, idPublico: ID_PUBLICO, nombre: 'Almacén La Esquina' },
     ]);
 
     // El código sirve una sola vez.
@@ -120,7 +123,11 @@ describe('Panel del cliente', () => {
       .expect(200);
     expect(body).toEqual([
       {
-        comercio: { id: 1, nombre: 'Almacén La Esquina' },
+        comercio: {
+          id: 1,
+          idPublico: ID_PUBLICO,
+          nombre: 'Almacén La Esquina',
+        },
         saldo: '12400.00',
         puedeFiar: true,
         motivo: null,
@@ -240,7 +247,7 @@ describe('Panel del cliente', () => {
       expect.objectContaining({ id: 1, rol: 'EMPLEADO' }),
     ]);
     expect(yo.cuentasCliente).toEqual([
-      { comercioId: 1, nombre: 'Almacén La Esquina' },
+      { comercioId: 1, idPublico: ID_PUBLICO, nombre: 'Almacén La Esquina' },
     ]);
   });
 

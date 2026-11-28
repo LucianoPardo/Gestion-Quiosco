@@ -9,6 +9,7 @@ function cliente(
 ): Cliente {
   return {
     id,
+    idPublico: `c${String(id).padStart(11, '0')}`,
     nombre,
     saldo,
     activo,

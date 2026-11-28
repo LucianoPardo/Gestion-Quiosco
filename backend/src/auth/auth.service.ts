@@ -6,6 +6,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { nuevoIdPublico } from '../comun/id-publico.js';
 import { esViolacionUnica } from '../comun/errores-prisma.js';
 import { permisosDe, type MapaPermisos } from '../comun/permisos.js';
 import type { RolMiembro } from '../generated/prisma/client.js';
@@ -43,6 +44,8 @@ export interface PerfilUsuario {
 
 export interface CuentaClienteDelUsuario {
   comercioId: number;
+  /** Lo que va en la dirección (/mi-cuenta/comercios/...), en lugar del id. */
+  idPublico: string;
   nombre: string;
 }
 
@@ -67,7 +70,11 @@ export class AuthService {
           data: { email: datos.email, nombre: datos.nombre, passwordHash },
         });
         const comercio = await tx.comercio.create({
-          data: { nombre: datos.nombreComercio, creadoPorId: usuario.id },
+          data: {
+            idPublico: nuevoIdPublico(),
+            nombre: datos.nombreComercio,
+            creadoPorId: usuario.id,
+          },
         });
         await tx.miembroComercio.create({
           data: {
@@ -231,7 +238,9 @@ export class AuthService {
         fichasCliente: {
           where: { comercio: { activo: true } },
           orderBy: { comercioId: 'asc' },
-          select: { comercio: { select: { id: true, nombre: true } } },
+          select: {
+            comercio: { select: { id: true, idPublico: true, nombre: true } },
+          },
         },
       },
     });
@@ -250,6 +259,7 @@ export class AuthService {
       })),
       cuentasCliente: usuario.fichasCliente.map((f) => ({
         comercioId: f.comercio.id,
+        idPublico: f.comercio.idPublico,
         nombre: f.comercio.nombre,
       })),
     };

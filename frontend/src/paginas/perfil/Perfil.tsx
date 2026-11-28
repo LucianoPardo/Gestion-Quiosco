@@ -67,39 +67,36 @@ export function Perfil() {
               ))}
             </section>
           )}
-          {(esCliente || !trabaja) && (
-            <section
-              className={estilos.tarjeta}
-              aria-labelledby="titulo-compras"
-            >
-              <h2 id="titulo-compras" className={estilos.titulo}>
-                <ShoppingBag size={22} aria-hidden /> Dónde comprás
-              </h2>
-              {esCliente ? (
-                <ul className={estilos.comercios}>
-                  {perfil.cuentasCliente.map((c) => (
-                    <li key={c.comercioId}>
-                      <Link
-                        to={`/mi-cuenta/comercios/${c.comercioId}`}
-                        className={estilos.comercio}
-                      >
-                        <Store size={20} aria-hidden />
-                        <span>{c.nombre}</span>
-                        <span className={estilos.verCompras}>
-                          Ver mis compras <ArrowRight size={16} aria-hidden />
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className={formularios.ayuda}>
-                  Todavía ningún comercio te agregó como cliente.{' '}
-                  <Link to="/mi-cuenta">Ver mi código para mostrarlo</Link>.
-                </p>
-              )}
-            </section>
-          )}
+          {/* Siempre, también para quien trabaja en un comercio: así
+              encuentra su código para ser cliente de otro. */}
+          <section className={estilos.tarjeta} aria-labelledby="titulo-compras">
+            <h2 id="titulo-compras" className={estilos.titulo}>
+              <ShoppingBag size={22} aria-hidden /> Dónde comprás
+            </h2>
+            {esCliente ? (
+              <ul className={estilos.comercios}>
+                {perfil.cuentasCliente.map((c) => (
+                  <li key={c.comercioId}>
+                    <Link
+                      to={`/mi-cuenta/comercios/${c.idPublico}`}
+                      className={estilos.comercio}
+                    >
+                      <Store size={20} aria-hidden />
+                      <span>{c.nombre}</span>
+                      <span className={estilos.verCompras}>
+                        Ver mis compras <ArrowRight size={16} aria-hidden />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={formularios.ayuda}>
+                Todavía ningún comercio te agregó como cliente.{' '}
+                <Link to="/mi-cuenta">Ver mi código para mostrarlo</Link>.
+              </p>
+            )}
+          </section>
         </div>
       </div>
     </>

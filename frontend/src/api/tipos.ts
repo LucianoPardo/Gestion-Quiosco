@@ -42,7 +42,12 @@ export interface Perfil {
   /** Comercios donde trabaja (dueño o empleado). */
   comercios: ComercioDelUsuario[];
   /** Comercios donde es cliente. */
-  cuentasCliente: Array<{ comercioId: number; nombre: string }>;
+  /** idPublico: lo que va en la dirección (/mi-cuenta/comercios/...). */
+  cuentasCliente: Array<{
+    comercioId: number;
+    idPublico: string;
+    nombre: string;
+  }>;
 }
 
 export interface RegistroDueno {
@@ -83,7 +88,8 @@ export interface CompraDetalle {
 }
 
 export interface ComercioDelCliente {
-  comercio: { id: number; nombre: string };
+  /** idPublico: lo que va en la dirección (/mi-cuenta/comercios/...). */
+  comercio: { id: number; idPublico: string; nombre: string };
   /** Lo que debe hoy en ese comercio. */
   saldo: string;
   puedeFiar: boolean;
@@ -134,7 +140,10 @@ export interface Producto {
 }
 
 export interface Cliente {
+  /** Para pedirlo a la API. No se muestra: es un contador. */
   id: number;
+  /** Lo que va en la dirección (/panel/clientes/...): un código al azar. */
+  idPublico: string;
   nombre: string;
   telefono: string | null;
   direccion: string | null;

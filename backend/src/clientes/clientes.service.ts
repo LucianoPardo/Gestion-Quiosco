@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { nuevoIdPublico } from '../comun/id-publico.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
 import { formatearImporte, importeEnPesos } from '../comun/dinero.js';
@@ -41,6 +42,7 @@ export const DESCRIPCION_SALDO_INICIAL = 'Saldo inicial (deuda de la libreta)';
 
 const CAMPOS_CLIENTE = {
   id: true,
+  idPublico: true,
   nombre: true,
   telefono: true,
   direccion: true,
@@ -59,6 +61,7 @@ function aRespuesta(
 ): ClienteRespuesta {
   return {
     id: fila.id,
+    idPublico: fila.idPublico,
     nombre: fila.nombre,
     telefono: fila.telefono,
     direccion: fila.direccion,
@@ -186,6 +189,27 @@ export class ClientesService {
   }
 
   /**
+   * El cliente por el código que va en la dirección (/panel/clientes/...).
+   * Solo dentro del comercio: un código de otro comercio "no existe".
+   */
+  async obtenerPorIdPublico(
+    comercioId: number,
+    idPublico: string,
+  ): Promise<ClienteRespuesta> {
+    const fila = await this.prisma.cliente.findFirst({
+      where: { idPublico, comercioId },
+      select: CAMPOS_CLIENTE,
+    });
+    if (!fila) {
+      throw new NotFoundException('No existe ese cliente en este comercio');
+    }
+    return aRespuesta(
+      fila,
+      await saldoDeCliente(this.prisma, comercioId, fila.id),
+    );
+  }
+
+  /**
    * Crea la ficha del cliente. Si trae saldo inicial (la deuda de la
    * libreta), se registra como una venta a crédito marcada como saldo
    * inicial, en la misma transacción. Cargar deuda es exclusivo del dueño.
@@ -208,6 +232,7 @@ export class ClientesService {
     return this.prisma.$transaction(async (tx) => {
       const fila = await tx.cliente.create({
         data: {
+          idPublico: nuevoIdPublico(),
           comercioId,
           nombre: datos.nombre,
           telefono: datos.telefono,
@@ -318,6 +343,7 @@ export class ClientesService {
         await gastarCodigo(tx, cuenta.id, datos.codigo);
         const fila = await tx.cliente.create({
           data: {
+            idPublico: nuevoIdPublico(),
             comercioId,
             nombre: cuenta.nombre,
             usuarioId: cuenta.id,

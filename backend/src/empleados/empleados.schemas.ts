@@ -6,6 +6,7 @@ import {
   tieneAlgunCampo,
 } from '../comun/esquemas.js';
 import type { MapaPermisos } from '../comun/permisos.js';
+import { codigoVinculacionSchema } from '../clientes/codigo-vinculacion.js';
 
 /** Permisos que el dueño puede activar o desactivar (los omitidos no cambian). */
 const permisosSchema = z.strictObject({
@@ -38,6 +39,20 @@ export const modificarEmpleadoSchema = z
   })
   .refine(tieneAlgunCampo, MENSAJE_SIN_CAMBIOS);
 export type ModificarEmpleado = z.infer<typeof modificarEmpleadoSchema>;
+
+/**
+ * Agregar como empleado a alguien que ya tiene cuenta en la app, con el
+ * código que genera en "Mis compras" (el mismo con el que un comercio lo
+ * agrega como cliente). El dueño nunca conoce su contraseña.
+ */
+export const agregarConCodigoSchema = z.strictObject({
+  codigo: codigoVinculacionSchema,
+  /** Los permisos no enviados quedan desactivados. */
+  permisos: permisosSchema
+    .default({})
+    .meta({ example: { vender: true, cobrar: true } }),
+});
+export type AgregarEmpleadoConCodigo = z.infer<typeof agregarConCodigoSchema>;
 
 /** Contraseña nueva para un empleado que se olvidó la suya. */
 export const restablecerPasswordSchema = z.strictObject({

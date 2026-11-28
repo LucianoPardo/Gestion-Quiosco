@@ -29,6 +29,7 @@ describe('Aislamiento entre comercios', () => {
   let productoB: number;
   // Datos del comercio de ejemplo (A = comercio 1).
   let clienteA: number;
+  let refClienteA: string;
   let productoA: number;
   let ventaA: number;
   let pagoA: number;
@@ -91,13 +92,15 @@ describe('Aislamiento entre comercios', () => {
 
     const lista = async <T>(ruta: string) =>
       (await duenoA.get(ruta).expect(200)).body as T;
-    const clientes = await lista<{ id: number; nombre: string }[]>(
-      '/api/comercios/1/clientes?incluirInactivos=true',
-    );
+    const clientes = await lista<
+      { id: number; idPublico: string; nombre: string }[]
+    >('/api/comercios/1/clientes?incluirInactivos=true');
     const productos = await lista<{ id: number; nombre: string }[]>(
       '/api/comercios/1/productos',
     );
-    clienteA = clientes.find((c) => c.nombre === 'Carlos Ruiz')!.id;
+    const carlos = clientes.find((c) => c.nombre === 'Carlos Ruiz')!;
+    clienteA = carlos.id;
+    refClienteA = carlos.idPublico;
     productoA = productos[0].id;
     ventaA = (
       await lista<{ resultados: { id: number }[] }>('/api/comercios/1/ventas')
@@ -122,6 +125,7 @@ describe('Aislamiento entre comercios', () => {
         ['patch', '/comercios/1', { nombre: 'Intruso' }],
         ['get', '/comercios/1/resumen'],
         ['get', '/comercios/1/clientes'],
+        ['get', `/comercios/1/clientes/ref/${refClienteA}`],
         ['post', '/comercios/1/clientes', { nombre: 'Intruso' }],
         [
           'post',
@@ -199,6 +203,7 @@ describe('Aislamiento entre comercios', () => {
       duenoB,
       [
         ['get', `${b}/clientes/${clienteA}`],
+        ['get', `${b}/clientes/ref/${refClienteA}`],
         ['patch', `${b}/clientes/${clienteA}`, { telefono: '000' }],
         ['get', `${b}/clientes/${clienteA}/frecuentes`],
         ['get', `${b}/clientes/${clienteA}/cuenta`],
@@ -315,6 +320,25 @@ describe('Aislamiento entre comercios', () => {
       ],
       403,
     );
+  });
+
+  it('las direcciones usan un código al azar que no deja contar clientes', async () => {
+    // El dueño de A llega a su cliente con el código de la dirección.
+    const { body } = await duenoA
+      .get(`/api/comercios/1/clientes/ref/${refClienteA}`)
+      .expect(200);
+    expect(body).toMatchObject({ id: clienteA, idPublico: refClienteA });
+    expect(refClienteA).toMatch(/^[0-9a-f]{12}$/);
+
+    // Un código mal escrito se rechaza sin buscar nada.
+    await duenoA.get('/api/comercios/1/clientes/ref/123').expect(400);
+    // El de un cliente nuevo no sigue al anterior: no hay orden que contar.
+    const { body: nuevo } = await duenoB
+      .post(`/api/comercios/${comercioB}/clientes`)
+      .send({ nombre: 'Cliente Nuevo' })
+      .expect(201);
+    expect(nuevo.idPublico).toMatch(/^[0-9a-f]{12}$/);
+    expect(nuevo.idPublico).not.toBe(refClienteA);
   });
 
   it('después de todos los intentos, nada de A cambió', async () => {

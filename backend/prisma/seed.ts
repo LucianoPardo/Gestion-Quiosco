@@ -11,6 +11,7 @@ import 'dotenv/config';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { crearAdaptadorMysql } from '../src/prisma/adaptador-mysql.js';
+import { nuevoIdPublico } from '../src/comun/id-publico.js';
 
 const EMAIL_DUENO = 'dueno@quiosco.test';
 const EMAIL_EMPLEADO = 'empleado@quiosco.test';
@@ -50,6 +51,7 @@ async function main() {
     });
     const comercio = await tx.comercio.create({
       data: {
+        idPublico: nuevoIdPublico(),
         nombre: 'Almacén La Esquina',
         direccion: 'Av. Siempre Viva 742',
         creadoPorId: dueno.id,
@@ -105,6 +107,7 @@ async function main() {
     // --- Cliente 1: Marta, sin crédito (solo compra al contado) --------
     const marta = await tx.cliente.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         nombre: 'Marta Gómez',
         telefono: '11 5555-0101',
@@ -140,6 +143,7 @@ async function main() {
     // Saldo: 12.500 (libreta) + 4.900 (venta) - 5.000 (pago) = 12.400
     const carlos = await tx.cliente.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         nombre: 'Carlos Ruiz',
         telefono: '11 5555-0202',
@@ -224,6 +228,7 @@ async function main() {
     // Saldo: 30.000 (libreta) - 5.000 (pago) = 25.000
     const lucia = await tx.cliente.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         nombre: 'Lucía Fernández',
         telefono: '11 5555-0303',

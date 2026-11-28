@@ -15,7 +15,7 @@ import { reiniciarBase } from './base-de-prueba.js';
 
 const FORMATO_CODIGO = /^[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 const CODIGO_INVALIDO = [
-  'codigo: El código no es válido, ya se usó o se venció. Pedile al cliente que genere otro.',
+  'codigo: El código no es válido, ya se usó o se venció. Pedile a la persona que genere otro.',
 ];
 const HORA = 60 * 60 * 1000;
 

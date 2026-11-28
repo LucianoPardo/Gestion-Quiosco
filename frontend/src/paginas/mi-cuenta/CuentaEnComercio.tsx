@@ -19,9 +19,12 @@ import estilos from './MiCuenta.module.css';
  * pagos ni quién lo atendió.
  */
 export function CuentaEnComercio() {
-  const { comercioId } = useParams();
-  const id = Number(comercioId);
+  // En la dirección va el código al azar del comercio (no su id, que
+  // dejaría contar cuántos comercios hay): se busca entre los suyos.
+  const { comercioRef } = useParams();
   const { data: perfil } = usePerfil();
+  const suyo = perfil?.cuentasCliente.find((c) => c.idPublico === comercioRef);
+  const id = suyo?.comercioId ?? 0;
   const [fechas, setFechas] = useState({ desde: '', hasta: '' });
   const [compraAbierta, setCompraAbierta] = useState<number | null>(null);
   const filtro = {

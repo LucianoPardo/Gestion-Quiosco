@@ -21,7 +21,8 @@ export interface CodigoPersonalRespuesta {
 
 /** Un comercio donde el usuario es cliente, con cómo está su cuenta. */
 export interface ComercioDelCliente {
-  comercio: { id: number; nombre: string };
+  /** idPublico: lo que va en la dirección (/mi-cuenta/comercios/...). */
+  comercio: { id: number; idPublico: string; nombre: string };
   /** Lo que debe hoy en ese comercio. */
   saldo: string;
   puedeFiar: boolean;

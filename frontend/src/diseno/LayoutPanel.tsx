@@ -80,8 +80,6 @@ export function LayoutPanel() {
   const { data: perfil } = usePerfil();
   const { comercio, puede, esDueno } = useComercio();
   const cerrarSesion = useCerrarSesion();
-  // Si además compra en algún comercio, tiene acceso a "Mis compras".
-  const esCliente = (perfil?.cuentasCliente.length ?? 0) > 0;
 
   const visibles = SECCIONES.filter(
     (s) => (!s.permiso || puede(s.permiso)) && (!s.soloDueno || esDueno),
@@ -134,12 +132,12 @@ export function LayoutPanel() {
               </div>
             </NavLink>
           )}
-          {esCliente && (
-            <Link to="/mi-cuenta" className={estilos.salir}>
-              <ShoppingBag size={20} aria-hidden />
-              Mis compras
-            </Link>
-          )}
+          {/* Siempre: ahí ve lo que compra en otros comercios y su código,
+              para que otro comercio lo agregue (como cliente o empleado). */}
+          <Link to="/mi-cuenta" className={estilos.salir}>
+            <ShoppingBag size={20} aria-hidden />
+            Mis compras
+          </Link>
           <button type="button" className={estilos.salir} onClick={salir}>
             <LogOut size={20} aria-hidden />
             Cerrar sesión
@@ -156,15 +154,13 @@ export function LayoutPanel() {
               <Avatar nombre={perfil.nombre} foto={perfil.foto} tamano={34} />
               <span className={estilos.nombreMovil}>{perfil.nombre}</span>
             </Link>
-            {esCliente && (
-              <Link
-                to="/mi-cuenta"
-                className={estilos.botonMovil}
-                aria-label="Mis compras"
-              >
-                <ShoppingBag size={20} aria-hidden />
-              </Link>
-            )}
+            <Link
+              to="/mi-cuenta"
+              className={estilos.botonMovil}
+              aria-label="Mis compras"
+            >
+              <ShoppingBag size={20} aria-hidden />
+            </Link>
             <button
               type="button"
               className={estilos.botonMovil}

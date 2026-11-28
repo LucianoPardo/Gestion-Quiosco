@@ -19,6 +19,7 @@ import {
   idSchema,
   type FiltroListado,
 } from '../comun/esquemas.js';
+import { idPublicoSchema } from '../comun/id-publico.js';
 import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { ClientesService } from './clientes.service.js';
@@ -64,6 +65,20 @@ export class ClientesController {
     @Query({ schema: filtroListadoSchema }) filtro: FiltroListado,
   ): Promise<ClienteRespuesta[]> {
     return this.clientes.listar(comercioId, filtro);
+  }
+
+  @ApiOperation({
+    summary: 'Ver un cliente por el código de su dirección',
+    description:
+      'El código al azar que va en /panel/clientes/... en lugar del id (que es un contador y dejaría ver cuántos clientes hay).',
+  })
+  @PermisoComercio('ver')
+  @Get('ref/:idPublico')
+  obtenerPorIdPublico(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('idPublico', { schema: idPublicoSchema }) idPublico: string,
+  ): Promise<ClienteRespuesta> {
+    return this.clientes.obtenerPorIdPublico(comercioId, idPublico);
   }
 
   @ApiOperation({ summary: 'Ver un cliente con su saldo' })

@@ -25,7 +25,7 @@ import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { CLAVE_PERFIL } from '../../sesion/consultas';
 import { PERMISOS } from '../../sesion/permisos';
-import { VentanaEmpleado } from './VentanaEmpleado';
+import { AgregarEmpleado } from './VentanaEmpleado';
 import { VentanaPasswordEmpleado } from './VentanaPasswordEmpleado';
 import formularios from '../../componentes/Formulario.module.css';
 import estilos from './Configuracion.module.css';
@@ -200,8 +200,8 @@ function Empleados() {
       )}
       {empleados.data?.length === 0 && (
         <p className={estilos.vacio}>
-          Todavía no sumaste empleados. Con “Agregar empleado” le creás su
-          cuenta.
+          Todavía no sumaste empleados. Con “Agregar empleado” lo sumás con el
+          código de su cuenta, o le creás una.
         </p>
       )}
 
@@ -302,7 +302,7 @@ function Empleados() {
         })}
       </ul>
 
-      {agregando && <VentanaEmpleado alCerrar={() => setAgregando(false)} />}
+      {agregando && <AgregarEmpleado alCerrar={() => setAgregando(false)} />}
       {conClaveNueva && (
         <VentanaPasswordEmpleado
           empleado={conClaveNueva}
