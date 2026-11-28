@@ -15,6 +15,12 @@ export default defineConfig({
       '/api': 'http://localhost:3000',
     },
   },
+  preview: {
+    // Para compartir la app con un link público (ver compartir.mjs en la
+    // raíz): Vite solo responde a las direcciones de esta lista, y los
+    // links del túnel de Cloudflare terminan en trycloudflare.com.
+    allowedHosts: ['.trycloudflare.com'],
+  },
   build: {
     rolldownOptions: {
       output: {

@@ -33,7 +33,11 @@ import {
   type Registro,
   type RegistroCliente,
 } from './auth.schemas.js';
-import { COOKIE_SESION, opcionesCookieSesion } from './sesion.constants.js';
+import {
+  COOKIE_SESION,
+  llegoPorHttps,
+  opcionesCookieSesion,
+} from './sesion.constants.js';
 
 @ApiTags('Autenticación')
 @Controller('auth')
@@ -108,7 +112,7 @@ export class AuthController {
   @HttpCode(204)
   logout(@Res({ passthrough: true }) res: Response): void {
     const { maxAge: _maxAge, ...opciones } = opcionesCookieSesion(
-      this.produccion,
+      this.cookieSegura(res),
     );
     res.clearCookie(COOKIE_SESION, opciones);
   }
@@ -162,6 +166,15 @@ export class AuthController {
 
   private async iniciarSesion(res: Response, usuarioId: number) {
     const token = await this.auth.firmarToken(usuarioId);
-    res.cookie(COOKIE_SESION, token, opcionesCookieSesion(this.produccion));
+    res.cookie(
+      COOKIE_SESION,
+      token,
+      opcionesCookieSesion(this.cookieSegura(res)),
+    );
+  }
+
+  /** Cookie "solo HTTPS": en producción, o si el navegador llegó por HTTPS. */
+  private cookieSegura(res: Response): boolean {
+    return this.produccion || llegoPorHttps(res.req);
   }
 }

@@ -49,8 +49,10 @@ Funciona en la compu, en la tablet y en el celular.
 
 ```
 gestion-quiosco/
-  backend/    La API: reglas de negocio, permisos y base de datos
-  frontend/   La interfaz web que usan el dueño, los empleados y los clientes
+  backend/        La API: reglas de negocio, permisos y base de datos
+  frontend/       La interfaz web que usan el dueño, los empleados y los clientes
+  compartir.mjs   Comparte la app con un link público (ver "Compartir para que
+                  otros la prueben")
 ```
 
 Cada carpeta tiene su propio README con más detalle:
@@ -135,6 +137,37 @@ clientes que muestran los distintos casos de crédito:
    escribir ese código.
 3. En pocos segundos, el cliente ve el comercio en **Mis compras**. Todo lo que
    se le venda o se le cobre aparece ahí.
+
+## Compartir para que otros la prueben
+
+Para que alguien la pruebe desde su celular o su compu, sin instalar nada,
+se le puede pasar un link público. La app sigue corriendo en esta compu, y un
+túnel gratis de Cloudflare lleva el link hasta acá. No hace falta cuenta ni
+dominio, ni tocar el router.
+
+1. Instalar una sola vez el programa `cloudflared`. Se baja gratis de
+   [sus versiones en GitHub](https://github.com/cloudflare/cloudflared/releases)
+   (en Windows, `cloudflared-windows-amd64.exe`, renombrado a `cloudflared.exe`
+   y puesto en una carpeta que esté en el PATH).
+2. En la carpeta del proyecto:
+
+   ```bash
+   node compartir.mjs
+   ```
+
+   Arma la versión final del front, levanta el backend si no estaba andando,
+   abre el túnel y muestra el link para compartir.
+3. Mandar ese link. Funciona mientras esta compu esté prendida (sin
+   suspenderse) y esa ventana abierta.
+4. Para cortar: **Ctrl+C**. El link deja de funcionar, y la próxima vez va a
+   ser otro.
+
+Lo que hagan quienes prueben (cuentas, ventas, pagos) queda guardado en la
+base de esta compu. Conviene que usen una contraseña inventada. Ojo: a través
+del túnel, todos llegan desde la misma dirección, así que comparten el límite
+de 10 intentos de inicio de sesión por minuto. Si varios se equivocan la
+contraseña en el mismo minuto, la app puede decir "demasiados intentos": hay
+que esperar un minuto.
 
 ## Pruebas
 
