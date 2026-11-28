@@ -1,0 +1,47 @@
+/*
+ * Barrita de "abriendo pantalla". Aparece recién a los 0,3 segundos: si la
+ * pantalla baja rápido (lo normal), ni se ve.
+ */
+.barraDeCarga {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 3px;
+  overflow: hidden;
+  background: var(--terracota-claro);
+  animation: aparecer 0.2s ease-out 0.3s both;
+}
+
+.barraDeCarga::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: var(--terracota);
+  animation: recorrer 1.1s ease-in-out infinite;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes recorrer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barraDeCarga::after {
+    width: 100%;
+    animation: none;
+  }
+}

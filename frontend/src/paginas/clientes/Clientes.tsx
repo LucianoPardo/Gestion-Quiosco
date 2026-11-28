@@ -74,7 +74,7 @@ function ListaClientes() {
           valor={texto}
           alCambiar={setTexto}
           etiqueta="Buscar cliente"
-          placeholder="Buscar cliente por nombre…"
+          placeholder="Buscar por nombre…"
         />
         <Desplegable
           etiqueta="Filtrar clientes"

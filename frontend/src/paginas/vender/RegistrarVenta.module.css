@@ -183,6 +183,12 @@
 
 /* ----- Venta ----- */
 
+.ayudaCliente {
+  margin-top: -6px;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
 .modalidad {
   display: grid;
   grid-template-columns: 1fr 1fr;

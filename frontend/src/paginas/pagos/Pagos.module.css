@@ -151,12 +151,23 @@
   border-bottom: none;
 }
 
-.nombreDeudor {
+.datosDeudor {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
+}
+
+.nombreDeudor {
+  max-width: 100%;
+  /* Más alto que el texto: más fácil de tocar con el dedo. */
+  padding-block: 4px;
   font-weight: 700;
   color: var(--cafe);
   text-decoration: none;
+  overflow-wrap: break-word;
 }
 
 .nombreDeudor:hover {
@@ -165,6 +176,7 @@
 
 .saldoDeudor {
   font-weight: 700;
+  white-space: nowrap;
   color: var(--terracota-oscuro);
 }
 
@@ -174,6 +186,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  min-height: 32px;
   color: var(--terracota-oscuro);
   font-weight: 700;
   text-decoration: none;
@@ -249,5 +262,34 @@
 
   .cuando {
     width: 100%;
+  }
+
+  /* Deudores: el saldo va debajo del nombre, así el nombre tiene lugar
+     (al lado del saldo y de "Cobrar" se partía a la mitad). */
+  .deudor {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 0;
+  }
+
+  .deudor > :first-child {
+    grid-row: 1 / 3;
+  }
+
+  .datosDeudor {
+    grid-column: 2;
+    align-self: end;
+  }
+
+  .saldoDeudor {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .deudor > button {
+    grid-column: 3;
+    grid-row: 1 / 3;
   }
 }

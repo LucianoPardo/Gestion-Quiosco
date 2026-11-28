@@ -1,22 +1,8 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { LayoutPanel } from './diseno/LayoutPanel';
-import { Bienvenida } from './paginas/acceso/Bienvenida';
-import { CrearCuenta } from './paginas/acceso/CrearCuenta';
-import { IniciarSesion } from './paginas/acceso/IniciarSesion';
-import { Clientes, SinClienteElegido } from './paginas/clientes/Clientes';
-import { FichaCliente } from './paginas/clientes/FichaCliente';
-import { Libreta } from './paginas/clientes/Libreta';
-import { Configuracion } from './paginas/configuracion/Configuracion';
-import { Dashboard } from './paginas/dashboard/Dashboard';
-import { Historial } from './paginas/historial/Historial';
-import { CuentaEnComercio } from './paginas/mi-cuenta/CuentaEnComercio';
-import { LayoutCliente } from './paginas/mi-cuenta/LayoutCliente';
-import { MisComercios } from './paginas/mi-cuenta/MisComercios';
+import { Cargando } from './componentes/Cargando';
+import { ErrorDePantalla, Raiz } from './diseno/Raiz';
 import { NoEncontrada } from './paginas/NoEncontrada';
-import { PagosYCuentas } from './paginas/pagos/PagosYCuentas';
-import { Perfil } from './paginas/perfil/Perfil';
-import { Productos } from './paginas/productos/Productos';
-import { RegistrarVenta } from './paginas/vender/RegistrarVenta';
 import {
   ConComercio,
   ConPermiso,
@@ -26,72 +12,202 @@ import {
 } from './sesion/rutas-protegidas';
 
 /**
+ * Carga diferida (lazy loading): el código de la pantalla se baja recién
+ * la primera vez que alguien entra a ella, y no todo junto al abrir la
+ * app. `nombre` es el componente que exporta el archivo (si no coincide,
+ * TypeScript avisa).
+ */
+function pantalla<N extends string, M extends Record<N, ComponentType>>(
+  nombre: N,
+  importar: () => Promise<M>,
+) {
+  return { lazy: { Component: () => importar().then((m) => m[nombre]) } };
+}
+
+/**
  * Las pantallas de la app y quién puede entrar a cada una:
  * - sin sesión: bienvenida, iniciar sesión y crear cuenta;
  * - /panel: dueños y empleados (cada sección según sus permisos);
  * - /mi-cuenta: clientes (y quien trabaja en un comercio y además compra
  *   en otro). "Mi perfil" está en los dos lados.
+ *
+ * Las pantallas y los dos menús (el del comercio y el del cliente) se
+ * bajan a medida que hacen falta: un cliente nunca baja las pantallas del
+ * comercio. Las protecciones (ConSesion, ...) van incluidas desde el
+ * principio: son chicas y se usan siempre.
  */
 const rutas = createBrowserRouter([
   {
-    element: <SoloSinSesion />,
-    children: [
-      { path: '/', element: <Bienvenida /> },
-      { path: '/ingresar', element: <IniciarSesion /> },
-      { path: '/crear-cuenta', element: <CrearCuenta /> },
-    ],
-  },
-  {
-    element: <ConSesion />,
+    element: <Raiz />,
+    // Mientras baja la primera pantalla, al abrir la app.
+    hydrateFallbackElement: <Cargando pantallaCompleta />,
+    errorElement: <ErrorDePantalla />,
     children: [
       {
-        element: <ConComercio />,
+        element: <SoloSinSesion />,
         children: [
           {
-            path: '/panel',
-            element: <LayoutPanel />,
+            path: '/',
+            ...pantalla(
+              'Bienvenida',
+              () => import('./paginas/acceso/Bienvenida'),
+            ),
+          },
+          {
+            path: '/ingresar',
+            ...pantalla(
+              'IniciarSesion',
+              () => import('./paginas/acceso/IniciarSesion'),
+            ),
+          },
+          {
+            path: '/crear-cuenta',
+            ...pantalla(
+              'CrearCuenta',
+              () => import('./paginas/acceso/CrearCuenta'),
+            ),
+          },
+        ],
+      },
+      {
+        element: <ConSesion />,
+        children: [
+          {
+            element: <ConComercio />,
             children: [
-              { index: true, element: <Dashboard /> },
               {
-                element: <ConPermiso permiso="vender" />,
-                children: [{ path: 'vender', element: <RegistrarVenta /> }],
-              },
-              {
-                // Lista + ficha del cliente elegido (ruta hija).
-                path: 'clientes',
-                element: <Clientes />,
+                path: '/panel',
+                ...pantalla(
+                  'LayoutPanel',
+                  () => import('./diseno/LayoutPanel'),
+                ),
                 children: [
-                  { index: true, element: <SinClienteElegido /> },
-                  { path: ':clienteId', element: <FichaCliente /> },
+                  {
+                    index: true,
+                    ...pantalla(
+                      'Dashboard',
+                      () => import('./paginas/dashboard/Dashboard'),
+                    ),
+                  },
+                  {
+                    element: <ConPermiso permiso="vender" />,
+                    children: [
+                      {
+                        path: 'vender',
+                        ...pantalla(
+                          'RegistrarVenta',
+                          () => import('./paginas/vender/RegistrarVenta'),
+                        ),
+                      },
+                    ],
+                  },
+                  {
+                    // Lista + ficha del cliente elegido (ruta hija).
+                    path: 'clientes',
+                    ...pantalla(
+                      'Clientes',
+                      () => import('./paginas/clientes/Clientes'),
+                    ),
+                    children: [
+                      {
+                        index: true,
+                        ...pantalla(
+                          'SinClienteElegido',
+                          () => import('./paginas/clientes/Clientes'),
+                        ),
+                      },
+                      {
+                        path: ':clienteId',
+                        ...pantalla(
+                          'FichaCliente',
+                          () => import('./paginas/clientes/FichaCliente'),
+                        ),
+                      },
+                    ],
+                  },
+                  {
+                    path: 'clientes/:clienteId/libreta',
+                    ...pantalla(
+                      'Libreta',
+                      () => import('./paginas/clientes/Libreta'),
+                    ),
+                  },
+                  {
+                    path: 'productos',
+                    ...pantalla(
+                      'Productos',
+                      () => import('./paginas/productos/Productos'),
+                    ),
+                  },
+                  {
+                    path: 'pagos',
+                    ...pantalla(
+                      'PagosYCuentas',
+                      () => import('./paginas/pagos/PagosYCuentas'),
+                    ),
+                  },
+                  {
+                    path: 'historial',
+                    ...pantalla(
+                      'Historial',
+                      () => import('./paginas/historial/Historial'),
+                    ),
+                  },
+                  {
+                    path: 'perfil',
+                    ...pantalla(
+                      'Perfil',
+                      () => import('./paginas/perfil/Perfil'),
+                    ),
+                  },
+                  {
+                    element: <SoloDueno />,
+                    children: [
+                      {
+                        path: 'configuracion',
+                        ...pantalla(
+                          'Configuracion',
+                          () => import('./paginas/configuracion/Configuracion'),
+                        ),
+                      },
+                    ],
+                  },
                 ],
               },
-              { path: 'clientes/:clienteId/libreta', element: <Libreta /> },
-              { path: 'productos', element: <Productos /> },
-              { path: 'pagos', element: <PagosYCuentas /> },
-              { path: 'historial', element: <Historial /> },
-              { path: 'perfil', element: <Perfil /> },
+            ],
+          },
+          {
+            path: '/mi-cuenta',
+            ...pantalla(
+              'LayoutCliente',
+              () => import('./paginas/mi-cuenta/LayoutCliente'),
+            ),
+            children: [
               {
-                element: <SoloDueno />,
-                children: [
-                  { path: 'configuracion', element: <Configuracion /> },
-                ],
+                index: true,
+                ...pantalla(
+                  'MisComercios',
+                  () => import('./paginas/mi-cuenta/MisComercios'),
+                ),
+              },
+              {
+                path: 'comercios/:comercioId',
+                ...pantalla(
+                  'CuentaEnComercio',
+                  () => import('./paginas/mi-cuenta/CuentaEnComercio'),
+                ),
+              },
+              {
+                path: 'perfil',
+                ...pantalla('Perfil', () => import('./paginas/perfil/Perfil')),
               },
             ],
           },
         ],
       },
-      {
-        path: '/mi-cuenta',
-        element: <LayoutCliente />,
-        children: [
-          { index: true, element: <MisComercios /> },
-          { path: 'comercios/:comercioId', element: <CuentaEnComercio /> },
-          { path: 'perfil', element: <Perfil /> },
-        ],
-      },
+      { path: '*', element: <NoEncontrada /> },
     ],
   },
-  { path: '*', element: <NoEncontrada /> },
 ]);
 
 export function App() {

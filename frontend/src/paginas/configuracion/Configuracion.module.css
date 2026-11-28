@@ -80,12 +80,11 @@
   color: var(--cafe);
 }
 
+/* Completo, aunque ocupe dos renglones: cortado no se leía. */
 .emailEmpleado {
-  overflow: hidden;
   font-size: 0.88rem;
   color: var(--texto-suave);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .permisos {

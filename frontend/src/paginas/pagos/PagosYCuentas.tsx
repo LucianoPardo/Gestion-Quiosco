@@ -138,13 +138,17 @@ export function PagosYCuentas() {
             {conDeuda.map((c) => (
               <li key={c.id} className={estilos.deudor}>
                 <Avatar nombre={c.nombre} foto={c.foto} tamano={40} />
-                <Link
-                  to={`/panel/clientes/${c.id}`}
-                  className={estilos.nombreDeudor}
-                >
-                  {c.nombre}
-                </Link>
-                {!c.activo && <Insignia variante="neutra">Inactivo</Insignia>}
+                {/* "Inactivo" va debajo del nombre: al lado, en un celular
+                    chico, lo aplastaba. */}
+                <span className={estilos.datosDeudor}>
+                  <Link
+                    to={`/panel/clientes/${c.id}`}
+                    className={estilos.nombreDeudor}
+                  >
+                    {c.nombre}
+                  </Link>
+                  {!c.activo && <Insignia variante="neutra">Inactivo</Insignia>}
+                </span>
                 <span className={estilos.saldoDeudor}>{pesos(c.saldo)}</span>
                 {puedeCobrar && (
                   <Boton

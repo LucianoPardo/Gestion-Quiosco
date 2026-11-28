@@ -176,7 +176,7 @@
     z-index: 50;
     width: 100%;
     height: auto;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     box-shadow: 0 -4px 16px rgba(74, 42, 28, 0.18);
   }
 
@@ -185,21 +185,24 @@
     display: none;
   }
 
+  /* Las 7 secciones del dueño entran desde 360 px de ancho (el texto más
+     largo, "Productos", mide unos 49 px). En una pantalla más angosta, la
+     barra se desliza de costado. */
   .secciones {
     flex-direction: row;
-    gap: 2px;
+    gap: 0;
     overflow-x: auto;
   }
 
   .secciones li {
     flex: 1 1 0;
-    min-width: 52px;
+    min-width: 50px;
   }
 
   .seccion {
     flex-direction: column;
     gap: 2px;
-    padding: 6px 2px;
+    padding: 6px 0;
     font-size: 0.66rem;
     white-space: nowrap;
   }

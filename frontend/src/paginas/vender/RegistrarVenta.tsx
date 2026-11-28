@@ -248,11 +248,13 @@ export function RegistrarVenta() {
             Venta actual
           </h2>
 
-          <SelectorCliente
-            cliente={cliente}
-            onElegir={elegirCliente}
-            placeholder="Buscar cliente… (vacío = consumidor final)"
-          />
+          <SelectorCliente cliente={cliente} onElegir={elegirCliente} />
+          {!cliente && (
+            // Antes iba dentro del buscador y en el celular se cortaba.
+            <p className={estilos.ayudaCliente}>
+              Sin cliente, la venta es al contado. Para fiar, elegí un cliente.
+            </p>
+          )}
 
           <div
             className={estilos.modalidad}

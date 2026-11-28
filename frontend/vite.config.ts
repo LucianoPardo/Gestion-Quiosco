@@ -15,6 +15,21 @@ export default defineConfig({
       '/api': 'http://localhost:3000',
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Cada pantalla se baja aparte (ver App.tsx). Lo que comparten
+        // varias va junto en un archivo, en lugar de un archivo por ícono
+        // o por botón: menos pedidos al servidor.
+        codeSplitting: {
+          groups: [
+            { name: 'iconos', test: /node_modules[\\/]lucide-react/ },
+            { name: 'comunes', test: /src[\\/](componentes|utiles)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   test: {
     // describe/it/expect sin importarlos, igual que en el backend. (Además
     // evita un problema de Windows: si 'vitest' se carga dos veces, con

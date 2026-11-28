@@ -20,6 +20,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 32px;
   align-self: center;
   font-weight: 700;
   color: var(--terracota-oscuro);
@@ -104,9 +105,12 @@
   margin-right: 8px;
 }
 
-/* Una compra que se toca para ver su detalle. */
+/* Una compra que se toca para ver su detalle. Es más alta que el texto
+   para tocarla fácil con el dedo; el margen negativo la deja en el mismo
+   lugar. */
 .verVenta {
-  padding: 0;
+  margin-block: -5px;
+  padding: 5px 0;
   border: none;
   background: none;
   color: inherit;

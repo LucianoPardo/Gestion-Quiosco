@@ -31,16 +31,20 @@ configurar nada más.
 |-----------------|-----------------------------------------------|
 | `npm run dev`   | Servidor de desarrollo (se actualiza al guardar) |
 | `npm run build` | Revisa los tipos y genera la versión final en `dist/` |
-| `npm test`      | Pruebas (importes y fechas, carrito, filtro de clientes, libreta, crédito) |
+| `npm run preview` | Sirve la versión final (`dist/`) en `http://localhost:4173` |
+| `npm test`      | Pruebas (importes y fechas, carrito, clientes, libreta, crédito, recorte de la foto, mensajes de error) |
 | `npm run lint`  | Revisa el código                              |
 
 ## Cómo está organizado
 
 ```
 src/
+  App.tsx       Las pantallas y quién entra a cada una (cada pantalla se
+                baja recién cuando se abre: carga diferida)
   api/          La "fachada" de la API (patrón Facade): api.ts
   sesion/       Sesión, comercio actual y rutas protegidas
-  diseno/       Menú lateral y encabezado
+  diseno/       Menú lateral, encabezado y lo que envuelve a todas las
+                pantallas (barrita de carga, aviso si una no se pudo abrir)
   componentes/  Botones, campos, avisos, ...
   paginas/      Una carpeta por pantalla
   estilos/      Colores, letras y estilos generales (tokens.css)

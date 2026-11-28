@@ -63,12 +63,16 @@
 }
 
 .enlace {
+  /* Más alto que el texto: más fácil de tocar con el dedo. */
+  padding-block: 5px;
   color: var(--terracota-oscuro);
   font-weight: 700;
 }
 
+/* El ojito ocupa todo el alto del campo: más fácil de tocar. */
 .verClave {
   display: grid;
+  align-self: stretch;
   place-items: center;
   padding: 0 12px;
   border: none;

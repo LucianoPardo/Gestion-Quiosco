@@ -80,14 +80,14 @@
   min-width: 0;
 }
 
+/* El nombre completo, en dos renglones si hace falta: cortado con "…"
+   ("Carlos …") a veces no se sabía quién era. */
 .nombreItem {
   max-width: 100%;
-  overflow: hidden;
   font-weight: 700;
   font-size: 1.05rem;
   color: var(--cafe);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .saldoItem {
@@ -141,6 +141,7 @@
   display: none;
   align-items: center;
   gap: 6px;
+  min-height: 32px;
   align-self: flex-start;
   font-weight: 700;
   color: var(--terracota-oscuro);
@@ -193,7 +194,11 @@
   color: var(--terracota);
 }
 
+/* El teléfono se toca para llamar: más alto que el texto (el margen
+   negativo lo deja en el mismo lugar). */
 .contacto a {
+  margin-block: -4px;
+  padding-block: 4px;
   color: inherit;
 }
 
@@ -454,9 +459,11 @@
 
 /* ----- Pantallas más chicas: una cosa por vez ----- */
 
-@media (max-width: 1000px) {
+/* Por debajo de 1100 px la lista y la ficha no entran una al lado de la
+   otra junto al menú (la tabla de compras se salía de la pantalla). */
+@media (max-width: 1100px) {
   /* minmax(0, ...): un nombre largo no estira la columna fuera de la
-     pantalla (se corta con "…"). */
+     pantalla. */
   .columnas {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -495,11 +502,6 @@
 
   .barra {
     flex-wrap: wrap;
-  }
-
-  /* En la lista, el nombre completo (en dos renglones si hace falta). */
-  .nombreItem {
-    white-space: normal;
   }
 
   .saldoItem small,
