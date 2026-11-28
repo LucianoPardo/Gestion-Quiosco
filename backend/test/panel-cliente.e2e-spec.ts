@@ -185,6 +185,35 @@ describe('Panel del cliente', () => {
       .expect(404);
   });
 
+  it('de una compra anulada ve cuándo se anuló, pero no el motivo (es interno)', async () => {
+    const motivo = 'La cargó mal Tomás, era de otro cliente';
+    const { body: venta } = await dueno
+      .post('/api/comercios/1/ventas')
+      .send({
+        tipo: 'CONTADO',
+        clienteId: carlos,
+        items: [
+          { descripcion: 'Varios', precioUnitario: '100.00', cantidad: 1 },
+        ],
+      })
+      .expect(201);
+    await dueno
+      .post(`/api/comercios/1/ventas/${venta.id}/anular`)
+      .send({ motivo })
+      .expect(200);
+
+    const { body: compra } = await clienteCarlos
+      .get(`/api/mi-cuenta/comercios/1/ventas/${venta.id}`)
+      .expect(200);
+    expect(compra.anulacion).toEqual({ anuladaEn: expect.any(String) });
+    const { body: cuenta } = await clienteCarlos
+      .get('/api/mi-cuenta/comercios/1')
+      .expect(200);
+    expect(JSON.stringify(compra) + JSON.stringify(cuenta)).not.toContain(
+      'Tomás',
+    );
+  });
+
   it('no ve comercios donde no es cliente ni puede usar las rutas del comercio', async () => {
     const { body } = await clienteCarlos
       .get('/api/mi-cuenta/comercios/99')
@@ -238,5 +267,30 @@ describe('Panel del cliente', () => {
     expect(body.message).toEqual([
       'codigo: El código tiene 8 caracteres (ej.: K7M2-QX9P)',
     ]);
+  });
+
+  it('el dueño desvincula una cuenta unida a la ficha equivocada', async () => {
+    const ruta = `/api/comercios/1/clientes/${carlos}/desvincular`;
+    // Solo el dueño.
+    await empleado.post(ruta).expect(403);
+
+    const { body: ficha } = await dueno.post(ruta).expect(200);
+    expect(ficha).toMatchObject({ id: carlos, tieneCuenta: false });
+
+    // Esa cuenta ya no ve nada de la ficha...
+    const { body: comercios } = await clienteCarlos
+      .get('/api/mi-cuenta/comercios')
+      .expect(200);
+    expect(comercios).toEqual([]);
+    await clienteCarlos.get('/api/mi-cuenta/comercios/1').expect(404);
+    // ...y la ficha conserva su deuda.
+    expect(ficha.saldo).not.toBe('0.00');
+
+    // Ya no tiene cuenta: no hay nada que desvincular.
+    const { body } = await dueno.post(ruta).expect(409);
+    expect(body.message).toBe('Esta ficha no tiene una cuenta unida');
+
+    // Se le puede dar un código para unirla de nuevo.
+    await generarCodigo(carlos).expect(201);
   });
 });

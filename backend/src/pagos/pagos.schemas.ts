@@ -54,6 +54,8 @@ export type FiltroPagos = z.infer<typeof filtroPagosSchema>;
 
 export interface PagoRespuesta {
   id: number;
+  /** Número del pago dentro del comercio (#1, #2...): el que se muestra. */
+  numero: number;
   creadoEn: Date;
   cliente: PersonaResumen;
   monto: string;

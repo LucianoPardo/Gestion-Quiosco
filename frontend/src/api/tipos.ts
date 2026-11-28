@@ -32,6 +32,11 @@ export interface Perfil {
   id: number;
   nombre: string;
   email: string;
+  /**
+   * La contraseña la eligió el dueño (al crearlo como empleado o al
+   * restablecérsela): hasta que elija la suya, solo puede hacer eso.
+   */
+  debeCambiarPassword: boolean;
   /** URL de su foto de perfil, o null si no subió ninguna. */
   foto: string | null;
   /** Comercios donde trabaja (dueño o empleado). */
@@ -73,7 +78,8 @@ export interface CompraDetalle {
     cantidad: number;
     subtotal: string;
   }>;
-  anulacion: { anuladaEn: string; motivo: string | null } | null;
+  /** Si el comercio la anuló, cuándo (el motivo es interno del comercio). */
+  anulacion: { anuladaEn: string } | null;
 }
 
 export interface ComercioDelCliente {
@@ -283,6 +289,8 @@ export interface NuevoPago {
 
 export interface Pago {
   id: number;
+  /** Número del pago dentro del comercio (#1, #2...): el que se muestra. */
+  numero: number;
   creadoEn: string;
   cliente: PersonaResumen;
   monto: string;
@@ -345,7 +353,13 @@ export interface PersonaResumen {
 
 /** Venta en un listado (sin los renglones). */
 export interface VentaResumen {
+  /** Para pedirla a la API. No se muestra: es uno solo para todos los comercios. */
   id: number;
+  /**
+   * Número de la venta dentro del comercio (#1, #2...): el que se muestra.
+   * null solo en la deuda de la libreta.
+   */
+  numero: number | null;
   creadoEn: string;
   tipo: TipoVenta;
   estado: EstadoOperacion;
@@ -385,7 +399,9 @@ export interface VentaDetalle extends VentaResumen {
     motivo: string | null;
   } | null;
   reemplazaAVentaId: number | null;
+  reemplazaANumero: number | null;
   reemplazadaPorVentaId: number | null;
+  reemplazadaPorNumero: number | null;
 }
 
 // ---------------------------------------------------------------------

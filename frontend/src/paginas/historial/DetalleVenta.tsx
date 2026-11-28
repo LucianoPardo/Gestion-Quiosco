@@ -56,7 +56,11 @@ export function DetalleVenta({
   return (
     <Modal
       titulo={
-        venta.data?.esSaldoInicial ? 'Deuda de la libreta' : `Venta #${ventaId}`
+        !venta.data
+          ? 'Venta'
+          : venta.data.esSaldoInicial
+            ? 'Deuda de la libreta'
+            : `Venta #${venta.data.numero}`
       }
       alCerrar={alCerrar}
       ancho="ancho"
@@ -94,7 +98,7 @@ function Contenido({
   const anular = useMutation({
     mutationFn: () => api.ventas.anular(comercio.id, venta.id, motivo.trim()),
     onSuccess: () => {
-      avisar(`Venta #${venta.id} anulada.`);
+      avisar(`Venta #${venta.numero} anulada.`);
       setAnulando(false);
       refrescar(
         'ventas',
@@ -209,7 +213,9 @@ function Contenido({
                 className={estilos.enlace}
                 onClick={() => alAbrir(venta.reemplazaAVentaId!)}
               >
-                venta #{venta.reemplazaAVentaId}
+                {venta.reemplazaANumero !== null
+                  ? `venta #${venta.reemplazaANumero}`
+                  : 'deuda de la libreta anterior'}
               </button>
               .
             </p>
@@ -222,7 +228,9 @@ function Contenido({
                 className={estilos.enlace}
                 onClick={() => alAbrir(venta.reemplazadaPorVentaId!)}
               >
-                venta #{venta.reemplazadaPorVentaId}
+                {venta.reemplazadaPorNumero !== null
+                  ? `venta #${venta.reemplazadaPorNumero}`
+                  : 'deuda de la libreta nueva'}
               </button>
               .
             </p>

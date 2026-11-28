@@ -41,5 +41,6 @@ export interface CompraDetalle {
   total: string;
   esSaldoInicial: boolean;
   items: RenglonRespuesta[];
-  anulacion: { anuladaEn: Date; motivo: string | null } | null;
+  /** Si el comercio la anuló, cuándo (sin el motivo: es interno). */
+  anulacion: { anuladaEn: Date } | null;
 }

@@ -51,7 +51,12 @@ export class CookieSesionProvider extends AuthenticationProvider<UsuarioAutentic
     // después de iniciar sesión, pierde el acceso ahora mismo.
     const usuario = await this.prisma.usuario.findFirst({
       where: { id: usuarioId, activo: true },
-      select: { id: true, nombre: true, email: true },
+      select: {
+        id: true,
+        nombre: true,
+        email: true,
+        debeCambiarPassword: true,
+      },
     });
     if (!usuario) throw new AuthenticationError(SESION_INVALIDA);
 

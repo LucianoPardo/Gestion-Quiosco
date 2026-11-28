@@ -177,6 +177,16 @@
   color: var(--texto);
 }
 
+/* Un botón que se ve como los enlaces (ej.: "Cerrar sesión"). */
+.botonEnlace {
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .cambiarTipo {
   padding: 4px;
   border: none;

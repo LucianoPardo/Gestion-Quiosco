@@ -467,6 +467,45 @@ export class ClientesService {
     throw new Error('No se pudo generar un código de vinculación único');
   }
 
+  /**
+   * Separa la cuenta de la persona de esta ficha (solo el dueño): por si
+   * se unió a la ficha equivocada. Esa cuenta deja de ver esta ficha; la
+   * ficha conserva su deuda y sus compras. Después se le puede dar un
+   * código para unirla de nuevo, a esta o a otra ficha.
+   */
+  desvincularCuenta(
+    comercioId: number,
+    clienteId: number,
+    usuarioId: number,
+  ): Promise<ClienteRespuesta> {
+    return this.prisma.$transaction(async (tx) => {
+      const ficha = await this.buscar(tx, comercioId, clienteId);
+      if (ficha.usuarioId === null) {
+        throw new ConflictException('Esta ficha no tiene una cuenta unida');
+      }
+      // Con la condición, si dos personas lo hacen a la vez, la segunda
+      // recibe el mismo aviso.
+      const { count } = await tx.cliente.updateMany({
+        where: { id: clienteId, comercioId, usuarioId: ficha.usuarioId },
+        data: { usuarioId: null, codigoVinculacion: null },
+      });
+      if (count === 0) {
+        throw new ConflictException('Esta ficha no tiene una cuenta unida');
+      }
+      await registrarAuditoria(tx, {
+        comercioId,
+        usuarioId,
+        accion: 'CLIENTE_DESVINCULADO',
+        entidad: 'cliente',
+        entidadId: clienteId,
+        antes: { usuarioId: ficha.usuarioId },
+        despues: { usuarioId: null },
+      });
+      const fila = await this.buscar(tx, comercioId, clienteId);
+      return aRespuesta(fila, await saldoDeCliente(tx, comercioId, clienteId));
+    });
+  }
+
   /** Modifica datos del cliente, o lo da de baja / reactiva. */
   modificar(
     comercioId: number,

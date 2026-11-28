@@ -49,8 +49,8 @@ export function VentanaPasswordEmpleado({
     >
       <form className={formularios.formulario} onSubmit={enviar} noValidate>
         <p className={formularios.ayuda}>
-          Para cuando se olvida la suya. Pasásela vos; después la puede cambiar
-          desde “Cambiar contraseña”.
+          Para cuando se olvida la suya. Pasásela vos: cuando entre con esta, la
+          app le va a pedir que elija una propia.
         </p>
         <CampoClave
           etiqueta="Contraseña nueva"

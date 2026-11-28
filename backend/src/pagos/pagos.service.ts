@@ -13,6 +13,7 @@ import {
   limitesDePagina,
   type Pagina,
 } from '../comun/paginacion.js';
+import { siguienteNumeroDePago } from '../comun/numeracion.js';
 import { aAnulacion } from '../comun/respuestas.js';
 import {
   bloquearCliente,
@@ -31,6 +32,7 @@ const PERSONA = { select: { id: true, nombre: true } } as const;
 
 const CAMPOS_PAGO = {
   id: true,
+  numero: true,
   creadoEn: true,
   cliente: PERSONA,
   monto: true,
@@ -48,6 +50,7 @@ type FilaPago = Prisma.PagoGetPayload<{ select: typeof CAMPOS_PAGO }>;
 function aRespuesta(fila: FilaPago): PagoRespuesta {
   return {
     id: fila.id,
+    numero: fila.numero,
     creadoEn: fila.creadoEn,
     cliente: fila.cliente,
     monto: formatearImporte(fila.monto),
@@ -79,6 +82,8 @@ export class PagosService {
     datos: RegistrarPago,
   ): Promise<PagoRegistrado> {
     return this.prisma.$transaction(async (tx) => {
+      // Primero el número del pago: ver src/comun/numeracion.ts.
+      const numero = await siguienteNumeroDePago(tx, comercioId);
       // Candado: dos cobros simultáneos al mismo cliente no pueden dejarle
       // saldo a favor. A un cliente dado de baja igual se le puede cobrar.
       const cliente = await bloquearCliente(tx, comercioId, clienteId);
@@ -99,6 +104,7 @@ export class PagosService {
       const pago = await tx.pago.create({
         data: {
           comercioId,
+          numero,
           clienteId,
           monto,
           medio: datos.medio,
@@ -114,6 +120,7 @@ export class PagosService {
         entidad: 'pago',
         entidadId: pago.id,
         despues: {
+          numero,
           clienteId,
           monto: datos.monto,
           medio: datos.medio,

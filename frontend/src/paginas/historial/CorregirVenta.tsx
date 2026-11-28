@@ -66,7 +66,7 @@ export function CorregirVenta({
 
   return (
     <Modal
-      titulo={`Corregir la venta #${venta.id}`}
+      titulo={`Corregir la venta #${venta.numero}`}
       alCerrar={alCancelar}
       ancho="muyAncho"
     >
@@ -130,7 +130,9 @@ function Formulario({
         motivo: motivo.trim(),
       }),
     onSuccess: (nueva) => {
-      avisar(`Venta corregida: la #${nueva.id} reemplaza a la #${venta.id}.`);
+      avisar(
+        `Venta corregida: la #${nueva.numero} reemplaza a la #${venta.numero}.`,
+      );
       refrescar(
         'ventas',
         'clientes',

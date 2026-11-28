@@ -14,7 +14,7 @@ import { Boton } from '../../componentes/Boton';
 import { Campo } from '../../componentes/Campo';
 import { Logo } from '../../componentes/Logo';
 import { MensajeError } from '../../componentes/MensajeError';
-import { destinoInicial, useGuardarPerfil } from '../../sesion/sesion';
+import { destinoInicial, useEmpezarSesion } from '../../sesion/sesion';
 import { CampoClave } from './CampoClave';
 import estilos from './Acceso.module.css';
 
@@ -60,7 +60,7 @@ export function CrearCuenta() {
     password: '',
     nombreComercio: '',
   });
-  const guardarPerfil = useGuardarPerfil();
+  const empezarSesion = useEmpezarSesion();
   const navegar = useNavigate();
 
   const registrar = useMutation({
@@ -78,7 +78,7 @@ export function CrearCuenta() {
             password: datos.password,
           }),
     onSuccess: (perfil) => {
-      guardarPerfil(perfil);
+      empezarSesion(perfil);
       navegar(destinoInicial(perfil), { replace: true });
     },
   });

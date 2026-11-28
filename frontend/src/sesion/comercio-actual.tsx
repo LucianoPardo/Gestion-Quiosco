@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { ComercioDelUsuario, Permisos } from '../api/tipos';
-
-const CLAVE_GUARDADA = 'gq.comercio';
+import { CLAVE_COMERCIO_GUARDADO as CLAVE_GUARDADA } from './consultas';
 
 interface ComercioActual {
   /** El comercio con el que se está trabajando. */

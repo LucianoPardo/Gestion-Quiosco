@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { registrarAuditoria } from '../comun/auditoria.js';
+import { bloquearUsuario } from '../comun/bloqueo-usuario.js';
 import { esViolacionUnica } from '../comun/errores-prisma.js';
 
 export const CODIGO_INVALIDO = 'El código no es válido o ya se usó';
@@ -15,6 +16,9 @@ export async function vincularFicha(
   usuarioId: number,
   codigo: string,
 ): Promise<{ id: number; comercioId: number }> {
+  // Mientras se une a un comercio, nadie le cambia la contraseña a esta
+  // cuenta (ver comun/bloqueo-usuario.ts).
+  await bloquearUsuario(tx, usuarioId);
   const ficha = await tx.cliente.findFirst({
     where: { codigoVinculacion: codigo, usuarioId: null },
     select: { id: true, comercioId: true },

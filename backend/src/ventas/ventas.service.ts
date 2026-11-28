@@ -15,6 +15,7 @@ import {
   limitesDePagina,
   type Pagina,
 } from '../comun/paginacion.js';
+import { siguienteNumeroDeVenta } from '../comun/numeracion.js';
 import { aAnulacion } from '../comun/respuestas.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { ComercioPolicy } from '../comercios/comercio.policy.js';
@@ -36,6 +37,7 @@ const PERSONA = { select: { id: true, nombre: true } } as const;
 
 const CAMPOS_RESUMEN = {
   id: true,
+  numero: true,
   creadoEn: true,
   tipo: true,
   estado: true,
@@ -55,7 +57,8 @@ const CAMPOS_DETALLE = {
   anuladaPor: PERSONA,
   motivoAnulacion: true,
   reemplazaAVentaId: true,
-  reemplazadaPor: { select: { id: true } },
+  reemplazaAVenta: { select: { numero: true } },
+  reemplazadaPor: { select: { id: true, numero: true } },
   items: {
     select: {
       productoId: true,
@@ -87,6 +90,7 @@ type FilaParaAnular = Prisma.VentaGetPayload<{
 function aResumen(fila: FilaResumen): VentaResumen {
   return {
     id: fila.id,
+    numero: fila.numero,
     creadoEn: fila.creadoEn,
     tipo: fila.tipo,
     estado: fila.estado,
@@ -114,7 +118,9 @@ function aDetalle(fila: FilaDetalle): VentaDetalle {
       fila.motivoAnulacion,
     ),
     reemplazaAVentaId: fila.reemplazaAVentaId,
+    reemplazaANumero: fila.reemplazaAVenta?.numero ?? null,
     reemplazadaPorVentaId: fila.reemplazadaPor?.id ?? null,
+    reemplazadaPorNumero: fila.reemplazadaPor?.numero ?? null,
   };
 }
 
@@ -150,10 +156,11 @@ export class VentasService {
     usuarioId: number,
     datos: CrearVenta,
   ): Promise<VentaDetalle> {
-    return this.prisma.$transaction(
-      (tx) => this.crearVenta(tx, comercioId, usuarioId, datos, null),
-      TX_CON_BLOQUEO,
-    );
+    return this.prisma.$transaction(async (tx) => {
+      // Primero el número: ver src/comun/numeracion.ts.
+      const numero = await siguienteNumeroDeVenta(tx, comercioId);
+      return this.crearVenta(tx, comercioId, usuarioId, datos, numero, null);
+    }, TX_CON_BLOQUEO);
   }
 
   /**
@@ -211,6 +218,9 @@ export class VentasService {
     datos: CorregirVenta,
   ): Promise<VentaDetalle> {
     return this.prisma.$transaction(async (tx) => {
+      // La venta correcta lleva el número siguiente del talonario. Se pide
+      // primero: ver src/comun/numeracion.ts.
+      const numero = await siguienteNumeroDeVenta(tx, comercioId);
       const original = await this.buscarParaAnular(tx, comercioId, ventaId);
       if (original.esSaldoInicial) {
         throw new ConflictException(
@@ -226,6 +236,7 @@ export class VentasService {
         comercioId,
         usuarioId,
         datos,
+        numero,
         original.id,
       );
       await this.tipos[original.tipo].validarAnulacion(tx, {
@@ -287,6 +298,7 @@ export class VentasService {
     comercioId: number,
     usuarioId: number,
     datos: CrearVenta,
+    numero: number,
     reemplazaAVentaId: number | null,
   ): Promise<VentaDetalle> {
     const { renglones, total } = await armarRenglones(
@@ -303,6 +315,7 @@ export class VentasService {
     const venta = await tx.venta.create({
       data: {
         comercioId,
+        numero,
         clienteId,
         tipo: datos.tipo,
         total,
@@ -319,6 +332,7 @@ export class VentasService {
       entidad: 'venta',
       entidadId: venta.id,
       despues: {
+        numero,
         tipo: venta.tipo,
         clienteId,
         total: formatearImporte(total),

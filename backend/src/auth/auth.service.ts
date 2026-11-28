@@ -28,6 +28,11 @@ export interface PerfilUsuario {
   id: number;
   nombre: string;
   email: string;
+  /**
+   * La contraseña la eligió el dueño: hasta que elija la suya, la app solo
+   * le muestra la pantalla para cambiarla.
+   */
+  debeCambiarPassword: boolean;
   /** URL de su foto de perfil, o null si no subió ninguna. */
   foto: string | null;
   /** Comercios donde trabaja (como dueño o empleado) y qué puede hacer en cada uno. */
@@ -168,9 +173,19 @@ export class AuthService {
         'actual: La contraseña actual no es correcta',
       ]);
     }
+    if (datos.nueva === datos.actual) {
+      // Si la eligió el dueño, repetirla no la haría propia.
+      throw new BadRequestException([
+        'nueva: Elegí una contraseña distinta de la actual',
+      ]);
+    }
     await this.prisma.usuario.update({
       where: { id: usuarioId },
-      data: { passwordHash: await this.passwordHasher.hash(datos.nueva) },
+      data: {
+        passwordHash: await this.passwordHasher.hash(datos.nueva),
+        // Ya es suya: deja de estar obligado a cambiarla.
+        debeCambiarPassword: false,
+      },
     });
   }
 
@@ -198,6 +213,7 @@ export class AuthService {
         id: true,
         nombre: true,
         email: true,
+        debeCambiarPassword: true,
         foto: CAMPOS_FOTO,
         membresias: {
           where: { activo: true, comercio: { activo: true } },
@@ -224,6 +240,7 @@ export class AuthService {
       id: usuario.id,
       nombre: usuario.nombre,
       email: usuario.email,
+      debeCambiarPassword: usuario.debeCambiarPassword,
       foto: rutaFoto(usuario.id, usuario.foto),
       comercios: usuario.membresias.map((m) => ({
         id: m.comercio.id,

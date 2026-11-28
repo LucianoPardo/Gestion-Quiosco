@@ -21,6 +21,7 @@ import {
   Star,
   StickyNote,
   TriangleAlert,
+  Unlink,
   UserX,
 } from 'lucide-react';
 import { api } from '../../api/api';
@@ -45,7 +46,14 @@ import { VentanaCredito } from './VentanaCredito';
 import { VentanaSaldoInicial } from './VentanaSaldoInicial';
 import estilos from './Clientes.module.css';
 
-type Ventana = 'editar' | 'credito' | 'libreta' | 'codigo' | 'cobrar' | 'baja';
+type Ventana =
+  | 'editar'
+  | 'credito'
+  | 'libreta'
+  | 'codigo'
+  | 'cobrar'
+  | 'baja'
+  | 'desvincular';
 
 /** La ficha del cliente elegido, como en el diseño de Figma. */
 export function FichaCliente() {
@@ -134,6 +142,16 @@ function Ficha({ cliente }: { cliente: Cliente }) {
           : `${guardado.nombre} se dio de baja.`,
       );
       refrescar('clientes', 'cuenta', 'credito', 'resumen');
+      cerrar();
+    },
+  });
+
+  // Por si la cuenta de alguien se unió a la ficha equivocada.
+  const desvincular = useMutation({
+    mutationFn: () => api.clientes.desvincular(comercio.id, cliente.id),
+    onSuccess: (guardado) => {
+      avisar(`Se desvinculó la cuenta de ${guardado.nombre}.`);
+      refrescar('clientes');
       cerrar();
     },
   });
@@ -391,6 +409,19 @@ function Ficha({ cliente }: { cliente: Cliente }) {
                 Código para su panel
               </Boton>
             )}
+            {esDueno && cliente.tieneCuenta && (
+              <Boton
+                variante="fantasma"
+                tamano="chico"
+                icono={Unlink}
+                onClick={() => {
+                  desvincular.reset();
+                  setVentana('desvincular');
+                }}
+              >
+                Desvincular cuenta
+              </Boton>
+            )}
             {puede('gestionarClientes') &&
               (cliente.activo ? (
                 <Boton
@@ -461,6 +492,25 @@ function Ficha({ cliente }: { cliente: Cliente }) {
             Deja de aparecer en la lista y no se le puede vender. Su historial
             se guarda{debe ? ' y se le puede seguir cobrando lo que debe' : ''}.
             Lo podés reactivar cuando quieras.
+          </p>
+        </Confirmar>
+      )}
+      {ventana === 'desvincular' && (
+        <Confirmar
+          titulo={`¿Desvincular la cuenta de ${cliente.nombre}?`}
+          textoConfirmar="Desvincular"
+          cargando={desvincular.isPending}
+          error={desvincular.isError ? desvincular.error : undefined}
+          alConfirmar={() => desvincular.mutate()}
+          alCerrar={cerrar}
+        >
+          <p>
+            Esa cuenta deja de ver en su celular las compras y la deuda de esta
+            ficha. La ficha queda igual: con su deuda y sus compras.
+          </p>
+          <p>
+            Sirve si la cuenta se unió a la ficha equivocada. Después le podés
+            dar un código para unirla de nuevo.
           </p>
         </Confirmar>
       )}

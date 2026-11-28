@@ -161,6 +161,12 @@ export const api = {
         'POST',
         `/comercios/${comercioId}/clientes/${clienteId}/codigo`,
       ),
+    /** Separa la cuenta unida a la ficha (solo el dueño). */
+    desvincular: (comercioId: number, clienteId: number) =>
+      pedir<Cliente>(
+        'POST',
+        `/comercios/${comercioId}/clientes/${clienteId}/desvincular`,
+      ),
     /** De quién es el código que pasó el cliente (no lo gasta). */
     consultarCodigo: (comercioId: number, codigo: string) =>
       pedir<CuentaPorCodigo>(

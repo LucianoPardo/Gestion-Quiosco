@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import {
   History,
   House,
@@ -80,7 +80,6 @@ export function LayoutPanel() {
   const { data: perfil } = usePerfil();
   const { comercio, puede, esDueno } = useComercio();
   const cerrarSesion = useCerrarSesion();
-  const navegar = useNavigate();
   // Si además compra en algún comercio, tiene acceso a "Mis compras".
   const esCliente = (perfil?.cuentasCliente.length ?? 0) > 0;
 
@@ -88,10 +87,7 @@ export function LayoutPanel() {
     (s) => (!s.permiso || puede(s.permiso)) && (!s.soloDueno || esDueno),
   );
 
-  const salir = () =>
-    cerrarSesion.mutate(undefined, {
-      onSettled: () => navegar('/', { replace: true }),
-    });
+  const salir = () => cerrarSesion.mutate();
 
   return (
     <div className={estilos.panel}>

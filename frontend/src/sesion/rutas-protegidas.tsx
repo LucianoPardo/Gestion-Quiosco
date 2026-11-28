@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import type { Permisos } from '../api/tipos';
 import { Cargando } from '../componentes/Cargando';
 import { MensajeError } from '../componentes/MensajeError';
+import { ElegirPassword } from '../paginas/acceso/ElegirPassword';
 import { SinPermiso } from '../paginas/SinPermiso';
 import { ProveedorComercio, useComercio } from './comercio-actual';
 import { destinoInicial, usePerfil } from './sesion';
@@ -19,6 +20,10 @@ export function ConSesion() {
     return (
       <Navigate to="/ingresar" replace state={{ desde: ubicacion.pathname }} />
     );
+  }
+  // La contraseña la eligió el dueño: antes que nada, elige la suya.
+  if (perfil.data.debeCambiarPassword) {
+    return <ElegirPassword perfil={perfil.data} />;
   }
   return <Outlet />;
 }

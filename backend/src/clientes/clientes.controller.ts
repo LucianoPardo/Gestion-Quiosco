@@ -207,4 +207,20 @@ export class ClientesController {
       usuarioId,
     );
   }
+
+  @ApiOperation({
+    summary: 'Desvincular la cuenta del cliente',
+    description:
+      'Solo el dueño. Por si la cuenta se unió a la ficha equivocada: esa cuenta deja de ver esta ficha, que conserva su deuda y sus compras. 409 si la ficha no tiene cuenta unida.',
+  })
+  @PermisoComercio('administrar')
+  @Post(':clienteId/desvincular')
+  @HttpCode(200)
+  desvincular(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @CurrentUser('id') usuarioId: number,
+  ): Promise<ClienteRespuesta> {
+    return this.clientes.desvincularCuenta(comercioId, clienteId, usuarioId);
+  }
 }

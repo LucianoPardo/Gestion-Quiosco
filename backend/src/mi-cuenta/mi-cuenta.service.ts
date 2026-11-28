@@ -147,7 +147,6 @@ export class MiCuentaService {
         total: true,
         esSaldoInicial: true,
         anuladaEn: true,
-        motivoAnulacion: true,
         items: {
           select: {
             productoId: true,
@@ -176,9 +175,9 @@ export class MiCuentaService {
         cantidad: item.cantidad,
         subtotal: formatearImporte(item.subtotal),
       })),
-      anulacion: venta.anuladaEn
-        ? { anuladaEn: venta.anuladaEn, motivo: venta.motivoAnulacion }
-        : null,
+      // Solo cuándo: el motivo lo escribe el comercio para su historial
+      // (puede decir quién se equivocó), no es para el cliente.
+      anulacion: venta.anuladaEn ? { anuladaEn: venta.anuladaEn } : null,
     };
   }
 

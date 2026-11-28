@@ -35,7 +35,9 @@ async function main() {
     where: { email: EMAIL_DUENO },
   });
   if (existente) {
-    console.log('Los datos de prueba ya estaban cargados. No se modificó nada.');
+    console.log(
+      'Los datos de prueba ya estaban cargados. No se modificó nada.',
+    );
     return;
   }
 
@@ -90,7 +92,12 @@ async function main() {
     const productos = new Map<string, { id: number; precio: string }>();
     for (const [nombre, precio] of catalogo) {
       const p = await tx.producto.create({
-        data: { comercioId: comercio.id, nombre, precio, creadoPorId: dueno.id },
+        data: {
+          comercioId: comercio.id,
+          nombre,
+          precio,
+          creadoPorId: dueno.id,
+        },
       });
       productos.set(nombre, { id: p.id, precio });
     }
@@ -106,9 +113,12 @@ async function main() {
       },
     });
     const yerba = productos.get('Yerba 1 kg')!;
+    // Cada comercio numera sus ventas y pagos desde el 1, en el orden en
+    // que se hicieron (por eso esta, de hace 2 días, es la #2).
     await tx.venta.create({
       data: {
         comercioId: comercio.id,
+        numero: 2,
         clienteId: marta.id,
         tipo: 'CONTADO',
         total: '6500.00',
@@ -170,6 +180,7 @@ async function main() {
     await tx.venta.create({
       data: {
         comercioId: comercio.id,
+        numero: 1,
         clienteId: carlos.id,
         tipo: 'CREDITO',
         total: '4900.00',
@@ -198,6 +209,7 @@ async function main() {
     await tx.pago.create({
       data: {
         comercioId: comercio.id,
+        numero: 2,
         clienteId: carlos.id,
         monto: '5000.00',
         medio: 'TRANSFERENCIA',
@@ -253,6 +265,7 @@ async function main() {
     await tx.pago.create({
       data: {
         comercioId: comercio.id,
+        numero: 1,
         clienteId: lucia.id,
         monto: '5000.00',
         medio: 'EFECTIVO',
@@ -266,6 +279,7 @@ async function main() {
     await tx.venta.create({
       data: {
         comercioId: comercio.id,
+        numero: 3,
         tipo: 'CONTADO',
         total: '800.00',
         creadoPorId: empleado.id,
@@ -280,6 +294,12 @@ async function main() {
           },
         },
       },
+    });
+
+    // El talonario del comercio queda en el último número usado.
+    await tx.comercio.update({
+      where: { id: comercio.id },
+      data: { ultimaVentaNumero: 3, ultimoPagoNumero: 2 },
     });
 
     await tx.auditoria.create({

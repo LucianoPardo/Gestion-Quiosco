@@ -7,6 +7,8 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { esViolacionUnica } from '../comun/errores-prisma.js';
+import { bloquearUsuario } from '../comun/bloqueo-usuario.js';
+import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
 import { columnasDePermisos, permisosDe } from '../comun/permisos.js';
 import { CAMPOS_FOTO, rutaFoto } from '../fotos/ruta-foto.js';
@@ -84,7 +86,13 @@ export class EmpleadosService {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const usuario = await tx.usuario.create({
-          data: { email: datos.email, nombre: datos.nombre, passwordHash },
+          data: {
+            email: datos.email,
+            nombre: datos.nombre,
+            passwordHash,
+            // La eligió el dueño: el empleado la cambia al entrar.
+            debeCambiarPassword: true,
+          },
         });
         const fila = await tx.miembroComercio.create({
           data: {
@@ -141,26 +149,28 @@ export class EmpleadosService {
       throw new NotFoundException('No existe ese empleado en este comercio');
     }
 
-    const otroComercio = { not: comercioId };
-    const [membresias, fichas] = await Promise.all([
-      this.prisma.miembroComercio.count({
-        where: { usuarioId: fila.usuarioId, comercioId: otroComercio },
-      }),
-      this.prisma.cliente.count({
-        where: { usuarioId: fila.usuarioId, comercioId: otroComercio },
-      }),
-    ]);
-    if (membresias + fichas > 0) {
-      throw new ConflictException(
-        `La cuenta de ${fila.usuario.nombre} también se usa en otro comercio: tiene que cambiar su contraseña desde su propia cuenta.`,
-      );
-    }
-
     const passwordHash = await this.passwordHasher.hash(password);
     await this.prisma.$transaction(async (tx) => {
+      // Con la cuenta bloqueada, nadie la puede unir a otro comercio entre
+      // la revisión de abajo y el cambio de contraseña.
+      await bloquearUsuario(tx, fila.usuarioId);
+      const otroComercio = { not: comercioId };
+      const membresias = await tx.miembroComercio.count({
+        where: { usuarioId: fila.usuarioId, comercioId: otroComercio },
+      });
+      const fichas = await tx.cliente.count({
+        where: { usuarioId: fila.usuarioId, comercioId: otroComercio },
+      });
+      if (membresias + fichas > 0) {
+        throw new ConflictException(
+          `La cuenta de ${fila.usuario.nombre} también se usa en otro comercio: tiene que cambiar su contraseña desde su propia cuenta.`,
+        );
+      }
+
       await tx.usuario.update({
         where: { id: fila.usuarioId },
-        data: { passwordHash },
+        // La eligió el dueño: el empleado la cambia al entrar.
+        data: { passwordHash, debeCambiarPassword: true },
       });
       await registrarAuditoria(tx, {
         comercioId,
@@ -169,7 +179,7 @@ export class EmpleadosService {
         entidad: 'miembro_comercio',
         entidadId: empleadoId,
       });
-    });
+    }, TX_CON_BLOQUEO);
   }
 
   /** Cambia permisos, da de baja o reactiva a un empleado. */

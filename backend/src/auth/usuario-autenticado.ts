@@ -7,6 +7,8 @@ export interface UsuarioAutenticado {
   id: number;
   nombre: string;
   email: string;
+  /** Tiene que elegir su propia contraseña antes de seguir. */
+  debeCambiarPassword: boolean;
 }
 
 // Le indica a @nestjs/authentication el tipo de usuario de esta app, para

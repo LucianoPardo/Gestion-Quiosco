@@ -84,8 +84,7 @@ export function DetalleCompra({
           </table>
           {c.anulacion && (
             <p className={estilos.anulacion}>
-              El comercio la anuló el {fechaYHora(c.anulacion.anuladaEn)}
-              {c.anulacion.motivo ? `: ${c.anulacion.motivo}` : ''}. No la
+              El comercio la anuló el {fechaYHora(c.anulacion.anuladaEn)}. No la
               debés.
             </p>
           )}

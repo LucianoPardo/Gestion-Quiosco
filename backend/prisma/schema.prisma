@@ -64,6 +64,10 @@ model Usuario {
   nombre                String    @db.VarChar(100)
   /// Un usuario inactivo no puede iniciar sesión.
   activo                Boolean   @default(true)
+  /// La contraseña la eligió otra persona (el dueño, al crear al empleado o
+  /// al restablecérsela): hasta que la cambie, la cuenta solo puede elegir
+  /// una contraseña nueva (ver auth/cambio-de-password.guard.ts).
+  debeCambiarPassword   Boolean   @default(false) @map("debe_cambiar_password")
   /// Código que el cliente le pasa a un comercio para que lo agregue sin
   /// llenar sus datos. Sirve una sola vez y vence (ver el campo siguiente).
   codigoPersonal        String?   @unique @map("codigo_personal") @db.VarChar(20)
@@ -106,13 +110,17 @@ model FotoUsuario {
 
 /// Un negocio. Cada comercio administra solo sus propios datos (reglas 1 y 3).
 model Comercio {
-  id            Int      @id @default(autoincrement())
-  nombre        String   @db.VarChar(120)
-  direccion     String?  @db.VarChar(200)
-  activo        Boolean  @default(true)
-  creadoEn      DateTime @default(now()) @map("creado_en")
-  creadoPorId   Int      @map("creado_por_id")
-  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+  id                Int      @id @default(autoincrement())
+  nombre            String   @db.VarChar(120)
+  direccion         String?  @db.VarChar(200)
+  activo            Boolean  @default(true)
+  creadoEn          DateTime @default(now()) @map("creado_en")
+  creadoPorId       Int      @map("creado_por_id")
+  actualizadoEn     DateTime @updatedAt @map("actualizado_en")
+  /// Último número de venta y de pago que usó ESTE comercio: cada comercio
+  /// numera los suyos desde el 1, como un talonario (src/comun/numeracion.ts).
+  ultimaVentaNumero Int      @default(0) @map("ultima_venta_numero")
+  ultimoPagoNumero  Int      @default(0) @map("ultimo_pago_numero")
 
   creadoPor Usuario           @relation("ComercioCreadoPor", fields: [creadoPorId], references: [id])
   miembros  MiembroComercio[]
@@ -251,6 +259,10 @@ model Producto {
 model Venta {
   id                Int             @id @default(autoincrement())
   comercioId        Int             @map("comercio_id")
+  /// Número de la venta dentro de su comercio (#1, #2...): es el que ve la
+  /// gente. El id es uno solo para todos los comercios y no se muestra.
+  /// El saldo inicial (deuda de la libreta) no lleva número.
+  numero            Int?
   clienteId         Int?            @map("cliente_id")
   tipo              TipoVenta
   esSaldoInicial    Boolean         @default(false) @map("es_saldo_inicial")
@@ -272,6 +284,8 @@ model Venta {
   reemplazadaPor  Venta?      @relation("CorreccionVenta")
   items           VentaItem[]
 
+  /// Un mismo número no se repite dentro de un comercio.
+  @@unique([comercioId, numero])
   @@index([comercioId, creadoEn])
   @@index([clienteId, estado])
   @@map("ventas")
@@ -303,6 +317,8 @@ model VentaItem {
 model Pago {
   id              Int             @id @default(autoincrement())
   comercioId      Int             @map("comercio_id")
+  /// Número del pago dentro de su comercio (#1, #2...), como en las ventas.
+  numero          Int
   clienteId       Int             @map("cliente_id")
   monto           Decimal         @db.Decimal(12, 2)
   medio           MedioPago       @default(EFECTIVO)
@@ -319,6 +335,8 @@ model Pago {
   creadoPor  Usuario  @relation("PagoCreadoPor", fields: [creadoPorId], references: [id])
   anuladoPor Usuario? @relation("PagoAnuladoPor", fields: [anuladoPorId], references: [id])
 
+  /// Un mismo número no se repite dentro de un comercio.
+  @@unique([comercioId, numero])
   @@index([comercioId, creadoEn])
   @@index([clienteId, estado])
   @@map("pagos")

@@ -152,6 +152,16 @@ describe('Historial y contraseñas', () => {
       .post(`/api/comercios/${otroComercio}/clientes/${ficha.id}/codigo`)
       .expect(201);
     const tomas = await iniciarSesion(app, EMPLEADO, 'Olvido2026!');
+    // La contraseña se la eligió el dueño: hasta que elija la suya, no
+    // puede unir su cuenta a otro comercio.
+    await tomas
+      .post('/api/mi-cuenta/vincular')
+      .send({ codigo: codigo.codigo })
+      .expect(403);
+    await tomas
+      .post('/api/auth/cambiar-password')
+      .send({ actual: 'Olvido2026!', nueva: 'Propia2026!' })
+      .expect(204);
     await tomas
       .post('/api/mi-cuenta/vincular')
       .send({ codigo: codigo.codigo })
@@ -167,6 +177,50 @@ describe('Historial y contraseñas', () => {
     expect(body.message).toBe(
       'La cuenta de Tomás Herrera también se usa en otro comercio: tiene que cambiar su contraseña desde su propia cuenta.',
     );
-    await ingresar(EMPLEADO, 'Olvido2026!').expect(200);
+    await ingresar(EMPLEADO, 'Propia2026!').expect(200);
+  });
+
+  it('un empleado nuevo, hasta que elige su contraseña, solo puede cambiarla', async () => {
+    const { body: creado } = await dueno
+      .post('/api/comercios/1/empleados')
+      .send({
+        nombre: 'Paula Nueva',
+        email: 'paula.nueva@ejemplo.test',
+        password: 'DelDueno2026!',
+        permisos: { vender: true },
+      })
+      .expect(201);
+    expect(creado.email).toBe('paula.nueva@ejemplo.test');
+
+    const paula = await iniciarSesion(
+      app,
+      'paula.nueva@ejemplo.test',
+      'DelDueno2026!',
+    );
+    const { body: yo } = await paula.get('/api/auth/yo').expect(200);
+    expect(yo.debeCambiarPassword).toBe(true);
+
+    // Nada más: ni el comercio, ni el panel de cliente, ni su nombre.
+    const { body: error } = await paula
+      .get('/api/comercios/1/ventas')
+      .expect(403);
+    expect(error.message).toBe('Antes de seguir, elegí tu propia contraseña.');
+    await paula.get('/api/mi-cuenta/comercios').expect(403);
+    await paula.post('/api/mi-cuenta/codigo').expect(403);
+    await paula.patch('/api/auth/yo').send({ nombre: 'Pau' }).expect(403);
+
+    // Repetir la del dueño no sirve: tiene que ser otra.
+    await paula
+      .post('/api/auth/cambiar-password')
+      .send({ actual: 'DelDueno2026!', nueva: 'DelDueno2026!' })
+      .expect(400);
+    await paula
+      .post('/api/auth/cambiar-password')
+      .send({ actual: 'DelDueno2026!', nueva: 'DePaula2026!' })
+      .expect(204);
+
+    const { body: despues } = await paula.get('/api/auth/yo').expect(200);
+    expect(despues.debeCambiarPassword).toBe(false);
+    await paula.get('/api/comercios/1/ventas').expect(200);
   });
 });

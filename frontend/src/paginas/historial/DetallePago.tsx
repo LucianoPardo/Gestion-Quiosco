@@ -49,7 +49,7 @@ export function DetallePago({
   const hayErrorGeneral = anular.isError && Object.keys(porCampo).length === 0;
 
   return (
-    <Modal titulo={`Pago #${pago.id}`} alCerrar={alCerrar}>
+    <Modal titulo={`Pago #${pago.numero}`} alCerrar={alCerrar}>
       <p className={estilos.montoPago}>
         <span className={!activo ? estilos.tachado : ''}>
           {pesos(pago.monto)}

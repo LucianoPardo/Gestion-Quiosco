@@ -21,6 +21,7 @@ import {
 import type { Response } from 'express';
 import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
 import { AuthService, type PerfilUsuario } from './auth.service.js';
+import { PermitidoSinCambiarPassword } from './cambio-de-password.guard.js';
 import {
   cambiarPasswordSchema,
   loginSchema,
@@ -123,8 +124,10 @@ export class AuthController {
       'Datos del usuario con sesión iniciada: los comercios donde trabaja y los comercios donde es cliente.',
   })
   @ApiCookieAuth(COOKIE_SESION)
-  // Cualquier usuario con sesión puede ver sus propios datos.
+  // Cualquier usuario con sesión puede ver sus propios datos (también si
+  // todavía tiene que elegir su contraseña: así la app sabe mostrárselo).
   @Can.Anyone()
+  @PermitidoSinCambiarPassword()
   @Get('yo')
   yo(@CurrentUser('id') usuarioId: number): Promise<PerfilUsuario> {
     return this.auth.perfil(usuarioId);
@@ -155,6 +158,7 @@ export class AuthController {
   @Can.Anyone()
   // Limitado: con una sesión robada no se puede probar contraseñas sin fin.
   @Throttle(LIMITE_INTENTOS)
+  @PermitidoSinCambiarPassword()
   @Post('cambiar-password')
   @HttpCode(204)
   cambiarPassword(

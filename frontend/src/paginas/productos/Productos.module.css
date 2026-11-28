@@ -26,7 +26,10 @@
 
 .lista {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  /* Cada tarjeta, de al menos 440 px: nombre, precio y los dos botones
+     entran en una fila (con 340 px, en una compu de 1440 entraban 3
+     columnas y el nombre quedaba aplastado debajo del precio). */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -43,11 +46,14 @@
   background: var(--durazno-claro);
 }
 
+/* El nombre no se achica de 140 px: si no entra todo en una fila, los
+   botones bajan a otra en lugar de aplastarlo. */
 .nombre {
-  flex: 1;
+  flex: 1 1 140px;
   min-width: 0;
   font-weight: 700;
   color: var(--cafe);
+  overflow-wrap: break-word;
 }
 
 .precio {
@@ -55,11 +61,13 @@
   font-size: 1.15rem;
   font-weight: 800;
   color: var(--terracota-oscuro);
+  white-space: nowrap;
 }
 
 .acciones {
   display: flex;
   gap: 4px;
+  margin-left: auto;
 }
 
 @media (max-width: 600px) {

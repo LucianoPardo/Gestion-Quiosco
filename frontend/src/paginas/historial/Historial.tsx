@@ -240,7 +240,7 @@ function ResultadosVentas({ filtros, pagina, setPagina }: PropsResultados) {
             >
               <span className={estilos.cuando}>
                 {fechaYHora(v.creadoEn)}
-                <small>#{v.id}</small>
+                <small>#{v.numero}</small>
               </span>
               <span className={estilos.detalle}>
                 <strong>{v.descripcion}</strong>
@@ -317,7 +317,7 @@ function ResultadosPagos({ filtros, pagina, setPagina }: PropsResultados) {
             >
               <span className={estilos.cuando}>
                 {fechaYHora(p.creadoEn)}
-                <small>#{p.id}</small>
+                <small>#{p.numero}</small>
               </span>
               <span className={estilos.detalle}>
                 <strong>{p.cliente.nombre}</strong>

@@ -6,6 +6,7 @@ const usuario: UsuarioAutenticado = {
   id: 7,
   nombre: 'Tomás',
   email: 'tomas@quiosco.test',
+  debeCambiarPassword: false,
 };
 
 const SIN_PERMISOS = {

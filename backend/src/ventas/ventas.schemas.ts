@@ -126,6 +126,11 @@ export type FiltroVentas = z.infer<typeof filtroVentasSchema>;
 /** Venta en un listado: lo justo para una fila de la pantalla. */
 export interface VentaResumen {
   id: number;
+  /**
+   * Número de la venta dentro del comercio (#1, #2...): el que se muestra.
+   * null solo en el saldo inicial (deuda de la libreta).
+   */
+  numero: number | null;
   creadoEn: Date;
   tipo: TipoVenta;
   estado: EstadoOperacion;
@@ -155,6 +160,10 @@ export interface VentaDetalle extends VentaResumen {
   anulacion: AnulacionRespuesta | null;
   /** Si es una corrección: la venta que reemplaza (ya anulada). */
   reemplazaAVentaId: number | null;
+  /** Su número (null si era la deuda de la libreta). */
+  reemplazaANumero: number | null;
   /** Si fue corregida: la venta que la reemplaza. */
   reemplazadaPorVentaId: number | null;
+  /** Su número (null si es la deuda de la libreta corregida). */
+  reemplazadaPorNumero: number | null;
 }

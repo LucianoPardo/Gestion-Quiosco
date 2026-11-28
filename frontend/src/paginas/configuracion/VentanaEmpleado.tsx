@@ -82,7 +82,7 @@ export function VentanaEmpleado({ alCerrar }: { alCerrar: () => void }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={porCampo.password}
-          ayuda="Al menos 8 caracteres. Pasásela vos; después la puede cambiar."
+          ayuda="Al menos 8 caracteres. Pasásela vos: la primera vez que entre, va a elegir una propia."
         />
         <fieldset className={estilos.permisosFormulario}>
           <legend>Qué puede hacer</legend>

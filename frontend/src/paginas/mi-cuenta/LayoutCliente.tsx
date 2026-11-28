@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import {
   LayoutDashboard,
   LogOut,
@@ -47,7 +47,6 @@ export function LayoutCliente() {
   const { data: perfil } = usePerfil();
   const { pathname } = useLocation();
   const cerrarSesion = useCerrarSesion();
-  const navegar = useNavigate();
   if (!perfil) return null;
 
   const secciones = [MIS_COMPRAS, MI_PERFIL];
@@ -84,11 +83,7 @@ export function LayoutCliente() {
               <button
                 type="button"
                 className={`${estilos.seccion} ${estilos.salir}`}
-                onClick={() =>
-                  cerrarSesion.mutate(undefined, {
-                    onSettled: () => navegar('/', { replace: true }),
-                  })
-                }
+                onClick={() => cerrarSesion.mutate()}
               >
                 <LogOut size={18} aria-hidden />
                 Salir
