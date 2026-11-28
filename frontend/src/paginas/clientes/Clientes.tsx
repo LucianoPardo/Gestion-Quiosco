@@ -18,7 +18,7 @@ import {
   OPCIONES_FILTRO,
   type FiltroClientes,
 } from './filtro-clientes';
-import { FormularioCliente } from './FormularioCliente';
+import { AgregarCliente } from './AgregarCliente';
 import estilos from './Clientes.module.css';
 
 /**
@@ -137,9 +137,9 @@ function ListaClientes() {
       )}
 
       {creando && (
-        <FormularioCliente
+        <AgregarCliente
           alCerrar={() => setCreando(false)}
-          alGuardar={(nuevo) => {
+          alAgregar={(nuevo) => {
             setCreando(false);
             setFiltro('activos');
             setTexto('');

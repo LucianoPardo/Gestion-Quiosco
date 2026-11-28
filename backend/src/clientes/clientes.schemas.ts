@@ -14,6 +14,7 @@ import {
 } from '../comun/fechas.js';
 import type { EstadoOperacion } from '../generated/prisma/enums.js';
 import type { CreditoRespuesta } from '../credito/credito.schemas.js';
+import { codigoVinculacionSchema } from './codigo-vinculacion.js';
 
 export const crearClienteSchema = z.strictObject({
   nombre: textoSchema(2, 120).meta({ example: 'Marta Gómez' }),
@@ -97,6 +98,38 @@ export interface CodigoVinculacionRespuesta {
   /** Código para darle al cliente, ej.: "K7M2-QX9P". Sirve una sola vez. */
   codigo: string;
 }
+
+/** El código que el cliente generó en su cuenta y le pasó al comercio. */
+export const consultarCodigoSchema = z.strictObject({
+  codigo: codigoVinculacionSchema,
+});
+export type ConsultarCodigo = z.infer<typeof consultarCodigoSchema>;
+
+/** De quién es un código, para confirmar antes de agregarlo. */
+export interface CuentaPorCodigo {
+  nombre: string;
+}
+
+export const agregarConCodigoSchema = z
+  .strictObject({
+    codigo: codigoVinculacionSchema,
+    clienteId: z.number().int().positive().optional().meta({
+      description:
+        'Si ya lo tenían anotado: la ficha (sin cuenta) a la que se une. Conserva su deuda y sus compras. Sin esto, se crea una ficha nueva.',
+      example: 12,
+    }),
+    saldoInicial: importePositivoSchema.optional().meta({
+      description:
+        'Solo para una ficha nueva: la deuda que ya tenía anotada en la libreta. Solo el dueño puede cargarla.',
+      example: '12500.00',
+    }),
+  })
+  .refine((datos) => !(datos.clienteId && datos.saldoInicial), {
+    message:
+      'Si lo unís a una ficha que ya tenías, su deuda ya está cargada ahí',
+    path: ['saldoInicial'],
+  });
+export type AgregarConCodigo = z.infer<typeof agregarConCodigoSchema>;
 
 /** Filtro de la cuenta corriente: sin fechas trae todo el historial. */
 export const filtroCuentaSchema = z

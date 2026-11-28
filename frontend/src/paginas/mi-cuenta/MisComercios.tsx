@@ -9,11 +9,13 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { usePerfil } from '../../sesion/sesion';
 import { aCentavos, pesos, primerNombre } from '../../utiles/formato';
 import { SumarComercio } from './SumarComercio';
+import { TuCodigo } from './TuCodigo';
 import estilos from './MiCuenta.module.css';
 
 /**
  * Inicio del cliente: los comercios donde compra, con cuánto debe en cada
- * uno, y el formulario para sumar otro con su código.
+ * uno, y las dos formas de sumar otro: cargar el código que le dio el
+ * comercio, o mostrarle el suyo para que lo agreguen.
  */
 export function MisComercios() {
   const { data: perfil } = usePerfil();
@@ -46,9 +48,9 @@ export function MisComercios() {
             Todavía no sumaste ningún comercio
           </h2>
           <p className={estilos.explicacion}>
-            Pedí tu código en el comercio donde comprás y cargalo acá. Así vas a
-            ver tus compras y lo que debés. Podés sumar todos los comercios que
-            quieras.
+            Si el comercio donde comprás te dio un código, cargalo acá. Así vas
+            a ver tus compras y lo que debés. Podés sumar todos los comercios
+            que quieras.
           </p>
           <SumarComercio />
         </section>
@@ -110,6 +112,8 @@ export function MisComercios() {
           )}
         </section>
       )}
+
+      <TuCodigo />
     </div>
   );
 }

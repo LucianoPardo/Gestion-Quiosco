@@ -19,12 +19,15 @@ export function SelectorCliente({
   onElegir,
   placeholder = 'Buscar cliente…',
   incluirInactivos = false,
+  soloSinCuenta = false,
 }: {
   cliente: Cliente | null;
   onElegir: (cliente: Cliente | null) => void;
   placeholder?: string;
   /** Al cobrar también se busca entre los dados de baja. */
   incluirInactivos?: boolean;
+  /** Solo fichas que todavía no tienen una cuenta vinculada. */
+  soloSinCuenta?: boolean;
 }) {
   const { comercio } = useComercio();
   const [texto, setTexto] = useState('');
@@ -36,6 +39,10 @@ export function SelectorCliente({
       api.clientes.listar(comercio.id, { buscar, incluirInactivos }),
     enabled: buscar.length > 0 && cliente === null,
   });
+
+  const encontrados = soloSinCuenta
+    ? resultados.data?.filter((c) => !c.tieneCuenta)
+    : resultados.data;
 
   if (cliente) {
     return (
@@ -68,14 +75,16 @@ export function SelectorCliente({
         etiqueta="Buscar cliente"
         placeholder={placeholder}
       />
-      {buscar.length > 0 && resultados.data && (
+      {buscar.length > 0 && encontrados && (
         <ul className={estilos.resultados}>
-          {resultados.data.length === 0 && (
+          {encontrados.length === 0 && (
             <li className={estilos.sinResultados}>
-              No hay clientes con ese nombre
+              {soloSinCuenta
+                ? 'No hay clientes sin cuenta con ese nombre'
+                : 'No hay clientes con ese nombre'}
             </li>
           )}
-          {resultados.data.slice(0, 8).map((c) => (
+          {encontrados.slice(0, 8).map((c) => (
             <li key={c.id}>
               <button
                 type="button"

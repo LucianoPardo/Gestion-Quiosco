@@ -7,8 +7,18 @@ import type {
   FiltroCuenta,
 } from '../clientes/clientes.schemas.js';
 import { vincularFicha } from '../clientes/vinculacion.js';
+import {
+  generarCodigo,
+  mostrarCodigo,
+} from '../clientes/codigo-vinculacion.js';
+import { VIGENCIA_CODIGO_PERSONAL_MS } from '../clientes/codigo-personal.js';
+import { esViolacionUnica } from '../comun/errores-prisma.js';
 import { leerCredito } from '../credito/estado-credito.js';
-import type { ComercioDelCliente, CompraDetalle } from './mi-cuenta.schemas.js';
+import type {
+  CodigoPersonalRespuesta,
+  ComercioDelCliente,
+  CompraDetalle,
+} from './mi-cuenta.schemas.js';
 
 /**
  * Panel del cliente: lo que un usuario ve de sus propias fichas de
@@ -32,6 +42,49 @@ export class MiCuentaService {
     );
     const [comercio] = await this.comercios(usuarioId, ficha.comercioId);
     return comercio;
+  }
+
+  /** Su código personal vigente, si tiene uno. */
+  async codigoPersonal(usuarioId: number): Promise<CodigoPersonalRespuesta> {
+    const usuario = await this.prisma.usuario.findUniqueOrThrow({
+      where: { id: usuarioId },
+      select: { codigoPersonal: true, codigoPersonalVenceEn: true },
+    });
+    const vigente =
+      usuario.codigoPersonal !== null &&
+      usuario.codigoPersonalVenceEn !== null &&
+      usuario.codigoPersonalVenceEn > new Date();
+    return vigente
+      ? {
+          codigo: mostrarCodigo(usuario.codigoPersonal!),
+          venceEn: usuario.codigoPersonalVenceEn,
+        }
+      : { codigo: null, venceEn: null };
+  }
+
+  /**
+   * Genera un código personal nuevo, que vence en 24 horas. El anterior
+   * deja de servir.
+   */
+  async generarCodigoPersonal(
+    usuarioId: number,
+  ): Promise<CodigoPersonalRespuesta> {
+    // El código es único: si por casualidad sale uno que ya existe, se
+    // prueba con otro.
+    for (let intento = 0; intento < 5; intento++) {
+      const codigo = generarCodigo();
+      const venceEn = new Date(Date.now() + VIGENCIA_CODIGO_PERSONAL_MS);
+      try {
+        await this.prisma.usuario.update({
+          where: { id: usuarioId },
+          data: { codigoPersonal: codigo, codigoPersonalVenceEn: venceEn },
+        });
+        return { codigo: mostrarCodigo(codigo), venceEn };
+      } catch (error) {
+        if (!esViolacionUnica(error)) throw error;
+      }
+    }
+    throw new Error('No se pudo generar un código personal único');
   }
 
   /** Los comercios donde es cliente, con cuánto debe en cada uno. */

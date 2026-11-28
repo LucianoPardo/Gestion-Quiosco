@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -9,6 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { Throttle } from '@nestjs/throttler';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
@@ -17,18 +19,24 @@ import {
   idSchema,
   type FiltroListado,
 } from '../comun/esquemas.js';
+import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { ClientesService } from './clientes.service.js';
 import { CuentaCorrienteService } from './cuenta-corriente.service.js';
 import {
+  agregarConCodigoSchema,
+  consultarCodigoSchema,
   crearClienteSchema,
   fijarSaldoInicialSchema,
   filtroCuentaSchema,
   modificarClienteSchema,
+  type AgregarConCodigo,
   type ClienteRespuesta,
   type CodigoVinculacionRespuesta,
+  type ConsultarCodigo,
   type CrearCliente,
   type CuentaCorriente,
+  type CuentaPorCodigo,
   type FijarSaldoInicial,
   type FiltroCuenta,
   type ModificarCliente,
@@ -110,6 +118,39 @@ export class ClientesController {
     @Body({ schema: crearClienteSchema }) datos: CrearCliente,
   ): Promise<ClienteRespuesta> {
     return this.clientes.crear(comercioId, usuario, datos);
+  }
+
+  @ApiOperation({
+    summary: 'Ver de quién es el código de un cliente',
+    description:
+      'El cliente genera su código en su panel (vale una vez y vence a las 24 horas) y se lo pasa al comercio. Esto muestra su nombre para confirmar que es la persona correcta, sin gastar el código. 409 si ya es cliente del comercio. Requiere el permiso "gestionar clientes".',
+  })
+  @PermisoComercio('gestionarClientes')
+  // Limitado como el login: no se pueden probar códigos al azar.
+  @Throttle(LIMITE_INTENTOS)
+  @Post('consultar-codigo')
+  @HttpCode(200)
+  consultarCodigo(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @Body({ schema: consultarCodigoSchema }) datos: ConsultarCodigo,
+  ): Promise<CuentaPorCodigo> {
+    return this.clientes.consultarCodigo(comercioId, datos.codigo);
+  }
+
+  @ApiOperation({
+    summary: 'Agregar un cliente con el código de su cuenta',
+    description:
+      'Crea su ficha con el nombre de su cuenta, ya vinculada; o, con "clienteId", la une a una ficha (sin cuenta) que ya tenían anotada, que conserva su deuda y sus compras. Solo para una ficha nueva, el dueño puede cargar la deuda de la libreta. El código se gasta. Requiere el permiso "gestionar clientes".',
+  })
+  @PermisoComercio('gestionarClientes')
+  @Throttle(LIMITE_INTENTOS)
+  @Post('con-codigo')
+  agregarConCodigo(
+    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Body({ schema: agregarConCodigoSchema }) datos: AgregarConCodigo,
+  ): Promise<ClienteRespuesta> {
+    return this.clientes.agregarConCodigo(comercioId, usuario, datos);
   }
 
   @ApiOperation({

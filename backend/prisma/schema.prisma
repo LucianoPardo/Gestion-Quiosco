@@ -58,14 +58,18 @@ enum MedioPago {
 /// Identidad de una persona en el sistema (credenciales de acceso).
 /// El rol NO está acá: depende de cada comercio (ver MiembroComercio).
 model Usuario {
-  id            Int      @id @default(autoincrement())
-  email         String   @unique @db.VarChar(191)
-  passwordHash  String   @map("password_hash") @db.VarChar(255)
-  nombre        String   @db.VarChar(100)
+  id                    Int       @id @default(autoincrement())
+  email                 String    @unique @db.VarChar(191)
+  passwordHash          String    @map("password_hash") @db.VarChar(255)
+  nombre                String    @db.VarChar(100)
   /// Un usuario inactivo no puede iniciar sesión.
-  activo        Boolean  @default(true)
-  creadoEn      DateTime @default(now()) @map("creado_en")
-  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+  activo                Boolean   @default(true)
+  /// Código que el cliente le pasa a un comercio para que lo agregue sin
+  /// llenar sus datos. Sirve una sola vez y vence (ver el campo siguiente).
+  codigoPersonal        String?   @unique @map("codigo_personal") @db.VarChar(20)
+  codigoPersonalVenceEn DateTime? @map("codigo_personal_vence_en")
+  creadoEn              DateTime  @default(now()) @map("creado_en")
+  actualizadoEn         DateTime  @updatedAt @map("actualizado_en")
 
   membresias         MiembroComercio[]  @relation("MiembroUsuario")
   fichasCliente      Cliente[]          @relation("ClienteUsuario")

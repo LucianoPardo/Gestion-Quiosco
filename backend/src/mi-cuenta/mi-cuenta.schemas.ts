@@ -8,6 +8,17 @@ export const vincularSchema = z.strictObject({
 });
 export type Vincular = z.infer<typeof vincularSchema>;
 
+/**
+ * El código personal del cliente, para que un comercio lo agregue. Los dos
+ * campos son null si no tiene uno vigente.
+ */
+export interface CodigoPersonalRespuesta {
+  /** Ej.: "K7M2-QX9P". Sirve una sola vez. */
+  codigo: string | null;
+  /** Cuándo vence (24 horas después de generarlo). */
+  venceEn: Date | null;
+}
+
 /** Un comercio donde el usuario es cliente, con cómo está su cuenta. */
 export interface ComercioDelCliente {
   comercio: { id: number; nombre: string };

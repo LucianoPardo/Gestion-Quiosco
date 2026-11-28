@@ -1,0 +1,174 @@
+/* ----- Elegir cómo agregarlo ----- */
+
+.formas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.forma {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--crema);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.forma:hover {
+  border-color: var(--terracota);
+  background: var(--durazno-claro);
+}
+
+.forma:focus-visible {
+  outline: 3px solid var(--terracota);
+  outline-offset: 2px;
+}
+
+.iconoForma {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--durazno);
+  color: var(--terracota-oscuro);
+}
+
+.textoForma {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.textoForma strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+}
+
+.textoForma small {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.flecha {
+  flex-shrink: 0;
+  color: var(--terracota);
+}
+
+/* ----- Con el código ----- */
+
+.encontrado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--salvia-claro);
+}
+
+.datosEncontrado {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.datosEncontrado strong {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.datosEncontrado small {
+  color: var(--salvia-oscuro);
+  font-weight: 700;
+}
+
+.enlace {
+  flex-shrink: 0;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: var(--terracota-oscuro);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.pregunta legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--blanco);
+  cursor: pointer;
+}
+
+.opcion:has(input:checked) {
+  border-color: var(--terracota);
+  background: var(--durazno-claro);
+}
+
+.opcion input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--terracota);
+}
+
+.opcion span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opcion small {
+  color: var(--texto-suave);
+}
+
+.elegirFicha {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.etiqueta {
+  font-weight: 700;
+}
+
+.error {
+  color: var(--error);
+  font-weight: 700;
+  font-size: 0.9rem;
+}

@@ -16,11 +16,18 @@ import { marcarVentaAnulada } from '../ventas/anular-venta.js';
 import { CAMPOS_FOTO, rutaFoto } from '../fotos/ruta-foto.js';
 import { bloquearCliente, TX_CON_BLOQUEO } from './bloqueo-cliente.js';
 import { generarCodigo, mostrarCodigo } from './codigo-vinculacion.js';
+import {
+  cuentaDelCodigo,
+  exigirQueNoSeaCliente,
+  gastarCodigo,
+} from './codigo-personal.js';
 import { saldoDeCliente, saldosDeClientes } from './saldos.js';
 import type {
+  AgregarConCodigo,
   ClienteRespuesta,
   CodigoVinculacionRespuesta,
   CrearCliente,
+  CuentaPorCodigo,
   FijarSaldoInicial,
   ModificarCliente,
   ProductoFrecuente,
@@ -105,6 +112,33 @@ function crearSaldoInicial(
       },
     },
     select: { id: true },
+  });
+}
+
+/**
+ * Carga la deuda de la libreta de un cliente recién agregado y lo deja
+ * registrado en la auditoría.
+ */
+async function cargarDeudaDeLaLibreta(
+  tx: Prisma.TransactionClient,
+  datos: {
+    comercioId: number;
+    clienteId: number;
+    usuarioId: number;
+    monto: string;
+  },
+): Promise<void> {
+  const venta = await crearSaldoInicial(tx, {
+    ...datos,
+    reemplazaAVentaId: null,
+  });
+  await registrarAuditoria(tx, {
+    comercioId: datos.comercioId,
+    usuarioId: datos.usuarioId,
+    accion: 'SALDO_INICIAL_CARGADO',
+    entidad: 'venta',
+    entidadId: venta.id,
+    despues: { clienteId: datos.clienteId, total: datos.monto },
   });
 }
 
@@ -200,24 +234,126 @@ export class ClientesService {
       if (!datos.saldoInicial) {
         return aRespuesta(fila, new Prisma.Decimal(0));
       }
-
-      const venta = await crearSaldoInicial(tx, {
+      await cargarDeudaDeLaLibreta(tx, {
         comercioId,
         clienteId: fila.id,
         usuarioId: usuario.id,
         monto: datos.saldoInicial,
-        reemplazaAVentaId: null,
-      });
-      await registrarAuditoria(tx, {
-        comercioId,
-        usuarioId: usuario.id,
-        accion: 'SALDO_INICIAL_CARGADO',
-        entidad: 'venta',
-        entidadId: venta.id,
-        despues: { clienteId: fila.id, total: datos.saldoInicial },
       });
       return aRespuesta(fila, new Prisma.Decimal(datos.saldoInicial));
     });
+  }
+
+  /**
+   * De quién es el código que el cliente le pasó al comercio, para
+   * confirmar que es la persona correcta antes de agregarla. No gasta el
+   * código.
+   */
+  async consultarCodigo(
+    comercioId: number,
+    codigo: string,
+  ): Promise<CuentaPorCodigo> {
+    const cuenta = await cuentaDelCodigo(this.prisma, codigo);
+    await exigirQueNoSeaCliente(this.prisma, comercioId, cuenta);
+    return { nombre: cuenta.nombre };
+  }
+
+  /**
+   * Agrega como cliente a alguien que ya tiene cuenta, con el código que
+   * generó en su panel. Dos casos:
+   *  - Es nuevo en el comercio: se crea su ficha con el nombre de su
+   *    cuenta, ya vinculada. Si traía deuda de la libreta, se carga ahí
+   *    mismo (solo el dueño, como al crear un cliente).
+   *  - Ya lo tenían anotado (clienteId): su cuenta se une a esa ficha, que
+   *    conserva lo que debe, sus compras, sus pagos y su crédito.
+   * El código se gasta: sirve una sola vez.
+   */
+  async agregarConCodigo(
+    comercioId: number,
+    usuario: UsuarioAutenticado,
+    datos: AgregarConCodigo,
+  ): Promise<ClienteRespuesta> {
+    if (datos.saldoInicial) {
+      await this.authorization.authorize(
+        ComercioPolicy,
+        'administrar',
+        usuario,
+        comercioId,
+      );
+    }
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const cuenta = await cuentaDelCodigo(tx, datos.codigo);
+        await exigirQueNoSeaCliente(tx, comercioId, cuenta);
+
+        if (datos.clienteId) {
+          const ficha = await this.buscar(tx, comercioId, datos.clienteId);
+          if (ficha.usuarioId !== null) {
+            throw new ConflictException(
+              'Esa ficha ya está unida a otra cuenta. Elegí otra, o agregalo como cliente nuevo.',
+            );
+          }
+          await gastarCodigo(tx, cuenta.id, datos.codigo);
+          const fila = await tx.cliente.update({
+            where: { id: ficha.id },
+            // Si tenía un código de vinculación pendiente, ya no hace falta.
+            data: { usuarioId: cuenta.id, codigoVinculacion: null },
+            select: CAMPOS_CLIENTE,
+          });
+          await registrarAuditoria(tx, {
+            comercioId,
+            usuarioId: usuario.id,
+            accion: 'CLIENTE_VINCULADO',
+            entidad: 'cliente',
+            entidadId: fila.id,
+            despues: { cuenta: cuenta.nombre, conCodigoDelCliente: true },
+          });
+          return aRespuesta(
+            fila,
+            await saldoDeCliente(tx, comercioId, fila.id),
+          );
+        }
+
+        await gastarCodigo(tx, cuenta.id, datos.codigo);
+        const fila = await tx.cliente.create({
+          data: {
+            comercioId,
+            nombre: cuenta.nombre,
+            usuarioId: cuenta.id,
+            creadoPorId: usuario.id,
+          },
+          select: CAMPOS_CLIENTE,
+        });
+        await registrarAuditoria(tx, {
+          comercioId,
+          usuarioId: usuario.id,
+          accion: 'CLIENTE_CREADO',
+          entidad: 'cliente',
+          entidadId: fila.id,
+          despues: { nombre: fila.nombre, conCodigoDelCliente: true },
+        });
+        if (!datos.saldoInicial) {
+          return aRespuesta(fila, new Prisma.Decimal(0));
+        }
+        await cargarDeudaDeLaLibreta(tx, {
+          comercioId,
+          clienteId: fila.id,
+          usuarioId: usuario.id,
+          monto: datos.saldoInicial,
+        });
+        return aRespuesta(fila, new Prisma.Decimal(datos.saldoInicial));
+      });
+    } catch (error) {
+      // Dos personas lo agregaron a la vez: la segunda choca con "una
+      // ficha por cuenta en cada comercio".
+      if (esViolacionUnica(error)) {
+        throw new ConflictException(
+          'Esa persona ya es cliente de este comercio',
+        );
+      }
+      throw error;
+    }
   }
 
   /**

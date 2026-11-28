@@ -14,6 +14,7 @@ import {
 import { MiCuentaService } from './mi-cuenta.service.js';
 import {
   vincularSchema,
+  type CodigoPersonalRespuesta,
   type ComercioDelCliente,
   type CompraDetalle,
   type Vincular,
@@ -42,6 +43,32 @@ export class MiCuentaController {
     @Body({ schema: vincularSchema }) datos: Vincular,
   ): Promise<ComercioDelCliente> {
     return this.miCuenta.vincular(usuarioId, datos.codigo);
+  }
+
+  @ApiOperation({
+    summary: 'Mi código para que un comercio me agregue',
+    description:
+      'El código vigente, o null si no tengo uno. Se lo paso al comercio y me agrega como cliente sin llenar mis datos.',
+  })
+  @Can.Anyone()
+  @Get('codigo')
+  codigo(
+    @CurrentUser('id') usuarioId: number,
+  ): Promise<CodigoPersonalRespuesta> {
+    return this.miCuenta.codigoPersonal(usuarioId);
+  }
+
+  @ApiOperation({
+    summary: 'Generar mi código para que un comercio me agregue',
+    description:
+      'Sirve una sola vez y vence a las 24 horas. Generar uno nuevo invalida el anterior.',
+  })
+  @Can.Anyone()
+  @Post('codigo')
+  generarCodigo(
+    @CurrentUser('id') usuarioId: number,
+  ): Promise<CodigoPersonalRespuesta> {
+    return this.miCuenta.generarCodigoPersonal(usuarioId);
   }
 
   @ApiOperation({

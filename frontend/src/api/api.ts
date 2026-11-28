@@ -1,16 +1,19 @@
 import { pedir } from './cliente-http';
 import type {
+  AgregarConCodigo,
   CambiosCliente,
   CambiosComercio,
   CambiosEmpleado,
   CambiosProducto,
   Cliente,
+  CodigoPersonal,
   Comercio,
   ComercioDelCliente,
   CompraDetalle,
   CorregirVenta,
   Credito,
   CuentaCorriente,
+  CuentaPorCodigo,
   Empleado,
   FijarCredito,
   FiltroFechas,
@@ -158,6 +161,18 @@ export const api = {
         'POST',
         `/comercios/${comercioId}/clientes/${clienteId}/codigo`,
       ),
+    /** De quién es el código que pasó el cliente (no lo gasta). */
+    consultarCodigo: (comercioId: number, codigo: string) =>
+      pedir<CuentaPorCodigo>(
+        'POST',
+        `/comercios/${comercioId}/clientes/consultar-codigo`,
+        { cuerpo: { codigo } },
+      ),
+    /** Lo agrega con el código de su cuenta (o lo une a su ficha). */
+    agregarConCodigo: (comercioId: number, datos: AgregarConCodigo) =>
+      pedir<Cliente>('POST', `/comercios/${comercioId}/clientes/con-codigo`, {
+        cuerpo: datos,
+      }),
     frecuentes: (comercioId: number, clienteId: number) =>
       pedir<ProductoFrecuente[]>(
         'GET',
@@ -254,6 +269,10 @@ export const api = {
       pedir<ComercioDelCliente>('POST', '/mi-cuenta/vincular', {
         cuerpo: { codigo },
       }),
+    /** Su código para que un comercio lo agregue (si tiene uno vigente). */
+    codigo: () => pedir<CodigoPersonal>('GET', '/mi-cuenta/codigo'),
+    /** Genera un código nuevo: vence en 24 horas, el anterior deja de servir. */
+    generarCodigo: () => pedir<CodigoPersonal>('POST', '/mi-cuenta/codigo'),
     /** Los comercios donde es cliente, con cuánto debe en cada uno. */
     comercios: () => pedir<ComercioDelCliente[]>('GET', '/mi-cuenta/comercios'),
     /** Su libreta en un comercio (sin las notas internas). */

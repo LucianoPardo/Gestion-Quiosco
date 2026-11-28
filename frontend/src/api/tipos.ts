@@ -184,6 +184,29 @@ export interface NuevoCliente {
   saldoInicial?: string;
 }
 
+/**
+ * Agregar a alguien que ya tiene cuenta, con el código que generó en su
+ * panel. Con `clienteId` se une a una ficha (sin cuenta) que ya existía;
+ * sin eso se crea una ficha nueva, con la deuda de la libreta opcional.
+ */
+export interface AgregarConCodigo {
+  codigo: string;
+  clienteId?: number;
+  saldoInicial?: string;
+}
+
+/** De quién es un código, para confirmar antes de agregarlo. */
+export interface CuentaPorCodigo {
+  nombre: string;
+}
+
+/** El código del cliente para que un comercio lo agregue (null si no tiene). */
+export interface CodigoPersonal {
+  /** Ej.: "K7M2-QX9P". Sirve una sola vez. */
+  codigo: string | null;
+  venceEn: string | null;
+}
+
 /** Cambios a un cliente: lo que no se manda queda igual. */
 export interface CambiosCliente {
   nombre?: string;
