@@ -26,6 +26,7 @@ API de Gestión Quiosco: ventas, clientes y cuentas corrientes para pequeños co
    ```bash
    npm run db:migrar
    npm run db:seed
+   npm run db:demo
    ```
 
 5. **Iniciar el servidor**
@@ -43,6 +44,7 @@ API de Gestión Quiosco: ventas, clientes y cuentas corrientes para pequeños co
 |----------|-------------------------|-------------|
 | Dueño    | `dueno@quiosco.test`    | `Demo1234!` |
 | Empleado | `empleado@quiosco.test` | `Demo1234!` |
+| Cliente  | `cliente@quiosco.test`  | `Demo1234!` (con `npm run db:demo`) |
 
 ## Comandos útiles
 
@@ -55,5 +57,6 @@ API de Gestión Quiosco: ventas, clientes y cuentas corrientes para pequeños co
 | `npm run lint`       | Revisa el código                                        |
 | `npm run db:migrar`  | Aplica cambios del modelo de datos a la base            |
 | `npm run db:seed`    | Carga los datos de prueba                               |
+| `npm run db:demo`    | Suma datos de demostración (historia de ventas y una cuenta de cliente) |
 | `npm run db:reset`   | Borra la base, la vuelve a crear y recarga los datos    |
 | `npm run db:studio`  | Abre Prisma Studio para ver los datos en el navegador   |

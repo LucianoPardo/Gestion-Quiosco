@@ -1,0 +1,506 @@
+// =====================================================================
+// Datos de DEMOSTRACIÓN: se suman a los de prueba (npm run db:seed) para
+// que la app se vea con vida al mostrarla: más productos, clientes con
+// tres semanas de compras, fiados y pagos, ventas de hoy y de ayer, y una
+// cuenta de cliente lista para ver su panel.
+//
+// Ejecutar (después del seed):  npm run db:demo
+//
+// Los datos de prueba del seed no se tocan: las pruebas automáticas
+// cuentan con ellos tal cual. Si la demo ya estaba cargada, no hace nada
+// (para empezar de cero: npm run db:reset y después npm run db:demo).
+// =====================================================================
+import 'reflect-metadata';
+import 'dotenv/config';
+import { PasswordHasher } from '@nestjs/authentication';
+import { PrismaClient, type Prisma } from '../src/generated/prisma/client.js';
+import type { MedioPago, TipoVenta } from '../src/generated/prisma/enums.js';
+import { crearAdaptadorMysql } from '../src/prisma/adaptador-mysql.js';
+import { nuevoIdPublico } from '../src/comun/id-publico.js';
+
+const EMAIL_DUENO = 'dueno@quiosco.test';
+const EMAIL_EMPLEADO = 'empleado@quiosco.test';
+const EMAIL_CLIENTE = 'cliente@quiosco.test';
+const PASSWORD_DEMO = 'Demo1234!';
+
+const prisma = new PrismaClient({
+  adapter: crearAdaptadorMysql(process.env.DATABASE_URL ?? ''),
+});
+
+type Tx = Prisma.TransactionClient;
+
+/** Hace `dias` días, a esa hora (hora de esta compu). */
+function fecha(dias: number, hora = 10, minuto = 0): Date {
+  const f = new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
+  f.setHours(hora, minuto, 0, 0);
+  return f;
+}
+
+/** Hoy, hace un rato (así nunca queda en el futuro). */
+function hoyHace(minutos: number): Date {
+  return new Date(Date.now() - minutos * 60 * 1000);
+}
+
+/** Solo la fecha (sin hora), para columnas DATE. */
+function soloFecha(f: Date): Date {
+  return new Date(f.toISOString().slice(0, 10));
+}
+
+const aCentavos = (importe: string) => Math.round(Number(importe) * 100);
+const aImporte = (centavos: number) => (centavos / 100).toFixed(2);
+
+async function main() {
+  const dueno = await prisma.usuario.findUnique({
+    where: { email: EMAIL_DUENO },
+  });
+  if (!dueno) {
+    console.error('Primero cargá los datos de prueba: npm run db:seed');
+    process.exitCode = 1;
+    return;
+  }
+  if (await prisma.usuario.findUnique({ where: { email: EMAIL_CLIENTE } })) {
+    console.log('La demo ya estaba cargada. No se modificó nada.');
+    return;
+  }
+  const empleado = await prisma.usuario.findUniqueOrThrow({
+    where: { email: EMAIL_EMPLEADO },
+  });
+  const comercio = await prisma.comercio.findFirstOrThrow({
+    where: { creadoPorId: dueno.id },
+  });
+  const passwordHash = await new PasswordHasher().hash(PASSWORD_DEMO);
+
+  await prisma.$transaction(
+    async (tx) => {
+      // --- Productos (se suman a los del seed) --------------------------
+      const nuevos: Array<[string, string]> = [
+        ['Coca-Cola 500 ml', '1800.00'],
+        ['Papas fritas 80 g', '1500.00'],
+        ['Fideos 500 g', '1300.00'],
+        ['Arroz 1 kg', '1600.00'],
+        ['Aceite 900 ml', '2900.00'],
+        ['Azúcar 1 kg', '1200.00'],
+        ['Café molido 250 g', '4500.00'],
+        ['Galletitas de agua', '1100.00'],
+        ['Caramelos (bolsita)', '600.00'],
+        ['Pilas AA x2', '2500.00'],
+        ['Jabón en polvo 800 g', '3800.00'],
+        ['Helado palito', '900.00'],
+      ];
+      for (const [nombre, precio] of nuevos) {
+        await tx.producto.create({
+          data: {
+            comercioId: comercio.id,
+            nombre,
+            precio,
+            creadoPorId: dueno.id,
+            creadoEn: fecha(45),
+          },
+        });
+      }
+      const productos = new Map(
+        (
+          await tx.producto.findMany({
+            where: { comercioId: comercio.id },
+            select: { id: true, nombre: true, precio: true },
+          })
+        ).map((p) => [p.nombre, { id: p.id, precio: p.precio.toFixed(2) }]),
+      );
+
+      // Las ventas y los pagos se crean con números provisorios; al final
+      // se numeran por fecha, como el talonario de cada comercio.
+      let numeroVenta = 100_000;
+      let numeroPago = 100_000;
+
+      const venta = async (datos: {
+        cuando: Date;
+        clienteId?: number;
+        tipo?: TipoVenta;
+        renglones: Array<[string, number]>;
+        por?: number;
+        anulada?: { motivo: string };
+      }) => {
+        const items = datos.renglones.map(([nombre, cantidad]) => {
+          const p = productos.get(nombre);
+          if (!p) throw new Error(`Falta el producto ${nombre}`);
+          return {
+            productoId: p.id,
+            descripcion: nombre,
+            precioUnitario: p.precio,
+            cantidad,
+            subtotal: aImporte(aCentavos(p.precio) * cantidad),
+          };
+        });
+        const total = items.reduce((s, i) => s + aCentavos(i.subtotal), 0);
+        await tx.venta.create({
+          data: {
+            comercioId: comercio.id,
+            numero: ++numeroVenta,
+            clienteId: datos.clienteId,
+            tipo: datos.tipo ?? 'CONTADO',
+            total: aImporte(total),
+            creadoPorId: datos.por ?? dueno.id,
+            creadoEn: datos.cuando,
+            ...(datos.anulada && {
+              estado: 'ANULADA',
+              anuladaEn: new Date(datos.cuando.getTime() + 5 * 60 * 1000),
+              anuladaPorId: dueno.id,
+              motivoAnulacion: datos.anulada.motivo,
+            }),
+            items: { create: items },
+          },
+        });
+      };
+
+      const pago = (
+        cuando: Date,
+        clienteId: number,
+        monto: string,
+        medio: MedioPago = 'EFECTIVO',
+        por = dueno.id,
+      ) =>
+        tx.pago.create({
+          data: {
+            comercioId: comercio.id,
+            numero: ++numeroPago,
+            clienteId,
+            monto,
+            medio,
+            creadoPorId: por,
+            creadoEn: cuando,
+          },
+        });
+
+      const cliente = (datos: {
+        nombre: string;
+        telefono?: string;
+        direccion?: string;
+        notas?: string;
+        desde: number;
+        usuarioId?: number;
+      }) =>
+        tx.cliente.create({
+          data: {
+            idPublico: nuevoIdPublico(),
+            comercioId: comercio.id,
+            nombre: datos.nombre,
+            telefono: datos.telefono,
+            direccion: datos.direccion,
+            notas: datos.notas,
+            usuarioId: datos.usuarioId,
+            creadoPorId: dueno.id,
+            creadoEn: fecha(datos.desde),
+          },
+        });
+
+      const credito = (
+        clienteId: number,
+        desde: Date,
+        limiteMonto: string | null,
+        plazo?: { fecha: Date; monto: string },
+      ) =>
+        tx.condicionCredito.create({
+          data: {
+            clienteId,
+            habilitado: true,
+            limiteMonto,
+            plazoFecha: plazo ? soloFecha(plazo.fecha) : null,
+            plazoMonto: plazo?.monto ?? null,
+            plazoDesde: plazo ? desde : null,
+            creadoPorId: dueno.id,
+            creadoEn: desde,
+          },
+        });
+
+      // --- Ramiro: tiene la cuenta de cliente de la demo ----------------
+      // Entra con cliente@quiosco.test y ve sus compras en su celular.
+      const cuentaRamiro = await tx.usuario.create({
+        data: { email: EMAIL_CLIENTE, nombre: 'Ramiro Sosa', passwordHash },
+      });
+      const ramiro = await cliente({
+        nombre: 'Ramiro Sosa',
+        telefono: '11 4567-1020',
+        direccion: 'Belgrano 1450',
+        desde: 30,
+        usuarioId: cuentaRamiro.id,
+      });
+      await credito(ramiro.id, fecha(30), '40000.00');
+      await venta({
+        cuando: fecha(18, 19, 10),
+        clienteId: ramiro.id,
+        tipo: 'CREDITO',
+        renglones: [
+          ['Yerba 1 kg', 1],
+          ['Azúcar 1 kg', 1],
+        ],
+      });
+      await venta({
+        cuando: fecha(15, 20, 5),
+        clienteId: ramiro.id,
+        tipo: 'CREDITO',
+        renglones: [
+          ['Café molido 250 g', 1],
+          ['Galletitas de agua', 2],
+        ],
+        por: empleado.id,
+      });
+      await pago(fecha(12, 18, 30), ramiro.id, '6000.00');
+      await venta({
+        cuando: fecha(8, 19, 40),
+        clienteId: ramiro.id,
+        tipo: 'CREDITO',
+        renglones: [
+          ['Aceite 900 ml', 1],
+          ['Fideos 500 g', 2],
+        ],
+      });
+      await venta({
+        cuando: fecha(5, 13, 15),
+        clienteId: ramiro.id,
+        renglones: [['Coca-Cola 500 ml', 2]],
+      });
+      await pago(fecha(3, 12, 0), ramiro.id, '7000.00', 'TRANSFERENCIA');
+      await venta({
+        cuando: fecha(1, 20, 20),
+        clienteId: ramiro.id,
+        tipo: 'CREDITO',
+        renglones: [
+          ['Leche 1 L', 2],
+          ['Pan (1/2 kg)', 1],
+        ],
+        por: empleado.id,
+      });
+      await venta({
+        cuando: hoyHace(70),
+        clienteId: ramiro.id,
+        tipo: 'CREDITO',
+        renglones: [['Alfajor triple', 2]],
+      });
+
+      // --- Ana: traía deuda de la libreta, crédito de $30.000 -----------
+      const ana = await cliente({
+        nombre: 'Ana Torres',
+        telefono: '11 5123-8877',
+        direccion: 'San Martín 980, 2°A',
+        notas: 'Paga los viernes',
+        desde: 30,
+      });
+      await tx.venta.create({
+        data: {
+          comercioId: comercio.id,
+          clienteId: ana.id,
+          tipo: 'CREDITO',
+          esSaldoInicial: true,
+          total: '6000.00',
+          creadoPorId: dueno.id,
+          creadoEn: fecha(30, 9, 0),
+          items: {
+            create: {
+              descripcion: 'Saldo inicial (deuda de la libreta)',
+              precioUnitario: '6000.00',
+              cantidad: 1,
+              subtotal: '6000.00',
+            },
+          },
+        },
+      });
+      await credito(ana.id, fecha(30), '30000.00');
+      await venta({
+        cuando: fecha(14, 18, 45),
+        clienteId: ana.id,
+        tipo: 'CREDITO',
+        renglones: [
+          ['Arroz 1 kg', 2],
+          ['Aceite 900 ml', 1],
+        ],
+      });
+      await venta({
+        cuando: fecha(9, 11, 20),
+        clienteId: ana.id,
+        tipo: 'CREDITO',
+        renglones: [
+          ['Jabón en polvo 800 g', 1],
+          ['Fideos 500 g', 1],
+        ],
+        por: empleado.id,
+      });
+      await pago(fecha(6, 17, 0), ana.id, '5000.00');
+      // Hoy vino a pagar una parte (así "Pagos de hoy" no queda en cero).
+      await pago(hoyHace(55), ana.id, '3000.00', 'EFECTIVO', empleado.id);
+      await venta({
+        cuando: fecha(2, 21, 10),
+        clienteId: ana.id,
+        tipo: 'CREDITO',
+        renglones: [['Gaseosa 500 ml', 2]],
+      });
+
+      // --- Graciela: crédito sin límite, está al día --------------------
+      const graciela = await cliente({
+        nombre: 'Graciela Paz',
+        telefono: '11 4890-3344',
+        desde: 40,
+      });
+      await credito(graciela.id, fecha(40), null);
+      await venta({
+        cuando: fecha(16, 10, 30),
+        clienteId: graciela.id,
+        tipo: 'CREDITO',
+        renglones: [
+          ['Café molido 250 g', 1],
+          ['Azúcar 1 kg', 1],
+        ],
+      });
+      await venta({
+        cuando: fecha(11, 10, 50),
+        clienteId: graciela.id,
+        tipo: 'CREDITO',
+        renglones: [['Yerba 1 kg', 1]],
+      });
+      await pago(fecha(4, 11, 0), graciela.id, '12200.00', 'TARJETA');
+      await venta({
+        cuando: fecha(4, 11, 5),
+        clienteId: graciela.id,
+        renglones: [['Pilas AA x2', 1]],
+      });
+
+      // --- Jorge: sin crédito, siempre al contado -----------------------
+      const jorge = await cliente({ nombre: 'Jorge Benítez', desde: 25 });
+      await venta({
+        cuando: fecha(13, 17, 30),
+        clienteId: jorge.id,
+        renglones: [['Papas fritas 80 g', 2]],
+      });
+      await venta({
+        cuando: fecha(7, 18, 10),
+        clienteId: jorge.id,
+        renglones: [
+          ['Coca-Cola 500 ml', 1],
+          ['Papas fritas 80 g', 1],
+        ],
+        por: empleado.id,
+      });
+      await venta({
+        cuando: hoyHace(40),
+        clienteId: jorge.id,
+        renglones: [['Helado palito', 2]],
+      });
+
+      // --- Mariano: crédito con fecha para pagar, todavía a tiempo ------
+      const mariano = await cliente({
+        nombre: 'Mariano Ríos',
+        telefono: '11 6012-7788',
+        direccion: 'Mitre 233',
+        desde: 22,
+      });
+      await credito(mariano.id, fecha(20), '20000.00');
+      await venta({
+        cuando: fecha(17, 12, 40),
+        clienteId: mariano.id,
+        tipo: 'CREDITO',
+        renglones: [
+          ['Galletitas dulces', 2],
+          ['Leche 1 L', 1],
+        ],
+      });
+      await venta({
+        cuando: fecha(10, 19, 0),
+        clienteId: mariano.id,
+        tipo: 'CREDITO',
+        renglones: [
+          ['Yerba 1 kg', 1],
+          ['Azúcar 1 kg', 1],
+        ],
+      });
+      // El dueño le puso fecha: $5.000 en 7 días. Ya pagó $2.000.
+      await credito(mariano.id, fecha(3, 9, 0), '20000.00', {
+        fecha: fecha(-7),
+        monto: '5000.00',
+      });
+      await pago(fecha(2, 18, 15), mariano.id, '2000.00');
+
+      // --- Consumidor final: el día a día del quiosco -------------------
+      const combos: Array<Array<[string, number]>> = [
+        [['Coca-Cola 500 ml', 1]],
+        [
+          ['Alfajor triple', 2],
+          ['Agua mineral 500 ml', 1],
+        ],
+        [['Chicle', 3]],
+        [
+          ['Galletitas dulces', 1],
+          ['Leche 1 L', 1],
+        ],
+        [['Pan (1/2 kg)', 1]],
+        [
+          ['Papas fritas 80 g', 1],
+          ['Gaseosa 500 ml', 1],
+        ],
+        [['Caramelos (bolsita)', 2]],
+        [['Helado palito', 1]],
+        [['Yerba 1 kg', 1]],
+        [['Agua mineral 500 ml', 2]],
+      ];
+      for (let dia = 20; dia >= 1; dia--) {
+        const cuantas = 2 + (dia % 3);
+        for (let k = 0; k < cuantas; k++) {
+          await venta({
+            cuando: fecha(dia, 9 + k * 3, (dia * 7 + k * 13) % 60),
+            renglones: combos[(dia * 3 + k) % combos.length],
+            por: k % 2 === 0 ? dueno.id : empleado.id,
+            // Una que se cargó dos veces y se anuló.
+            anulada:
+              dia === 6 && k === 1
+                ? { motivo: 'Se cargó dos veces' }
+                : undefined,
+          });
+        }
+      }
+      for (const [minutos, combo] of [
+        [150, 0],
+        [95, 1],
+        [25, 5],
+      ] as const) {
+        await venta({ cuando: hoyHace(minutos), renglones: combos[combo] });
+      }
+
+      // --- Numeración por fecha, como el talonario ----------------------
+      // (Primero se corren todos lejos, para no chocar con el índice único.)
+      await tx.$executeRaw`UPDATE ventas SET numero = numero + 1000000 WHERE comercio_id = ${comercio.id} AND numero IS NOT NULL`;
+      await tx.$executeRaw`UPDATE ventas v JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY creado_en, id) AS n FROM ventas WHERE comercio_id = ${comercio.id} AND es_saldo_inicial = false) x ON x.id = v.id SET v.numero = x.n`;
+      await tx.$executeRaw`UPDATE pagos SET numero = numero + 1000000 WHERE comercio_id = ${comercio.id}`;
+      await tx.$executeRaw`UPDATE pagos p JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY creado_en, id) AS n FROM pagos WHERE comercio_id = ${comercio.id}) x ON x.id = p.id SET p.numero = x.n`;
+      const [{ ventas, pagos }] = await tx.$queryRaw<
+        { ventas: number; pagos: number }[]
+      >`SELECT (SELECT COALESCE(MAX(numero), 0) FROM ventas WHERE comercio_id = ${comercio.id}) AS ventas, (SELECT COALESCE(MAX(numero), 0) FROM pagos WHERE comercio_id = ${comercio.id}) AS pagos`;
+      await tx.comercio.update({
+        where: { id: comercio.id },
+        data: {
+          ultimaVentaNumero: Number(ventas),
+          ultimoPagoNumero: Number(pagos),
+        },
+      });
+
+      await tx.auditoria.create({
+        data: {
+          comercioId: comercio.id,
+          usuarioId: dueno.id,
+          accion: 'DATOS_DE_DEMOSTRACION_CARGADOS',
+          entidad: 'comercio',
+          entidadId: comercio.id,
+        },
+      });
+    },
+    { timeout: 60_000 },
+  );
+
+  console.log(
+    `Demo cargada. Cuenta de cliente: ${EMAIL_CLIENTE} / ${PASSWORD_DEMO} (Ramiro Sosa).`,
+  );
+}
+
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

@@ -24,6 +24,7 @@ configurar nada más.
 |----------|-------------------------|-------------|
 | Dueño    | `dueno@quiosco.test`    | `Demo1234!` |
 | Empleado | `empleado@quiosco.test` | `Demo1234!` |
+| Cliente  | `cliente@quiosco.test`  | `Demo1234!` (con `npm run db:demo`) |
 
 ## Comandos útiles
 

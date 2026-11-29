@@ -20,6 +20,19 @@ La app tiene tres tipos de usuario:
 - **Cliente.** Desde su celular ve, en cada comercio donde compra, lo que
   compró, lo que pagó y cuánto debe.
 
+Una misma persona usa **una sola cuenta** para todo: puede ser dueña de un
+comercio, empleada en otro y clienta en varios. Para que un comercio la agregue
+(como cliente o como empleada), muestra el código que encuentra en "Mis
+compras", sin que nadie tenga que llenar sus datos ni conocer su contraseña.
+
+Otros detalles:
+
+- Al registrar una venta, primero se elige a quién: consumidor final, un cliente
+  anotado o uno nuevo, que se agrega ahí mismo.
+- Cada comercio numera sus ventas y sus pagos desde el #1, como un talonario.
+- Si el dueño le crea la cuenta a un empleado, el empleado elige su propia
+  contraseña la primera vez que entra.
+
 Funciona en la compu, en la tablet y en el celular.
 
 ## Reglas de negocio
@@ -100,8 +113,13 @@ Después crear las tablas, cargar los datos de ejemplo y arrancar:
 ```bash
 npm run db:migrar
 npm run db:seed
+npm run db:demo
 npm run start:dev
 ```
+
+`db:seed` carga lo mínimo (lo que usan las pruebas). `db:demo` suma datos para
+mostrar la app con vida: más productos, clientes con tres semanas de compras,
+fiados y pagos, y una cuenta de cliente lista para usar.
 
 La API queda en <http://localhost:3000/api>, y su documentación interactiva
 (Swagger) en <http://localhost:3000/api/docs>.
@@ -127,8 +145,12 @@ clientes que muestran los distintos casos de crédito:
 |----------|-------------------------|-------------|
 | Dueño    | `dueno@quiosco.test`    | `Demo1234!` |
 | Empleado | `empleado@quiosco.test` | `Demo1234!` |
+| Cliente  | `cliente@quiosco.test`  | `Demo1234!` |
 
-**Para probar el panel del cliente:**
+La cuenta de cliente (Ramiro Sosa, cliente del comercio) se crea con
+`npm run db:demo`.
+
+**Para probar desde cero cómo un comercio agrega a un cliente:**
 
 1. En la pantalla de bienvenida, tocar **Crear cuenta** → **Soy cliente de un
    comercio** y completar los datos. Al terminar, la app muestra un código.
