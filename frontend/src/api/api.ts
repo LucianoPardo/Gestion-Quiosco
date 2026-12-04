@@ -20,6 +20,7 @@ import type {
   FiltroListado,
   FiltroPagos,
   FiltroVentas,
+  MensajeWhatsapp,
   NuevaVenta,
   NuevoCliente,
   NuevoEmpleado,
@@ -36,6 +37,7 @@ import type {
   RegistroCliente,
   RegistroDueno,
   Resumen,
+  ResultadoAviso,
   VentaDetalle,
   VentaResumen,
 } from './tipos';
@@ -212,6 +214,20 @@ export const api = {
       ),
   },
 
+  whatsapp: {
+    /** Le manda al cliente un aviso de lo que debe. */
+    avisarDeuda: (comercioId: number, clienteId: number) =>
+      pedir<ResultadoAviso>(
+        'POST',
+        `/comercios/${comercioId}/clientes/${clienteId}/whatsapp/aviso-deuda`,
+      ),
+    /** Los últimos mensajes que se le intentaron mandar. */
+    historial: (comercioId: number, clienteId: number) =>
+      pedir<MensajeWhatsapp[]>(
+        'GET',
+        `/comercios/${comercioId}/clientes/${clienteId}/whatsapp`,
+      ),
+  },
   ventas: {
     registrar: (comercioId: number, venta: NuevaVenta) =>
       pedir<VentaDetalle>('POST', `/comercios/${comercioId}/ventas`, {

@@ -2,7 +2,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   crearApp,
   DUENO,
+  EMPLEADO,
+  idDeCliente,
   iniciarSesion,
+  saldoDe,
   type Agente,
 } from './app-de-prueba.js';
 import { reiniciarBase } from './base-de-prueba.js';
@@ -10,6 +13,8 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 import { CANAL_WHATSAPP } from '../src/whatsapp/canal-whatsapp.js';
 import { CanalSimulado } from '../src/whatsapp/canal-simulado.js';
 import { WhatsappService } from '../src/whatsapp/whatsapp.service.js';
+import { importeParaMensaje } from '../src/whatsapp/importe-para-mensaje.js';
+import { Prisma } from '../src/generated/prisma/client.js';
 
 /** v2: avisos por WhatsApp. En las pruebas, el canal es siempre simulado. */
 describe('WhatsApp: aceptación del cliente y envío', () => {
@@ -155,5 +160,111 @@ describe('WhatsApp: aceptación del cliente y envío', () => {
         enviadoPorId: null,
       }),
     ).rejects.toThrow('Cliente no encontrado');
+  });
+});
+
+/** v2, fase 2: el aviso de deuda que manda el comercio. */
+describe('WhatsApp: aviso de deuda', () => {
+  let app: NestExpressApplication;
+  let dueno: Agente;
+  let canal: CanalSimulado;
+  let carlos: number;
+
+  beforeAll(async () => {
+    await reiniciarBase();
+    app = await crearApp();
+    dueno = await iniciarSesion(app, DUENO);
+    canal = app.get<CanalSimulado>(CANAL_WHATSAPP);
+    carlos = await idDeCliente(dueno, 'Carlos Ruiz');
+    // Carlos acepta avisos (su teléfono del ejemplo tiene código de área).
+    await dueno
+      .patch(`/api/comercios/1/clientes/${carlos}`)
+      .send({ aceptaWhatsapp: true })
+      .expect(200);
+  });
+
+  afterAll(() => app.close());
+
+  const avisar = (agente: Agente, clienteId: number) =>
+    agente.post(`/api/comercios/1/clientes/${clienteId}/whatsapp/aviso-deuda`);
+
+  it('el dueño le avisa: sale con el nombre, el comercio y lo que debe', async () => {
+    const saldo = await saldoDe(dueno, carlos);
+    const { body } = await avisar(dueno, carlos).expect(201);
+
+    expect(body).toMatchObject({
+      estado: 'ENVIADO',
+      motivo: null,
+      mensaje: {
+        tipo: 'AVISO_DEUDA',
+        estado: 'ENVIADO',
+        enviadoPor: 'Rosa Medina',
+      },
+    });
+    expect(canal.enviados.at(-1)).toMatchObject({
+      para: '541155550202',
+      plantilla: 'aviso_deuda',
+      parametros: [
+        'Carlos Ruiz',
+        'Almacén La Esquina',
+        importeParaMensaje(new Prisma.Decimal(saldo)),
+      ],
+    });
+
+    // Y queda en el historial del cliente, primero.
+    const { body: historial } = await dueno
+      .get(`/api/comercios/1/clientes/${carlos}/whatsapp`)
+      .expect(200);
+    expect(historial[0]).toMatchObject({
+      id: body.mensaje.id,
+      estado: 'ENVIADO',
+    });
+  });
+
+  it('el empleado con permiso de cobrar también puede', async () => {
+    const empleado = await iniciarSesion(app, EMPLEADO);
+    const { body } = await avisar(empleado, carlos).expect(201);
+    expect(body.mensaje.enviadoPor).toBe('Tomás Herrera');
+  });
+
+  it('si el cliente no aceptó avisos: 409 con el motivo, y no sale nada', async () => {
+    const lucia = await idDeCliente(dueno, 'Lucía Fernández');
+    const enviadosAntes = canal.enviados.length;
+    const { body } = await avisar(dueno, lucia).expect(409);
+    expect(body.message).toContain('no aceptó recibir avisos');
+    expect(canal.enviados).toHaveLength(enviadosAntes);
+  });
+
+  it('si no debe nada: 409', async () => {
+    const { body: nuevo } = await dueno
+      .post('/api/comercios/1/clientes')
+      .send({
+        nombre: 'Al Día',
+        telefono: '11 4000-0010',
+        aceptaWhatsapp: true,
+      })
+      .expect(201);
+    const { body } = await avisar(dueno, nuevo.id).expect(409);
+    expect(body.message).toContain('no debe nada');
+  });
+
+  it('si WhatsApp lo rechaza: 201 con FALLIDO y el motivo, y queda registrado', async () => {
+    const rechazo = 'La plantilla no existe o todavía no la aprobó Meta.';
+    vi.spyOn(canal, 'enviarPlantilla').mockResolvedValueOnce({
+      ok: false,
+      error: rechazo,
+    });
+
+    const { body } = await avisar(dueno, carlos).expect(201);
+
+    expect(body).toMatchObject({
+      estado: 'FALLIDO',
+      motivo: rechazo,
+      mensaje: { estado: 'FALLIDO', error: rechazo },
+    });
+    const { body: historial } = await dueno
+      .get(`/api/comercios/1/clientes/${carlos}/whatsapp`)
+      .expect(200);
+    expect(historial[0]).toMatchObject({ estado: 'FALLIDO', error: rechazo });
   });
 });

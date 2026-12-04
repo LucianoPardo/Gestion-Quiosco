@@ -15,7 +15,8 @@ export type Datos =
   | 'empleados'
   | 'miCuenta'
   | 'ventas'
-  | 'resumen';
+  | 'resumen'
+  | 'whatsapp';
 
 export function useRefrescar() {
   const consultas = useQueryClient();

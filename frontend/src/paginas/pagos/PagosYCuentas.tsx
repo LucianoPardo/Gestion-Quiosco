@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   HandCoins,
+  MessageCircle,
   NotebookPen,
   ReceiptText,
   Wallet,
@@ -26,6 +27,7 @@ import {
   pesos,
 } from '../../utiles/formato';
 import { deudores } from '../clientes/filtro-clientes';
+import { VentanaAvisoDeuda } from '../clientes/VentanaAvisoDeuda';
 import { FormularioCobro } from './FormularioCobro';
 import estilos from './Pagos.module.css';
 
@@ -37,6 +39,8 @@ import estilos from './Pagos.module.css';
 export function PagosYCuentas() {
   const { comercio, puede } = useComercio();
   const [cliente, setCliente] = useState<Cliente | null>(null);
+  /** A quién se le está por mandar el aviso de deuda por WhatsApp. */
+  const [avisarA, setAvisarA] = useState<Cliente | null>(null);
   const refCobrar = useRef<HTMLElement>(null);
 
   const clientes = useQuery({
@@ -151,14 +155,26 @@ export function PagosYCuentas() {
                 </span>
                 <span className={estilos.saldoDeudor}>{pesos(c.saldo)}</span>
                 {puedeCobrar && (
-                  <Boton
-                    variante="suave"
-                    tamano="chico"
-                    onClick={() => cobrarA(c)}
-                    aria-label={`Cobrar a ${c.nombre}`}
-                  >
-                    Cobrar
-                  </Boton>
+                  <span className={estilos.accionesDeudor}>
+                    {c.aceptaWhatsapp && (
+                      <Boton
+                        variante="suave"
+                        tamano="chico"
+                        icono={MessageCircle}
+                        onClick={() => setAvisarA(c)}
+                        aria-label={`Avisar por WhatsApp a ${c.nombre}`}
+                        title="Avisar por WhatsApp"
+                      />
+                    )}
+                    <Boton
+                      variante="suave"
+                      tamano="chico"
+                      onClick={() => cobrarA(c)}
+                      aria-label={`Cobrar a ${c.nombre}`}
+                    >
+                      Cobrar
+                    </Boton>
+                  </span>
                 )}
               </li>
             ))}
@@ -218,6 +234,13 @@ export function PagosYCuentas() {
           </ul>
         )}
       </section>
+
+      {avisarA && (
+        <VentanaAvisoDeuda
+          cliente={avisarA}
+          alCerrar={() => setAvisarA(null)}
+        />
+      )}
     </>
   );
 }

@@ -150,6 +150,8 @@ describe('Aislamiento entre comercios', () => {
           { habilitado: false },
         ],
         ['post', `/comercios/1/clientes/${clienteA}/pagos`, { monto: '1.00' }],
+        ['get', `/comercios/1/clientes/${clienteA}/whatsapp`],
+        ['post', `/comercios/1/clientes/${clienteA}/whatsapp/aviso-deuda`],
         ['get', '/comercios/1/productos'],
         [
           'post',
@@ -216,6 +218,8 @@ describe('Aislamiento entre comercios', () => {
         ['get', `${b}/clientes/${clienteA}/credito`],
         ['put', `${b}/clientes/${clienteA}/credito`, { habilitado: false }],
         ['post', `${b}/clientes/${clienteA}/pagos`, { monto: '1.00' }],
+        ['get', `${b}/clientes/${clienteA}/whatsapp`],
+        ['post', `${b}/clientes/${clienteA}/whatsapp/aviso-deuda`],
         ['patch', `${b}/productos/${productoA}`, { precio: '1.00' }],
         ['get', `${b}/ventas/${ventaA}`],
         ['post', `${b}/ventas/${ventaA}/anular`, { motivo: MOTIVO }],

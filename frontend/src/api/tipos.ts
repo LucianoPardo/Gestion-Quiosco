@@ -459,3 +459,29 @@ export interface CambiosEmpleado {
   activo?: boolean;
   permisos?: Partial<Permisos>;
 }
+
+/** Qué le avisa la app al cliente por WhatsApp. */
+export type TipoMensaje =
+  | 'AVISO_DEUDA'
+  | 'COMPROBANTE_COMPRA'
+  | 'COMPROBANTE_PAGO'
+  | 'RECORDATORIO_PLAZO';
+
+/** Un WhatsApp que la app intentó mandarle a un cliente. */
+export interface MensajeWhatsapp {
+  id: number;
+  tipo: TipoMensaje;
+  /** ENVIADO: WhatsApp lo aceptó. FALLIDO: lo rechazó (ver `error`). */
+  estado: 'ENVIADO' | 'FALLIDO';
+  error: string | null;
+  creadoEn: string;
+  /** Quién lo mandó; null si lo mandó la app sola. */
+  enviadoPor: string | null;
+}
+
+/** Cómo terminó un aviso: si no salió, `motivo` dice por qué. */
+export interface ResultadoAviso {
+  estado: 'ENVIADO' | 'FALLIDO';
+  motivo: string | null;
+  mensaje: MensajeWhatsapp;
+}

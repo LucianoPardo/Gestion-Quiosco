@@ -553,3 +553,70 @@
     text-align: right;
   }
 }
+
+/* ----- WhatsApp ----- */
+
+/* El mensaje como le va a llegar, parecido a un globo de chat. */
+.burbujaWhatsapp {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--salvia-claro);
+  color: var(--cafe);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.avisos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.aviso:last-child {
+  border-bottom: none;
+}
+
+.fechaAviso {
+  flex-shrink: 0;
+  width: 132px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.datosAviso {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.datosAviso small {
+  color: var(--texto-suave);
+}
+
+.datosAviso .errorAviso {
+  color: var(--error);
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 480px) {
+  .aviso {
+    flex-wrap: wrap;
+  }
+
+  .fechaAviso {
+    width: 100%;
+  }
+}

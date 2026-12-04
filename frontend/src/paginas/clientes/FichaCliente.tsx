@@ -37,13 +37,16 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
 import { aCentavos, fechaNumerica, pesos } from '../../utiles/formato';
+import { motivoParaNoAvisar } from '../../utiles/mensajes-whatsapp';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { FormularioCobro } from '../pagos/FormularioCobro';
 import { FormularioCliente } from './FormularioCliente';
 import { ultimasCompras } from './armar-libreta';
+import { AvisosWhatsapp } from './AvisosWhatsapp';
 import { resumenCredito, textoPlazo } from './textos-credito';
 import { VentanaCodigo } from './VentanaCodigo';
 import { VentanaCredito } from './VentanaCredito';
+import { VentanaAvisoDeuda } from './VentanaAvisoDeuda';
 import { VentanaSaldoInicial } from './VentanaSaldoInicial';
 import estilos from './Clientes.module.css';
 
@@ -54,7 +57,8 @@ type Ventana =
   | 'codigo'
   | 'cobrar'
   | 'baja'
-  | 'desvincular';
+  | 'desvincular'
+  | 'whatsapp';
 
 /** La ficha del cliente elegido, como en el diseño de Figma. */
 export function FichaCliente() {
@@ -155,6 +159,7 @@ function Ficha({ cliente }: { cliente: Cliente }) {
 
   const debe = aCentavos(cliente.saldo) > 0;
   const puedeVenderle = puede('vender') && cliente.activo;
+  const motivoNoAvisar = motivoParaNoAvisar(cliente);
   const credito = cuenta.data?.credito;
   const estadoCredito = credito ? resumenCredito(credito) : null;
   const compras = cuenta.data ? ultimasCompras(cuenta.data, 5) : [];
@@ -229,6 +234,17 @@ function Ficha({ cliente }: { cliente: Cliente }) {
             <Link to={rutaVender} className={clasesBoton('secundario')}>
               <ShoppingCart size={18} aria-hidden /> Venderle
             </Link>
+          )}
+          {puede('cobrar') && (
+            <Boton
+              icono={MessageCircle}
+              variante="secundario"
+              disabled={motivoNoAvisar !== null}
+              title={motivoNoAvisar ?? undefined}
+              onClick={() => setVentana('whatsapp')}
+            >
+              Avisar por WhatsApp
+            </Boton>
           )}
         </div>
       )}
@@ -325,6 +341,9 @@ function Ficha({ cliente }: { cliente: Cliente }) {
           </table>
         )}
       </section>
+
+      {/* ----- Avisos por WhatsApp ----- */}
+      <AvisosWhatsapp cliente={cliente} />
 
       {/* ----- Lista personal de compras ----- */}
       <section className={estilos.listaPersonal} aria-labelledby="titulo-lista">
@@ -471,6 +490,9 @@ function Ficha({ cliente }: { cliente: Cliente }) {
       )}
       {ventana === 'codigo' && (
         <VentanaCodigo cliente={cliente} alCerrar={cerrar} />
+      )}
+      {ventana === 'whatsapp' && (
+        <VentanaAvisoDeuda cliente={cliente} alCerrar={cerrar} />
       )}
       {ventana === 'cobrar' && (
         <Modal titulo={`Cobrar a ${cliente.nombre}`} alCerrar={cerrar}>
