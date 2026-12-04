@@ -507,3 +507,36 @@ export interface ResumenRecordatorios {
   /** WhatsApp los rechazó (el motivo queda en la ficha de cada cliente). */
   fallidos: number;
 }
+
+/** Resumen de un mes (Historial → Resumen del mes). */
+export interface ResumenDelMes {
+  /** "AAAA-MM". */
+  mes: string;
+  vendido: string;
+  cantidadVentas: number;
+  contado: string;
+  fiado: string;
+  cobrado: string;
+  cantidadCobros: number;
+  ganancia: { total: string; renglonesSinCosto: number };
+  /** Un renglón por día (hasta hoy, si es el mes en curso). */
+  porDia: VentasDelDia[];
+  /** Los 5 más vendidos, por unidades. */
+  productos: Array<{ nombre: string; unidades: number; importe: string }>;
+  /** Los 5 clientes que más compraron, por importe. */
+  clientes: Array<{
+    idPublico: string;
+    nombre: string;
+    importe: string;
+    compras: number;
+  }>;
+}
+
+export interface VentasDelDia {
+  /** "AAAA-MM-DD". */
+  dia: string;
+  total: string;
+  contado: string;
+  fiado: string;
+  cantidad: number;
+}

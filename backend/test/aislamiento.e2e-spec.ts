@@ -124,6 +124,7 @@ describe('Aislamiento entre comercios', () => {
         ['get', '/comercios/1'],
         ['patch', '/comercios/1', { nombre: 'Intruso' }],
         ['get', '/comercios/1/resumen'],
+        ['get', '/comercios/1/resumen/mes'],
         ['get', '/comercios/1/clientes'],
         ['get', `/comercios/1/clientes/ref/${refClienteA}`],
         ['post', '/comercios/1/clientes', { nombre: 'Intruso' }],

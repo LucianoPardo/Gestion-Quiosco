@@ -384,3 +384,13 @@
     flex: 1;
   }
 }
+
+/* En el celular, las tres pestañas entran en un renglón: cada una ocupa
+   según su texto ("Resumen del mes" es más largo que "Pagos"). */
+@media (max-width: 480px) {
+  .pestana {
+    flex: 1 1 auto;
+    padding: 9px 12px;
+    white-space: nowrap;
+  }
+}

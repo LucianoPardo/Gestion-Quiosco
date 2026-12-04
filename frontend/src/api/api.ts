@@ -37,6 +37,7 @@ import type {
   RegistroCliente,
   RegistroDueno,
   Resumen,
+  ResumenDelMes,
   ResumenRecordatorios,
   ResultadoAviso,
   VentaDetalle,
@@ -81,6 +82,11 @@ export const api = {
 
   resumen: (comercioId: number) =>
     pedir<Resumen>('GET', `/comercios/${comercioId}/resumen`),
+  /** Resumen de un mes ("AAAA-MM"). */
+  resumenDelMes: (comercioId: number, mes: string) =>
+    pedir<ResumenDelMes>('GET', `/comercios/${comercioId}/resumen/mes`, {
+      consulta: { mes },
+    }),
 
   productos: {
     listar: (comercioId: number, filtro: FiltroListado = {}) =>
