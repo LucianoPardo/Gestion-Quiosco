@@ -136,6 +136,10 @@ export function Productos() {
                   </small>
                 )}
               </span>
+              {/* Los cargados antes de que el costo fuera obligatorio. */}
+              {puedeGestionar && p.activo && p.costo === null && (
+                <Insignia variante="atencion">Falta el costo</Insignia>
+              )}
               {!p.activo && <Insignia variante="neutra">Dado de baja</Insignia>}
               <span className={estilos.precio}>{pesos(p.precio)}</span>
               {puedeGestionar && (

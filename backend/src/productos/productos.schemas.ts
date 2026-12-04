@@ -9,10 +9,10 @@ import {
 export const crearProductoSchema = z.strictObject({
   nombre: textoSchema(2, 120).meta({ example: 'Alfajor triple' }),
   precio: importePositivoSchema.meta({ example: '1200.00' }),
-  /** Lo que le cuesta al comercio (opcional): para calcular la ganancia. */
-  costo: importePositivoSchema.nullable().optional().meta({
+  /** Lo que le cuesta al comercio: con eso se calcula la ganancia. */
+  costo: importePositivoSchema.meta({
     description:
-      'Lo que le cuesta al comercio (opcional). Con el costo, la app calcula la ganancia.',
+      'Lo que le cuesta al comercio. Obligatorio: con el costo, la app calcula la ganancia.',
     example: '800.00',
   }),
 });
@@ -23,11 +23,8 @@ export const modificarProductoSchema = z
     nombre: textoSchema(2, 120).optional().meta({ example: 'Alfajor triple' }),
     /** Cambiar el precio no afecta a las ventas ya hechas (regla 6). */
     precio: importePositivoSchema.optional().meta({ example: '1350.00' }),
-    /** null = sin costo. Cambiarlo no afecta a las ventas ya hechas. */
-    costo: importePositivoSchema
-      .nullable()
-      .optional()
-      .meta({ example: '850.00' }),
+    /** Cambiarlo no afecta a las ventas ya hechas. No se puede quitar. */
+    costo: importePositivoSchema.optional().meta({ example: '850.00' }),
     /** false = dar de baja (no se borra: las ventas viejas lo referencian). */
     activo: z.boolean().optional(),
   })

@@ -67,7 +67,7 @@ export class ProductosService {
           comercioId,
           nombre: datos.nombre,
           precio: datos.precio,
-          costo: datos.costo ?? null,
+          costo: datos.costo,
           creadoPorId: usuarioId,
         },
         select: CAMPOS_PRODUCTO,

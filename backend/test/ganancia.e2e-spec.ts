@@ -38,7 +38,7 @@ describe('Costo y ganancia', () => {
     };
   };
 
-  it('el costo es opcional, y se puede cambiar o quitar', async () => {
+  it('el costo es obligatorio: se puede cambiar, pero no quitar', async () => {
     const { body: conCosto } = await crearProducto({
       nombre: 'Con Costo',
       precio: '1000',
@@ -46,20 +46,33 @@ describe('Costo y ganancia', () => {
     });
     expect(conCosto).toMatchObject({ precio: '1000.00', costo: '600.00' });
 
-    const { body: sinCosto } = await crearProducto({
-      nombre: 'Sin Costo',
-      precio: '500',
-    });
-    expect(sinCosto.costo).toBeNull();
+    // Sin costo, no se crea.
+    const { body: sinCosto } = await dueno
+      .post('/api/comercios/1/productos')
+      .send({ nombre: 'Sin Costo', precio: '500' })
+      .expect(400);
+    expect(JSON.stringify(sinCosto.message)).toContain('costo');
 
     const { body: cambiado } = await cambiarProducto(conCosto.id, {
       costo: '650',
     });
     expect(cambiado.costo).toBe('650.00');
-    const { body: sinElCosto } = await cambiarProducto(conCosto.id, {
-      costo: null,
-    });
-    expect(sinElCosto.costo).toBeNull();
+    await dueno
+      .patch(`/api/comercios/1/productos/${conCosto.id}`)
+      .send({ costo: null })
+      .expect(400);
+  });
+
+  it('un producto viejo sin costo se puede dar de baja igual', async () => {
+    // Los productos del ejemplo no tienen costo (se cargaron antes).
+    const { body: lista } = await dueno
+      .get('/api/comercios/1/productos')
+      .expect(200);
+    const sinCosto = (
+      lista as Array<{ id: number; costo: string | null }>
+    ).find((p) => p.costo === null)!;
+    const { body } = await cambiarProducto(sinCosto.id, { activo: false });
+    expect(body).toMatchObject({ activo: false, costo: null });
   });
 
   it('el Inicio suma la ganancia de hoy con el costo del momento de cada venta', async () => {

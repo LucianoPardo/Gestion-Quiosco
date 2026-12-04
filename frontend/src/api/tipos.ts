@@ -250,14 +250,15 @@ export interface CambiosCliente {
 export interface NuevoProducto {
   nombre: string;
   precio: string;
-  costo?: string | null;
+  /** Obligatorio: con el costo se calcula la ganancia. */
+  costo: string;
 }
 
 export interface CambiosProducto {
   nombre?: string;
   precio?: string;
-  /** null = quitar el costo. */
-  costo?: string | null;
+  /** Se puede cambiar, pero no quitar. */
+  costo?: string;
   activo?: boolean;
 }
 

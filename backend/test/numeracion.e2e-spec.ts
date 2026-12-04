@@ -54,7 +54,7 @@ describe('Numeración propia de cada comercio', () => {
     comercioB = (perfil as { comercios: { id: number }[] }).comercios[0].id;
     const { body: producto } = await duenoB
       .post(`/api/comercios/${comercioB}/productos`)
-      .send({ nombre: 'Alfajor', precio: '1000.00' })
+      .send({ nombre: 'Alfajor', precio: '1000.00', costo: '700.00' })
       .expect(201);
     productoB = (producto as { id: number }).id;
   });

@@ -1,10 +1,10 @@
-import { gananciaPorUnidad, textoGanancia } from './ganancia';
+import { gananciaPorUnidad, precioConRecargo, textoGanancia } from './ganancia';
 
 describe('gananciaPorUnidad (precio de venta − costo)', () => {
-  it('en pesos y como porcentaje del precio', () => {
-    expect(gananciaPorUnidad('1000.00', '600.00')).toEqual({
+  it('en pesos y como porcentaje sobre el costo', () => {
+    expect(gananciaPorUnidad('1200.00', '800.00')).toEqual({
       importe: 400,
-      porcentaje: 40,
+      porcentaje: 50,
     });
   });
 
@@ -19,8 +19,8 @@ describe('gananciaPorUnidad (precio de venta − costo)', () => {
 
 describe('textoGanancia', () => {
   it('cuánto cuesta y cuánto se gana', () => {
-    expect(textoGanancia('1000.00', '600.00')).toBe(
-      'Costo $600 · ganás $400 (40%)',
+    expect(textoGanancia('1200.00', '800.00')).toBe(
+      'Costo $800 · ganás $400 (50% sobre el costo)',
     );
   });
 
@@ -30,5 +30,22 @@ describe('textoGanancia', () => {
 
   it('sin costo, nada', () => {
     expect(textoGanancia('500.00', null)).toBeNull();
+  });
+});
+
+describe('precioConRecargo (precio = costo + un porcentaje)', () => {
+  it('si da redondo, queda igual', () => {
+    expect(precioConRecargo('800.00', 50)).toBe('1200.00');
+  });
+
+  it('redondea para arriba a los $10', () => {
+    // 735 + 40% = 1029 → 1030
+    expect(precioConRecargo('735.00', 40)).toBe('1030.00');
+    // 999,99 + 0% → 1000
+    expect(precioConRecargo('999.99', 0)).toBe('1000.00');
+  });
+
+  it('con 0%, el precio es el costo (redondeado)', () => {
+    expect(precioConRecargo('1500.00', 0)).toBe('1500.00');
   });
 });
