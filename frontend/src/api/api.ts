@@ -37,6 +37,7 @@ import type {
   RegistroCliente,
   RegistroDueno,
   Resumen,
+  ResumenRecordatorios,
   ResultadoAviso,
   VentaDetalle,
   VentaResumen,
@@ -220,6 +221,12 @@ export const api = {
       pedir<ResultadoAviso>(
         'POST',
         `/comercios/${comercioId}/clientes/${clienteId}/whatsapp/aviso-deuda`,
+      ),
+    /** Manda ya los recordatorios de los plazos por vencer (solo el dueño). */
+    mandarRecordatorios: (comercioId: number) =>
+      pedir<ResumenRecordatorios>(
+        'POST',
+        `/comercios/${comercioId}/whatsapp/recordatorios`,
       ),
     /** Los últimos mensajes que se le intentaron mandar. */
     historial: (comercioId: number, clienteId: number) =>

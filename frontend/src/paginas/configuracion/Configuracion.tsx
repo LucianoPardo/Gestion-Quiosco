@@ -25,6 +25,7 @@ import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { CLAVE_PERFIL } from '../../sesion/consultas';
 import { PERMISOS } from '../../sesion/permisos';
+import { AvisosAutomaticos } from './AvisosAutomaticos';
 import { AgregarEmpleado } from './VentanaEmpleado';
 import { VentanaPasswordEmpleado } from './VentanaPasswordEmpleado';
 import formularios from '../../componentes/Formulario.module.css';
@@ -46,25 +47,31 @@ export function Configuracion() {
         bajada="Tu comercio y tus empleados"
       />
       <div className={estilos.columnas}>
-        <section className={estilos.tarjeta} aria-labelledby="titulo-comercio">
-          <h2 id="titulo-comercio" className={estilos.tituloTarjeta}>
-            <Store size={24} aria-hidden /> Tu comercio
-          </h2>
-          {datos.isPending && <Cargando />}
-          {datos.isError && (
-            <MensajeError
-              error={datos.error}
-              reintentar={() => datos.refetch()}
-            />
-          )}
-          {datos.data && (
-            // key: si se guarda, el formulario arranca con lo guardado.
-            <DatosComercio
-              key={`${datos.data.nombre}|${datos.data.direccion}`}
-              datos={datos.data}
-            />
-          )}
-        </section>
+        <div className={estilos.columnaIzquierda}>
+          <section
+            className={estilos.tarjeta}
+            aria-labelledby="titulo-comercio"
+          >
+            <h2 id="titulo-comercio" className={estilos.tituloTarjeta}>
+              <Store size={24} aria-hidden /> Tu comercio
+            </h2>
+            {datos.isPending && <Cargando />}
+            {datos.isError && (
+              <MensajeError
+                error={datos.error}
+                reintentar={() => datos.refetch()}
+              />
+            )}
+            {datos.data && (
+              // key: si se guarda, el formulario arranca con lo guardado.
+              <DatosComercio
+                key={`${datos.data.nombre}|${datos.data.direccion}`}
+                datos={datos.data}
+              />
+            )}
+          </section>
+          <AvisosAutomaticos />
+        </div>
         <Empleados />
       </div>
     </>

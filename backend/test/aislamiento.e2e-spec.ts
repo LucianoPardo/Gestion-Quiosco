@@ -152,6 +152,7 @@ describe('Aislamiento entre comercios', () => {
         ['post', `/comercios/1/clientes/${clienteA}/pagos`, { monto: '1.00' }],
         ['get', `/comercios/1/clientes/${clienteA}/whatsapp`],
         ['post', `/comercios/1/clientes/${clienteA}/whatsapp/aviso-deuda`],
+        ['post', '/comercios/1/whatsapp/recordatorios'],
         ['get', '/comercios/1/productos'],
         [
           'post',

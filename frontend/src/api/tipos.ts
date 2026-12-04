@@ -485,3 +485,12 @@ export interface ResultadoAviso {
   motivo: string | null;
   mensaje: MensajeWhatsapp;
 }
+
+/** Cómo terminó el envío de los recordatorios de plazo. */
+export interface ResumenRecordatorios {
+  /** Clientes con un plazo por vencer (hoy o mañana) sin recordar todavía. */
+  porRecordar: number;
+  enviados: number;
+  /** WhatsApp los rechazó (el motivo queda en la ficha de cada cliente). */
+  fallidos: number;
+}

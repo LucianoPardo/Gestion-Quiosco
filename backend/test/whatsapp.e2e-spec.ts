@@ -17,6 +17,8 @@ import { WhatsappService } from '../src/whatsapp/whatsapp.service.js';
 import { importeParaMensaje } from '../src/whatsapp/importe-para-mensaje.js';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { Eventos } from '../src/comun/eventos.js';
+import { diaParaMensaje, hoyEnArgentina } from '../src/comun/fechas.js';
+import { RecordatoriosPlazo } from '../src/whatsapp/recordatorios-plazo.js';
 
 /** v2: avisos por WhatsApp. En las pruebas, el canal es siempre simulado. */
 describe('WhatsApp: aceptación del cliente y envío', () => {
@@ -391,5 +393,89 @@ describe('WhatsApp: comprobantes automáticos', () => {
     await eventos.terminarPendientes();
 
     await dueno.get(`/api/comercios/1/ventas/${venta.id}`).expect(200);
+  });
+});
+
+/** v2, fase 4: el recordatorio del plazo que la app manda sola. */
+describe('WhatsApp: recordatorio del plazo', () => {
+  let app: NestExpressApplication;
+  let dueno: Agente;
+  let canal: CanalSimulado;
+  let recordatorios: RecordatoriosPlazo;
+  let carlos: number;
+  const manana = hoyEnArgentina(new Date(Date.now() + 24 * 60 * 60 * 1000));
+
+  beforeAll(async () => {
+    await reiniciarBase();
+    app = await crearApp();
+    dueno = await iniciarSesion(app, DUENO);
+    canal = app.get<CanalSimulado>(CANAL_WHATSAPP);
+    recordatorios = app.get(RecordatoriosPlazo);
+    carlos = await idDeCliente(dueno, 'Carlos Ruiz');
+    const lucia = await idDeCliente(dueno, 'Lucía Fernández');
+    // Los dos aceptan avisos. Carlos tiene que pagar $5.000 hasta mañana;
+    // Lucía tiene un plazo que ya venció (del ejemplo): a ella no.
+    for (const cliente of [carlos, lucia]) {
+      await dueno
+        .patch(`/api/comercios/1/clientes/${cliente}`)
+        .send({ aceptaWhatsapp: true })
+        .expect(200);
+    }
+    await dueno
+      .put(`/api/comercios/1/clientes/${carlos}/credito`)
+      .send({
+        habilitado: true,
+        limiteMonto: '50000',
+        plazo: { fecha: manana, monto: '5000' },
+      })
+      .expect(200);
+  });
+
+  afterAll(() => app.close());
+
+  const NADA = { porRecordar: 0, enviados: 0, fallidos: 0 };
+
+  it('antes de las 10 de la mañana no manda nada', async () => {
+    const antes = canal.enviados.length;
+    const nueve = new Date(`${hoyEnArgentina()}T09:00:00-03:00`);
+    expect(await recordatorios.revisar({ ahora: nueve })).toEqual(NADA);
+    expect(canal.enviados).toHaveLength(antes);
+  });
+
+  it('le recuerda al que tiene un plazo que vence mañana: la fecha y lo que le falta', async () => {
+    const { body: credito } = await dueno
+      .get(`/api/comercios/1/clientes/${carlos}/credito`)
+      .expect(200);
+
+    const resumen = await recordatorios.revisar({ aunqueNoSeaLaHora: true });
+
+    // Solo Carlos: el plazo de Lucía ya venció.
+    expect(resumen).toEqual({ porRecordar: 1, enviados: 1, fallidos: 0 });
+    expect(canal.enviados.at(-1)).toMatchObject({
+      para: '541155550202',
+      plantilla: 'recordatorio_plazo',
+      parametros: [
+        'Carlos Ruiz',
+        'Almacén La Esquina',
+        diaParaMensaje(manana),
+        importeParaMensaje(new Prisma.Decimal(credito.plazo.falta)),
+      ],
+    });
+  });
+
+  it('no lo repite el mismo día', async () => {
+    expect(await recordatorios.revisar({ aunqueNoSeaLaHora: true })).toEqual(
+      NADA,
+    );
+  });
+
+  it('el dueño los puede mandar a mano; un empleado no', async () => {
+    const { body } = await dueno
+      .post('/api/comercios/1/whatsapp/recordatorios')
+      .expect(200);
+    expect(body).toEqual(NADA);
+
+    const empleado = await iniciarSesion(app, EMPLEADO);
+    await empleado.post('/api/comercios/1/whatsapp/recordatorios').expect(403);
   });
 });
