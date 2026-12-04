@@ -4,6 +4,7 @@ import {
   DUENO,
   EMPLEADO,
   idDeCliente,
+  idDeProducto,
   iniciarSesion,
   saldoDe,
   type Agente,
@@ -15,6 +16,7 @@ import { CanalSimulado } from '../src/whatsapp/canal-simulado.js';
 import { WhatsappService } from '../src/whatsapp/whatsapp.service.js';
 import { importeParaMensaje } from '../src/whatsapp/importe-para-mensaje.js';
 import { Prisma } from '../src/generated/prisma/client.js';
+import { Eventos } from '../src/comun/eventos.js';
 
 /** v2: avisos por WhatsApp. En las pruebas, el canal es siempre simulado. */
 describe('WhatsApp: aceptación del cliente y envío', () => {
@@ -266,5 +268,128 @@ describe('WhatsApp: aviso de deuda', () => {
       .get(`/api/comercios/1/clientes/${carlos}/whatsapp`)
       .expect(200);
     expect(historial[0]).toMatchObject({ estado: 'FALLIDO', error: rechazo });
+  });
+});
+
+/** v2, fase 3: los comprobantes que la app manda sola (patrón Observer). */
+describe('WhatsApp: comprobantes automáticos', () => {
+  let app: NestExpressApplication;
+  let dueno: Agente;
+  let canal: CanalSimulado;
+  let eventos: Eventos;
+  let carlos: number;
+  let lucia: number;
+  let alfajor: number;
+
+  beforeAll(async () => {
+    await reiniciarBase();
+    app = await crearApp();
+    dueno = await iniciarSesion(app, DUENO);
+    canal = app.get<CanalSimulado>(CANAL_WHATSAPP);
+    eventos = app.get(Eventos);
+    carlos = await idDeCliente(dueno, 'Carlos Ruiz');
+    lucia = await idDeCliente(dueno, 'Lucía Fernández');
+    alfajor = await idDeProducto(dueno, 'Alfajor triple');
+    await dueno
+      .patch(`/api/comercios/1/clientes/${carlos}`)
+      .send({ aceptaWhatsapp: true })
+      .expect(200);
+  });
+
+  afterAll(() => app.close());
+
+  const vender = (datos: object) =>
+    dueno.post('/api/comercios/1/ventas').send(datos);
+  const cobrar = (clienteId: number, datos: object) =>
+    dueno.post(`/api/comercios/1/clientes/${clienteId}/pagos`).send(datos);
+  const ultimoRegistro = (clienteId: number) =>
+    app.get(PrismaService).mensajeWhatsapp.findFirst({
+      where: { clienteId },
+      orderBy: { id: 'desc' },
+    });
+  const pesos = (importe: string) =>
+    importeParaMensaje(new Prisma.Decimal(importe));
+
+  it('una venta fiada le manda el comprobante, con el total y lo que debe ahora', async () => {
+    const { body: venta } = await vender({
+      tipo: 'CREDITO',
+      clienteId: carlos,
+      items: [{ productoId: alfajor, cantidad: 2 }],
+    }).expect(201);
+    // El comprobante sale aparte, sin demorar la venta: se espera acá.
+    await eventos.terminarPendientes();
+
+    const saldo = await saldoDe(dueno, carlos);
+    expect(canal.enviados.at(-1)).toMatchObject({
+      para: '541155550202',
+      plantilla: 'comprobante_compra',
+      parametros: [
+        'Carlos Ruiz',
+        'Almacén La Esquina',
+        pesos(venta.total),
+        pesos(saldo),
+      ],
+    });
+    expect(await ultimoRegistro(carlos)).toMatchObject({
+      tipo: 'COMPROBANTE_COMPRA',
+      estado: 'ENVIADO',
+      referencia: `venta:${venta.id}`,
+      enviadoPorId: null,
+    });
+  });
+
+  it('una venta al contado no manda nada (no cambia la deuda)', async () => {
+    const antes = canal.enviados.length;
+    await vender({
+      tipo: 'CONTADO',
+      clienteId: carlos,
+      items: [{ productoId: alfajor, cantidad: 1 }],
+    }).expect(201);
+    await eventos.terminarPendientes();
+    expect(canal.enviados).toHaveLength(antes);
+  });
+
+  it('un pago le manda el comprobante, con lo que pagó y lo que sigue debiendo', async () => {
+    const { body: pago } = await cobrar(carlos, {
+      monto: '1000',
+      medio: 'EFECTIVO',
+    }).expect(201);
+    await eventos.terminarPendientes();
+
+    expect(canal.enviados.at(-1)).toMatchObject({
+      plantilla: 'comprobante_pago',
+      parametros: [
+        'Carlos Ruiz',
+        'Almacén La Esquina',
+        '$1.000',
+        pesos(pago.saldoRestante),
+      ],
+    });
+    expect(await ultimoRegistro(carlos)).toMatchObject({
+      tipo: 'COMPROBANTE_PAGO',
+      referencia: `pago:${pago.id}`,
+    });
+  });
+
+  it('a un cliente que no aceptó avisos no le manda nada', async () => {
+    const antes = canal.enviados.length;
+    await cobrar(lucia, { monto: '1000', medio: 'EFECTIVO' }).expect(201);
+    await eventos.terminarPendientes();
+    expect(canal.enviados).toHaveLength(antes);
+    expect(await ultimoRegistro(lucia)).toBeNull();
+  });
+
+  it('si WhatsApp se cae, la venta se registra igual', async () => {
+    vi.spyOn(canal, 'enviarPlantilla').mockRejectedValueOnce(
+      new Error('se cayó WhatsApp'),
+    );
+    const { body: venta } = await vender({
+      tipo: 'CREDITO',
+      clienteId: carlos,
+      items: [{ productoId: alfajor, cantidad: 1 }],
+    }).expect(201);
+    await eventos.terminarPendientes();
+
+    await dueno.get(`/api/comercios/1/ventas/${venta.id}`).expect(200);
   });
 });

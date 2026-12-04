@@ -2,6 +2,7 @@ import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AvisosService } from './avisos.service.js';
 import { CANAL_WHATSAPP } from './canal-whatsapp.js';
+import { ComprobantesWhatsapp } from './comprobantes-whatsapp.js';
 import { crearCanalWhatsapp } from './crear-canal.js';
 import { WhatsappController } from './whatsapp.controller.js';
 import { WhatsappService } from './whatsapp.service.js';
@@ -28,6 +29,8 @@ import { WhatsappService } from './whatsapp.service.js';
     },
     WhatsappService,
     AvisosService,
+    // Se suscribe a las ventas y los pagos para mandar los comprobantes.
+    ComprobantesWhatsapp,
   ],
   exports: [WhatsappService],
 })

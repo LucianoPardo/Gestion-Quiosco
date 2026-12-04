@@ -20,6 +20,9 @@ import { useRefrescar } from '../../utiles/useRefrescar';
 import formularios from '../../componentes/Formulario.module.css';
 import estilos from './Pagos.module.css';
 
+/** Cuánto esperar para mostrar el comprobante de WhatsApp en la ficha. */
+const ESPERA_COMPROBANTE_MS = 2000;
+
 const MEDIOS = Object.entries(NOMBRE_MEDIO) as Array<[MedioPago, string]>;
 
 /**
@@ -55,12 +58,21 @@ export function FormularioCobro({
       }),
     onSuccess: (pago) => {
       const sigueDebiendo = aCentavos(pago.saldoRestante) > 0;
+      // Si aceptó avisos, la app le manda sola el comprobante por WhatsApp.
+      const comprobante = cliente.aceptaWhatsapp
+        ? ' Se le manda el comprobante por WhatsApp.'
+        : '';
       avisar(
-        sigueDebiendo
+        (sigueDebiendo
           ? `Cobro registrado: ${pesos(pago.monto)}. ${cliente.nombre} sigue debiendo ${pesos(pago.saldoRestante)}.`
-          : `Cobro registrado: ${pesos(pago.monto)}. ¡${cliente.nombre} quedó al día!`,
+          : `Cobro registrado: ${pesos(pago.monto)}. ¡${cliente.nombre} quedó al día!`) +
+          comprobante,
       );
       refrescar('clientes', 'cuenta', 'credito', 'pagos', 'resumen');
+      // El comprobante sale aparte, un momento después del cobro.
+      if (cliente.aceptaWhatsapp) {
+        setTimeout(() => refrescar('whatsapp'), ESPERA_COMPROBANTE_MS);
+      }
       alCobrar?.(pago);
     },
   });

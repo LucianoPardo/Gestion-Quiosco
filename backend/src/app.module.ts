@@ -5,6 +5,7 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { esquemaEntorno } from './config/entorno.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { EventosModule } from './comun/eventos.js';
 import { LimiteSolicitudesModule } from './comun/limite-solicitudes.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ComerciosModule } from './comercios/comercios.module.js';
@@ -34,6 +35,8 @@ import { SaludController } from './salud/salud.controller.js';
     //    @Can.Anyone). Una ruta que no declara nada queda bloqueada.
     AuthorizationModule.forRoot(),
     PrismaModule,
+    // Avisos entre módulos (patrón Observer): ver comun/eventos.ts.
+    EventosModule,
     AuthModule,
     ComerciosModule,
     EmpleadosModule,
