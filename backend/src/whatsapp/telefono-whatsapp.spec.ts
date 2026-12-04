@@ -1,4 +1,4 @@
-import { aNumeroWhatsapp } from './telefono-whatsapp.js';
+import { aNumeroParaEnlace, aNumeroWhatsapp } from './telefono-whatsapp.js';
 
 describe('aNumeroWhatsapp', () => {
   it.each([
@@ -29,5 +29,17 @@ describe('aNumeroWhatsapp', () => {
     ['null', null],
   ])('%s: no se puede armar (null)', (_caso, escrito) => {
     expect(aNumeroWhatsapp(escrito)).toBeNull();
+  });
+});
+
+describe('aNumeroParaEnlace (enlaces wa.me)', () => {
+  it('los celulares de Argentina van con el 9', () => {
+    expect(aNumeroParaEnlace('011 15 5555-0101')).toBe('5491155550101');
+    expect(aNumeroParaEnlace('+54 9 351 412-3456')).toBe('5493514123456');
+  });
+
+  it('otro país, tal cual; sin número completo, null', () => {
+    expect(aNumeroParaEnlace('+598 99 123 456')).toBe('59899123456');
+    expect(aNumeroParaEnlace('5555-0101')).toBeNull();
   });
 });

@@ -73,6 +73,7 @@ export function Dashboard() {
             valor={pesos(resumen.data.ventasHoy.total)}
             cambio={porcentaje(resumen.data.ventasHoy.variacion, true)}
             color="durazno"
+            extra={textoGananciaHoy(resumen.data.gananciaHoy)}
           />
           <Indicador
             icono={CircleDollarSign}
@@ -239,12 +240,15 @@ function Indicador({
   valor,
   cambio,
   color,
+  extra,
 }: {
   icono: LucideIcon;
   titulo: string;
   valor: string;
   cambio: Cambio | null;
   color: 'durazno' | 'salvia';
+  /** Un dato más, debajo de la comparación con ayer. */
+  extra?: string | null;
 }) {
   const Flecha = cambio?.direccion === 'baja' ? ArrowDown : ArrowUp;
   return (
@@ -267,8 +271,25 @@ function Indicador({
           <span className={estilos.contraAyer}>Ayer no hubo movimientos</span>
         )}
       </p>
+      {extra && <p className={estilos.extra}>{extra}</p>}
     </article>
   );
+}
+
+/**
+ * "Ganancia: $4.200", y cuántos renglones no se pudieron contar por no
+ * tener costo (así se sabe que la ganancia real es mayor).
+ */
+function textoGananciaHoy(ganancia: {
+  total: string;
+  renglonesSinCosto: number;
+}): string {
+  const sinCosto = ganancia.renglonesSinCosto;
+  const aclaracion =
+    sinCosto === 0
+      ? ''
+      : ` (sin contar ${sinCosto} ${sinCosto === 1 ? 'renglón' : 'renglones'} sin costo)`;
+  return `Ganancia: ${pesos(ganancia.total)}${aclaracion}`;
 }
 
 function Movimiento({ movimiento: m }: { movimiento: MovimientoReciente }) {

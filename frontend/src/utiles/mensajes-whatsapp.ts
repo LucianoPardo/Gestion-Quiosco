@@ -36,3 +36,11 @@ export function motivoParaNoAvisar(cliente: {
   if (Number(cliente.saldo) <= 0) return 'No debe nada.';
   return null;
 }
+
+/**
+ * Enlace que abre el chat con ese número en WhatsApp, con el mensaje ya
+ * escrito (lo manda quien atiende, desde su propio WhatsApp).
+ */
+export function enlaceWhatsapp(numero: string, texto: string): string {
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+}

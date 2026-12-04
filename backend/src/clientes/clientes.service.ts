@@ -25,6 +25,7 @@ import {
 } from './codigo-personal.js';
 import { saldoDeCliente, saldosDeClientes } from './saldos.js';
 import {
+  aNumeroParaEnlace,
   aNumeroWhatsapp,
   MENSAJE_TELEFONO_INCOMPLETO,
 } from '../whatsapp/telefono-whatsapp.js';
@@ -87,6 +88,7 @@ function aRespuesta(
     notas: fila.notas,
     activo: fila.activo,
     aceptaWhatsapp: fila.aceptaWhatsapp,
+    whatsapp: aNumeroParaEnlace(fila.telefono),
     tieneCuenta: fila.usuarioId !== null,
     foto: rutaFoto(fila.usuarioId, fila.usuario?.foto),
     saldo: formatearImporte(saldo),

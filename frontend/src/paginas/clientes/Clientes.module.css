@@ -620,3 +620,28 @@
     width: 100%;
   }
 }
+
+/* "Abrir en mi WhatsApp": el respaldo del envío automático. */
+.respaldo,
+.respaldoDestacado {
+  margin-top: 12px;
+  font-size: 0.92rem;
+  color: var(--texto-suave);
+}
+
+.respaldoDestacado {
+  padding: 10px 12px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+  color: var(--cafe);
+  font-weight: 700;
+}
+
+.respaldo a,
+.respaldoDestacado a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--terracota-oscuro);
+  font-weight: 700;
+}

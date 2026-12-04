@@ -54,3 +54,17 @@ function sinEl15(digitos: string): string {
 /** El aviso para cuando no se puede armar el número. */
 export const MENSAJE_TELEFONO_INCOMPLETO =
   'Para mandarle avisos por WhatsApp, cargá el teléfono con el código de área (ej.: 11 5555-0101).';
+
+/**
+ * El número para abrir el chat desde un enlace (https://wa.me/...), o null
+ * si no se puede armar. Para los celulares de Argentina va CON el 9
+ * ("5491155550101"): es el formato de los enlaces de WhatsApp, distinto del
+ * que pide la API de Meta (ver aNumeroWhatsapp).
+ */
+export function aNumeroParaEnlace(
+  telefono: string | null | undefined,
+): string | null {
+  const numero = aNumeroWhatsapp(telefono);
+  if (numero === null) return null;
+  return numero.startsWith('54') ? `549${numero.slice(2)}` : numero;
+}

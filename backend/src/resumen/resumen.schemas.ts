@@ -21,6 +21,15 @@ export interface Resumen {
   fecha: string;
   /** Ventas activas de hoy (contado y fiado; sin saldos iniciales). */
   ventasHoy: ImporteDelDia;
+  /** Ganancia de las ventas de hoy: precio de venta − costo. */
+  gananciaHoy: {
+    total: string;
+    /**
+     * Renglones de hoy sin costo (renglones libres o productos sin costo
+     * cargado): no suman, así que la ganancia es parcial si hay alguno.
+     */
+    renglonesSinCosto: number;
+  };
   /** Pagos activos de hoy. */
   pagosHoy: ImporteDelDia;
   /** Lo que deben todos los clientes juntos. */

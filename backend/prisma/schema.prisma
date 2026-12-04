@@ -266,6 +266,9 @@ model Producto {
   comercioId    Int      @map("comercio_id")
   nombre        String   @db.VarChar(120)
   precio        Decimal  @db.Decimal(12, 2)
+  /// Lo que le cuesta al comercio (opcional): sirve para calcular la
+  /// ganancia (precio de venta − costo).
+  costo         Decimal? @db.Decimal(12, 2)
   activo        Boolean  @default(true)
   creadoEn      DateTime @default(now()) @map("creado_en")
   creadoPorId   Int      @map("creado_por_id")
@@ -321,13 +324,17 @@ model Venta {
 /// (regla 6): si después cambia el precio del producto, la venta no
 /// cambia. productoId es null en un "ítem libre" (ej.: "Varios $1.500").
 model VentaItem {
-  id             Int     @id @default(autoincrement())
-  ventaId        Int     @map("venta_id")
-  productoId     Int?    @map("producto_id")
-  descripcion    String  @db.VarChar(120)
-  precioUnitario Decimal @map("precio_unitario") @db.Decimal(12, 2)
+  id             Int      @id @default(autoincrement())
+  ventaId        Int      @map("venta_id")
+  productoId     Int?     @map("producto_id")
+  descripcion    String   @db.VarChar(120)
+  precioUnitario Decimal  @map("precio_unitario") @db.Decimal(12, 2)
+  /// El costo del producto al momento de la venta, igual que el precio
+  /// (regla 6): si después cambia, la ganancia de esta venta no cambia.
+  /// null = renglón libre o producto sin costo cargado.
+  costoUnitario  Decimal? @map("costo_unitario") @db.Decimal(12, 2)
   cantidad       Int
-  subtotal       Decimal @db.Decimal(12, 2)
+  subtotal       Decimal  @db.Decimal(12, 2)
 
   venta    Venta     @relation(fields: [ventaId], references: [id])
   producto Producto? @relation(fields: [productoId], references: [id])

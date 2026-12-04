@@ -1,4 +1,8 @@
-import { motivoParaNoAvisar, textoAvisoDeuda } from './mensajes-whatsapp';
+import {
+  enlaceWhatsapp,
+  motivoParaNoAvisar,
+  textoAvisoDeuda,
+} from './mensajes-whatsapp';
 
 describe('textoAvisoDeuda', () => {
   it('arma el mensaje como la plantilla de Meta, con el importe como en pantalla', () => {
@@ -30,6 +34,14 @@ describe('motivoParaNoAvisar', () => {
   it('no, si no debe nada', () => {
     expect(motivoParaNoAvisar({ aceptaWhatsapp: true, saldo: '0.00' })).toBe(
       'No debe nada.',
+    );
+  });
+});
+
+describe('enlaceWhatsapp', () => {
+  it('abre el chat con el número y el mensaje escrito', () => {
+    expect(enlaceWhatsapp('5491155550101', 'Hola Carlos, debés $1.500.')).toBe(
+      'https://wa.me/5491155550101?text=Hola%20Carlos%2C%20deb%C3%A9s%20%241.500.',
     );
   });
 });

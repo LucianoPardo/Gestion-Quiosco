@@ -122,6 +122,12 @@ export interface MovimientoReciente {
 export interface Resumen {
   fecha: string;
   ventasHoy: ImporteDelDia;
+  /** Precio de venta − costo de lo vendido hoy. */
+  gananciaHoy: {
+    total: string;
+    /** Renglones sin costo cargado (no suman a la ganancia). */
+    renglonesSinCosto: number;
+  };
   pagosHoy: ImporteDelDia;
   deudaPendiente: { total: string; ayer: string; variacion: number | null };
   clientesConDeuda: { cantidad: number; ayer: number; diferencia: number };
@@ -136,6 +142,8 @@ export interface Producto {
   id: number;
   nombre: string;
   precio: string;
+  /** Lo que le cuesta al comercio; null si no se cargó. */
+  costo: string | null;
   activo: boolean;
 }
 
@@ -151,6 +159,8 @@ export interface Cliente {
   activo: boolean;
   /** Aceptó recibir avisos por WhatsApp. */
   aceptaWhatsapp: boolean;
+  /** Su número para abrir el chat de WhatsApp, o null (sin código de área). */
+  whatsapp: string | null;
   tieneCuenta: boolean;
   /** URL de la foto de su cuenta, o null (sin cuenta o sin foto). */
   foto: string | null;
@@ -240,11 +250,14 @@ export interface CambiosCliente {
 export interface NuevoProducto {
   nombre: string;
   precio: string;
+  costo?: string | null;
 }
 
 export interface CambiosProducto {
   nombre?: string;
   precio?: string;
+  /** null = quitar el costo. */
+  costo?: string | null;
   activo?: boolean;
 }
 

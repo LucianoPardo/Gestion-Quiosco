@@ -78,6 +78,11 @@ export interface ClienteRespuesta {
   activo: boolean;
   /** Aceptó recibir avisos por WhatsApp. */
   aceptaWhatsapp: boolean;
+  /**
+   * Su número para abrir el chat de WhatsApp (https://wa.me/...), o null
+   * si el teléfono no tiene el código de área.
+   */
+  whatsapp: string | null;
   /** true si el cliente vinculó su cuenta para ver su panel. */
   tieneCuenta: boolean;
   /** URL de la foto de su cuenta, o null (sin cuenta o sin foto). */

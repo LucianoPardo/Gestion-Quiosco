@@ -1,10 +1,14 @@
 import { useMutation } from '@tanstack/react-query';
+import { ExternalLink } from 'lucide-react';
 import { api } from '../../api/api';
 import type { Cliente } from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
 import { Confirmar } from '../../componentes/Confirmar';
 import { useComercio } from '../../sesion/comercio-actual';
-import { textoAvisoDeuda } from '../../utiles/mensajes-whatsapp';
+import {
+  enlaceWhatsapp,
+  textoAvisoDeuda,
+} from '../../utiles/mensajes-whatsapp';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import estilos from './Clientes.module.css';
 
@@ -38,6 +42,7 @@ export function VentanaAvisoDeuda({
     enviar.data?.estado === 'FALLIDO'
       ? `No salió: ${enviar.data.motivo} Quedó anotado en su ficha.`
       : null;
+  const texto = textoAvisoDeuda(cliente.nombre, comercio.nombre, cliente.saldo);
 
   return (
     <Confirmar
@@ -50,9 +55,24 @@ export function VentanaAvisoDeuda({
       alCerrar={alCerrar}
     >
       <p>Le va a llegar este mensaje al {cliente.telefono}:</p>
-      <p className={estilos.burbujaWhatsapp}>
-        {textoAvisoDeuda(cliente.nombre, comercio.nombre, cliente.saldo)}
-      </p>
+      <p className={estilos.burbujaWhatsapp}>{texto}</p>
+      {/* Respaldo: si la app no puede mandarlo sola (por ejemplo, Meta
+          todavía no aprobó la plantilla), se abre el chat en el WhatsApp
+          de quien atiende, con el mensaje ya escrito. */}
+      {cliente.whatsapp && (
+        <p className={rechazo ? estilos.respaldoDestacado : estilos.respaldo}>
+          {rechazo
+            ? 'Podés mandarlo vos desde tu WhatsApp: '
+            : '¿Preferís mandarlo vos? '}
+          <a
+            href={enlaceWhatsapp(cliente.whatsapp, texto)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Abrir en mi WhatsApp <ExternalLink size={14} aria-hidden />
+          </a>
+        </p>
+      )}
     </Confirmar>
   );
 }

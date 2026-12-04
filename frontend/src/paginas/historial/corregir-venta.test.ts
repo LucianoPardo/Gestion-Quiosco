@@ -7,12 +7,14 @@ const alfajor: Producto = {
   id: 1,
   nombre: 'Alfajor triple',
   precio: '1300.00',
+  costo: null,
   activo: true,
 };
 const chicle: Producto = {
   id: 2,
   nombre: 'Chicle',
   precio: '400.00',
+  costo: null,
   activo: false,
 };
 
