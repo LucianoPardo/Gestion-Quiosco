@@ -16,6 +16,18 @@ export const esquemaEntorno = z.object({
   JWT_SECRET: z
     .string()
     .min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
+  // WhatsApp (opcional). Sin el token y el número, los mensajes se simulan:
+  // se muestran en la consola del servidor y no salen.
+  WHATSAPP_TOKEN: z.string().optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z
+    .string()
+    .regex(/^\d*$/, 'WHATSAPP_PHONE_NUMBER_ID lleva solo números')
+    .optional(),
+  WHATSAPP_API_VERSION: z
+    .string()
+    .regex(/^(v\d+\.\d+)?$/, 'WHATSAPP_API_VERSION es como v23.0')
+    .optional(),
+  WHATSAPP_IDIOMA: z.string().optional(),
 });
 
 export type Entorno = z.infer<typeof esquemaEntorno>;

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -23,6 +24,10 @@ import {
   gastarCodigo,
 } from './codigo-personal.js';
 import { saldoDeCliente, saldosDeClientes } from './saldos.js';
+import {
+  aNumeroWhatsapp,
+  MENSAJE_TELEFONO_INCOMPLETO,
+} from '../whatsapp/telefono-whatsapp.js';
 import type {
   AgregarConCodigo,
   ClienteRespuesta,
@@ -48,12 +53,26 @@ const CAMPOS_CLIENTE = {
   direccion: true,
   notas: true,
   activo: true,
+  aceptaWhatsapp: true,
   usuarioId: true,
   creadoEn: true,
   usuario: { select: { foto: CAMPOS_FOTO } },
 } as const;
 
 type FilaCliente = Prisma.ClienteGetPayload<{ select: typeof CAMPOS_CLIENTE }>;
+
+/**
+ * Para aceptar avisos por WhatsApp hace falta un teléfono al que se pueda
+ * mandar: con el código de área. El error va al campo del teléfono.
+ */
+function exigirTelefonoParaWhatsapp(
+  aceptaWhatsapp: boolean,
+  telefono: string | null | undefined,
+): void {
+  if (aceptaWhatsapp && aNumeroWhatsapp(telefono) === null) {
+    throw new BadRequestException(`telefono: ${MENSAJE_TELEFONO_INCOMPLETO}`);
+  }
+}
 
 function aRespuesta(
   fila: FilaCliente,
@@ -67,6 +86,7 @@ function aRespuesta(
     direccion: fila.direccion,
     notas: fila.notas,
     activo: fila.activo,
+    aceptaWhatsapp: fila.aceptaWhatsapp,
     tieneCuenta: fila.usuarioId !== null,
     foto: rutaFoto(fila.usuarioId, fila.usuario?.foto),
     saldo: formatearImporte(saldo),
@@ -219,6 +239,7 @@ export class ClientesService {
     usuario: UsuarioAutenticado,
     datos: CrearCliente,
   ): Promise<ClienteRespuesta> {
+    exigirTelefonoParaWhatsapp(datos.aceptaWhatsapp ?? false, datos.telefono);
     if (datos.saldoInicial) {
       // 403 si no es el dueño: cargar deuda se parece a autorizar crédito.
       await this.authorization.authorize(
@@ -238,6 +259,7 @@ export class ClientesService {
           telefono: datos.telefono,
           direccion: datos.direccion,
           notas: datos.notas,
+          aceptaWhatsapp: datos.aceptaWhatsapp ?? false,
           creadoPorId: usuario.id,
         },
         select: CAMPOS_CLIENTE,
@@ -253,6 +275,7 @@ export class ClientesService {
           telefono: fila.telefono,
           direccion: fila.direccion,
           notas: fila.notas,
+          aceptaWhatsapp: fila.aceptaWhatsapp,
         },
       });
 
@@ -548,8 +571,15 @@ export class ClientesService {
           direccion: fila.direccion,
           notas: fila.notas,
           activo: fila.activo,
+          aceptaWhatsapp: fila.aceptaWhatsapp,
         },
         datos,
+      );
+      // Con los datos como van a quedar: si se borra el teléfono, también
+      // hay que desmarcar los avisos.
+      exigirTelefonoParaWhatsapp(
+        datos.aceptaWhatsapp ?? fila.aceptaWhatsapp,
+        datos.telefono !== undefined ? datos.telefono : fila.telefono,
       );
 
       let resultado = fila;

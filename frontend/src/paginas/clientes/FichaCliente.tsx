@@ -12,6 +12,7 @@ import {
   History,
   KeyRound,
   MapPin,
+  MessageCircle,
   NotebookPen,
   Pencil,
   Phone,
@@ -180,6 +181,11 @@ function Ficha({ cliente }: { cliente: Cliente }) {
             {cliente.tieneCuenta && (
               <Insignia variante="atencion">
                 <Smartphone size={12} aria-hidden /> Usa la app
+              </Insignia>
+            )}
+            {cliente.aceptaWhatsapp && (
+              <Insignia variante="bien">
+                <MessageCircle size={12} aria-hidden /> Avisos por WhatsApp
               </Insignia>
             )}
           </div>

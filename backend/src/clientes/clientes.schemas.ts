@@ -27,6 +27,11 @@ export const crearClienteSchema = z.strictObject({
   notas: textoOpcionalSchema(500)
     .optional()
     .meta({ example: 'Vecina del 3°B' }),
+  aceptaWhatsapp: z.boolean().optional().meta({
+    description:
+      'El cliente aceptó recibir avisos por WhatsApp. Necesita el teléfono con código de área.',
+    example: true,
+  }),
   /**
    * Deuda que el cliente ya tenía anotada en la libreta. Solo el dueño
    * puede cargarla.
@@ -51,6 +56,10 @@ export const modificarClienteSchema = z
     notas: textoOpcionalSchema(500)
       .optional()
       .meta({ example: 'Vecina del 3°B' }),
+    aceptaWhatsapp: z.boolean().optional().meta({
+      description: 'El cliente aceptó recibir avisos por WhatsApp.',
+      example: true,
+    }),
     /** false = dar de baja (no se borra ni pierde su historial). */
     activo: z.boolean().optional(),
   })
@@ -67,6 +76,8 @@ export interface ClienteRespuesta {
   direccion: string | null;
   notas: string | null;
   activo: boolean;
+  /** Aceptó recibir avisos por WhatsApp. */
+  aceptaWhatsapp: boolean;
   /** true si el cliente vinculó su cuenta para ver su panel. */
   tieneCuenta: boolean;
   /** URL de la foto de su cuenta, o null (sin cuenta o sin foto). */

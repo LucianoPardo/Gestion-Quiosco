@@ -51,6 +51,20 @@ enum MedioPago {
   OTRO
 }
 
+/// Qué le avisa la app al cliente por WhatsApp.
+enum TipoMensaje {
+  AVISO_DEUDA
+  COMPROBANTE_COMPRA
+  COMPROBANTE_PAGO
+  RECORDATORIO_PLAZO
+}
+
+/// Si WhatsApp aceptó el mensaje o lo rechazó.
+enum EstadoMensaje {
+  ENVIADO
+  FALLIDO
+}
+
 // ---------------------------------------------------------------------
 // Usuarios y comercios
 // ---------------------------------------------------------------------
@@ -87,6 +101,7 @@ model Usuario {
   pagosCreados       Pago[]             @relation("PagoCreadoPor")
   pagosAnulados      Pago[]             @relation("PagoAnuladoPor")
   registrosAuditoria Auditoria[]
+  mensajesEnviados   MensajeWhatsapp[]  @relation("MensajeEnviadoPor")
   foto               FotoUsuario?
 
   @@map("usuarios")
@@ -132,6 +147,7 @@ model Comercio {
   ventas    Venta[]
   pagos     Pago[]
   auditoria Auditoria[]
+  mensajes  MensajeWhatsapp[]
 
   @@map("comercios")
 }
@@ -187,6 +203,9 @@ model Cliente {
   /// Código de un solo uso que el comercio le entrega al cliente.
   codigoVinculacion String?  @unique @map("codigo_vinculacion") @db.VarChar(20)
   activo            Boolean  @default(true)
+  /// El cliente aceptó recibir avisos por WhatsApp. Sin esto no se le
+  /// manda ningún mensaje (lo exige WhatsApp).
+  aceptaWhatsapp    Boolean  @default(false) @map("acepta_whatsapp")
   creadoEn          DateTime @default(now()) @map("creado_en")
   creadoPorId       Int      @map("creado_por_id")
   actualizadoEn     DateTime @updatedAt @map("actualizado_en")
@@ -197,6 +216,7 @@ model Cliente {
   condicionesCredito CondicionCredito[]
   ventas             Venta[]
   pagos              Pago[]
+  mensajes           MensajeWhatsapp[]
 
   /// Un usuario tiene como máximo una ficha por comercio.
   @@unique([comercioId, usuarioId])
@@ -373,4 +393,34 @@ model Auditoria {
   @@index([comercioId, creadoEn])
   @@index([entidad, entidadId])
   @@map("auditoria")
+}
+
+/// Cada WhatsApp que la app intentó mandarle a un cliente, con su
+/// resultado: sirve de historial y para no repetir avisos.
+model MensajeWhatsapp {
+  id           Int           @id @default(autoincrement())
+  comercioId   Int           @map("comercio_id")
+  clienteId    Int           @map("cliente_id")
+  tipo         TipoMensaje
+  /// Número al que se mandó, en el formato de WhatsApp: 541155550101.
+  telefono     String        @db.VarChar(20)
+  estado       EstadoMensaje
+  /// A qué se refiere, para no repetirlo: "venta:85", "plazo:2026-12-10".
+  referencia   String?       @db.VarChar(40)
+  /// El id que le dio WhatsApp al mensaje, si lo aceptó.
+  idExterno    String?       @map("id_externo") @db.VarChar(128)
+  /// Por qué no salió, en castellano.
+  error        String?       @db.VarChar(300)
+  /// Quién lo mandó. null = lo mandó la app sola (comprobantes y
+  /// recordatorios automáticos).
+  enviadoPorId Int?          @map("enviado_por_id")
+  creadoEn     DateTime      @default(now()) @map("creado_en")
+
+  comercio   Comercio @relation(fields: [comercioId], references: [id])
+  cliente    Cliente  @relation(fields: [clienteId], references: [id])
+  enviadoPor Usuario? @relation("MensajeEnviadoPor", fields: [enviadoPorId], references: [id])
+
+  @@index([comercioId, clienteId, creadoEn])
+  @@index([clienteId, tipo, referencia])
+  @@map("mensajes_whatsapp")
 }

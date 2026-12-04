@@ -149,6 +149,8 @@ export interface Cliente {
   direccion: string | null;
   notas: string | null;
   activo: boolean;
+  /** Aceptó recibir avisos por WhatsApp. */
+  aceptaWhatsapp: boolean;
   tieneCuenta: boolean;
   /** URL de la foto de su cuenta, o null (sin cuenta o sin foto). */
   foto: string | null;
@@ -195,6 +197,8 @@ export interface NuevoCliente {
   telefono?: string | null;
   direccion?: string | null;
   notas?: string | null;
+  /** Aceptó recibir avisos por WhatsApp (necesita teléfono con código de área). */
+  aceptaWhatsapp?: boolean;
   /** Deuda que ya tenía anotada en la libreta. */
   saldoInicial?: string;
 }
@@ -228,6 +232,7 @@ export interface CambiosCliente {
   telefono?: string | null;
   direccion?: string | null;
   notas?: string | null;
+  aceptaWhatsapp?: boolean;
   /** false = dar de baja; true = reactivar. */
   activo?: boolean;
 }
