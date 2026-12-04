@@ -160,6 +160,55 @@
   cursor: pointer;
 }
 
+/* ----- Compu con poca altura (notebooks) ----- */
+
+/* El menú entero mide unos 685 px. Si la ventana es más baja, se puede
+   desplazar con una barra fina del color del menú, que aparece solo
+   cuando hace falta. (En el celular el menú es otro: ver abajo.) */
+@media (min-width: 901px) {
+  .menu {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.45) transparent;
+  }
+}
+
+/* Y en las pantallas bajas (una notebook de 1366×768, con la barra del
+   navegador, deja unos 650 px), el menú se compacta para que entre todo
+   sin tener que desplazar. */
+@media (min-width: 901px) and (max-height: 720px) {
+  .menu {
+    padding-top: 18px;
+    padding-bottom: 12px;
+  }
+
+  .logo {
+    margin-bottom: 16px;
+  }
+
+  .secciones {
+    gap: 2px;
+  }
+
+  .seccion {
+    padding-block: 8px;
+  }
+
+  .pie {
+    padding-top: 10px;
+  }
+
+  .usuario {
+    margin-bottom: 4px;
+    padding-block: 6px;
+  }
+
+  .salir {
+    padding-block: 8px;
+  }
+}
+
 /* ----- Celular: el menú pasa a ser una barra abajo ----- */
 
 @media (max-width: 900px) {
