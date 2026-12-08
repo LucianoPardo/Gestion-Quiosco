@@ -1,0 +1,50 @@
+/* La barra para calcular el precio: costo + un porcentaje. */
+
+.porcentaje {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+}
+
+.encabezado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--cafe);
+}
+
+.valor {
+  flex-shrink: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--terracota-oscuro);
+}
+
+.barra {
+  width: 100%;
+  margin: 4px 0;
+  accent-color: var(--terracota);
+  cursor: pointer;
+}
+
+.barra:disabled {
+  cursor: not-allowed;
+}
+
+.ayuda {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* Sin costo todavía, la barra no se puede usar. */
+.apagado .encabezado,
+.apagado .barra {
+  opacity: 0.5;
+}

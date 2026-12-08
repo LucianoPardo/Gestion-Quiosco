@@ -122,6 +122,12 @@ export interface MovimientoReciente {
 export interface Resumen {
   fecha: string;
   ventasHoy: ImporteDelDia;
+  /** Precio de venta − costo de lo vendido hoy. */
+  gananciaHoy: {
+    total: string;
+    /** Renglones sin costo cargado (no suman a la ganancia). */
+    renglonesSinCosto: number;
+  };
   pagosHoy: ImporteDelDia;
   deudaPendiente: { total: string; ayer: string; variacion: number | null };
   clientesConDeuda: { cantidad: number; ayer: number; diferencia: number };
@@ -136,6 +142,8 @@ export interface Producto {
   id: number;
   nombre: string;
   precio: string;
+  /** Lo que le cuesta al comercio; null si no se cargó. */
+  costo: string | null;
   activo: boolean;
 }
 
@@ -149,6 +157,10 @@ export interface Cliente {
   direccion: string | null;
   notas: string | null;
   activo: boolean;
+  /** Aceptó recibir avisos por WhatsApp. */
+  aceptaWhatsapp: boolean;
+  /** Su número para abrir el chat de WhatsApp, o null (sin código de área). */
+  whatsapp: string | null;
   tieneCuenta: boolean;
   /** URL de la foto de su cuenta, o null (sin cuenta o sin foto). */
   foto: string | null;
@@ -195,6 +207,8 @@ export interface NuevoCliente {
   telefono?: string | null;
   direccion?: string | null;
   notas?: string | null;
+  /** Aceptó recibir avisos por WhatsApp (necesita teléfono con código de área). */
+  aceptaWhatsapp?: boolean;
   /** Deuda que ya tenía anotada en la libreta. */
   saldoInicial?: string;
 }
@@ -228,6 +242,7 @@ export interface CambiosCliente {
   telefono?: string | null;
   direccion?: string | null;
   notas?: string | null;
+  aceptaWhatsapp?: boolean;
   /** false = dar de baja; true = reactivar. */
   activo?: boolean;
 }
@@ -235,11 +250,15 @@ export interface CambiosCliente {
 export interface NuevoProducto {
   nombre: string;
   precio: string;
+  /** Obligatorio: con el costo se calcula la ganancia. */
+  costo: string;
 }
 
 export interface CambiosProducto {
   nombre?: string;
   precio?: string;
+  /** Se puede cambiar, pero no quitar. */
+  costo?: string;
   activo?: boolean;
 }
 
@@ -453,4 +472,72 @@ export interface NuevoEmpleado {
 export interface CambiosEmpleado {
   activo?: boolean;
   permisos?: Partial<Permisos>;
+}
+
+/** Qué le avisa la app al cliente por WhatsApp. */
+export type TipoMensaje =
+  | 'AVISO_DEUDA'
+  | 'COMPROBANTE_COMPRA'
+  | 'COMPROBANTE_PAGO'
+  | 'RECORDATORIO_PLAZO';
+
+/** Un WhatsApp que la app intentó mandarle a un cliente. */
+export interface MensajeWhatsapp {
+  id: number;
+  tipo: TipoMensaje;
+  /** ENVIADO: WhatsApp lo aceptó. FALLIDO: lo rechazó (ver `error`). */
+  estado: 'ENVIADO' | 'FALLIDO';
+  error: string | null;
+  creadoEn: string;
+  /** Quién lo mandó; null si lo mandó la app sola. */
+  enviadoPor: string | null;
+}
+
+/** Cómo terminó un aviso: si no salió, `motivo` dice por qué. */
+export interface ResultadoAviso {
+  estado: 'ENVIADO' | 'FALLIDO';
+  motivo: string | null;
+  mensaje: MensajeWhatsapp;
+}
+
+/** Cómo terminó el envío de los recordatorios de plazo. */
+export interface ResumenRecordatorios {
+  /** Clientes con un plazo por vencer (hoy o mañana) sin recordar todavía. */
+  porRecordar: number;
+  enviados: number;
+  /** WhatsApp los rechazó (el motivo queda en la ficha de cada cliente). */
+  fallidos: number;
+}
+
+/** Resumen de un mes (Historial → Resumen del mes). */
+export interface ResumenDelMes {
+  /** "AAAA-MM". */
+  mes: string;
+  vendido: string;
+  cantidadVentas: number;
+  contado: string;
+  fiado: string;
+  cobrado: string;
+  cantidadCobros: number;
+  ganancia: { total: string; renglonesSinCosto: number };
+  /** Un renglón por día (hasta hoy, si es el mes en curso). */
+  porDia: VentasDelDia[];
+  /** Los 5 más vendidos, por unidades. */
+  productos: Array<{ nombre: string; unidades: number; importe: string }>;
+  /** Los 5 clientes que más compraron, por importe. */
+  clientes: Array<{
+    idPublico: string;
+    nombre: string;
+    importe: string;
+    compras: number;
+  }>;
+}
+
+export interface VentasDelDia {
+  /** "AAAA-MM-DD". */
+  dia: string;
+  total: string;
+  contado: string;
+  fiado: string;
+  cantidad: number;
 }

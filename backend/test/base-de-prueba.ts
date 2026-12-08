@@ -34,6 +34,7 @@ export function exigirBaseDePrueba(nombre: string): void {
 }
 
 const TABLAS = [
+  'mensajes_whatsapp',
   'auditoria',
   'venta_items',
   'pagos',

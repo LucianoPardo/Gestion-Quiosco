@@ -39,6 +39,9 @@ export function FormularioCliente({
     direccion: cliente?.direccion ?? '',
     notas: cliente?.notas ?? '',
   });
+  const [aceptaWhatsapp, setAceptaWhatsapp] = useState(
+    cliente?.aceptaWhatsapp ?? false,
+  );
   const [deudaLibreta, setDeudaLibreta] = useState('');
   const [errorDeuda, setErrorDeuda] = useState<string | null>(null);
 
@@ -50,6 +53,7 @@ export function FormularioCliente({
           telefono: datos.telefono.trim() || undefined,
           direccion: datos.direccion.trim() || undefined,
           notas: datos.notas.trim() || undefined,
+          aceptaWhatsapp,
           saldoInicial,
         });
       }
@@ -63,6 +67,9 @@ export function FormularioCliente({
       ] as const) {
         const nuevo = datos[campo].trim();
         if (nuevo !== (cliente[campo] ?? '')) cambios[campo] = nuevo;
+      }
+      if (aceptaWhatsapp !== cliente.aceptaWhatsapp) {
+        cambios.aceptaWhatsapp = aceptaWhatsapp;
       }
       if (Object.keys(cambios).length === 0) return null;
       return api.clientes.modificar(comercio.id, cliente.id, cambios);
@@ -138,6 +145,21 @@ export function FormularioCliente({
             error={porCampo.direccion}
           />
         </div>
+        <label className={formularios.llave}>
+          <input
+            type="checkbox"
+            checked={aceptaWhatsapp}
+            onChange={(e) => setAceptaWhatsapp(e.target.checked)}
+          />
+          <span className={formularios.textoLlave}>
+            Acepta avisos por WhatsApp
+            <span className={formularios.detalleLlave}>
+              {aceptaWhatsapp
+                ? 'Le pueden llegar avisos de deuda y comprobantes a ese teléfono. Necesita el código de área.'
+                : 'No se le manda ningún mensaje. Marcalo solo si el cliente lo aceptó.'}
+            </span>
+          </span>
+        </label>
         <label className={formularios.areaTexto}>
           Notas (opcional)
           <textarea

@@ -189,3 +189,24 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Columna de "Tu comercio" y "Avisos por WhatsApp", una debajo de otra. */
+.columnaIzquierda {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.textoAvisos {
+  color: var(--texto-suave);
+}
+
+.listaAvisos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--texto);
+}

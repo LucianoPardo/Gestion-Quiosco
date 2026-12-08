@@ -20,6 +20,7 @@ import type {
   FiltroListado,
   FiltroPagos,
   FiltroVentas,
+  MensajeWhatsapp,
   NuevaVenta,
   NuevoCliente,
   NuevoEmpleado,
@@ -36,6 +37,9 @@ import type {
   RegistroCliente,
   RegistroDueno,
   Resumen,
+  ResumenDelMes,
+  ResumenRecordatorios,
+  ResultadoAviso,
   VentaDetalle,
   VentaResumen,
 } from './tipos';
@@ -78,6 +82,11 @@ export const api = {
 
   resumen: (comercioId: number) =>
     pedir<Resumen>('GET', `/comercios/${comercioId}/resumen`),
+  /** Resumen de un mes ("AAAA-MM"). */
+  resumenDelMes: (comercioId: number, mes: string) =>
+    pedir<ResumenDelMes>('GET', `/comercios/${comercioId}/resumen/mes`, {
+      consulta: { mes },
+    }),
 
   productos: {
     listar: (comercioId: number, filtro: FiltroListado = {}) =>
@@ -212,6 +221,26 @@ export const api = {
       ),
   },
 
+  whatsapp: {
+    /** Le manda al cliente un aviso de lo que debe. */
+    avisarDeuda: (comercioId: number, clienteId: number) =>
+      pedir<ResultadoAviso>(
+        'POST',
+        `/comercios/${comercioId}/clientes/${clienteId}/whatsapp/aviso-deuda`,
+      ),
+    /** Manda ya los recordatorios de los plazos por vencer (solo el dueño). */
+    mandarRecordatorios: (comercioId: number) =>
+      pedir<ResumenRecordatorios>(
+        'POST',
+        `/comercios/${comercioId}/whatsapp/recordatorios`,
+      ),
+    /** Los últimos mensajes que se le intentaron mandar. */
+    historial: (comercioId: number, clienteId: number) =>
+      pedir<MensajeWhatsapp[]>(
+        'GET',
+        `/comercios/${comercioId}/clientes/${clienteId}/whatsapp`,
+      ),
+  },
   ventas: {
     registrar: (comercioId: number, venta: NuevaVenta) =>
       pedir<VentaDetalle>('POST', `/comercios/${comercioId}/ventas`, {

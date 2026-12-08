@@ -22,9 +22,10 @@ import { useComercio } from '../../sesion/comercio-actual';
 import { fechaYHora, hoyIso, NOMBRE_MEDIO, pesos } from '../../utiles/formato';
 import { DetallePago } from './DetallePago';
 import { DetalleVenta } from './DetalleVenta';
+import { ResumenDelMes } from './ResumenDelMes';
 import estilos from './Historial.module.css';
 
-type Vista = 'ventas' | 'pagos';
+type Vista = 'ventas' | 'pagos' | 'mes';
 const POR_PAGINA = 20;
 
 interface Filtros {
@@ -51,12 +52,13 @@ const SIN_FILTROS: Filtros = {
  */
 export function Historial() {
   const [parametros, setParametros] = useSearchParams();
-  const vista: Vista = parametros.get('ver') === 'pagos' ? 'pagos' : 'ventas';
+  const ver = parametros.get('ver');
+  const vista: Vista = ver === 'pagos' || ver === 'mes' ? ver : 'ventas';
   const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS);
   const [pagina, setPagina] = useState(1);
 
   const cambiarVista = (nueva: Vista) => {
-    setParametros(nueva === 'pagos' ? { ver: 'pagos' } : {}, { replace: true });
+    setParametros(nueva === 'ventas' ? {} : { ver: nueva }, { replace: true });
     setPagina(1);
   };
   const filtrar = (cambios: Partial<Filtros>) => {
@@ -84,6 +86,7 @@ export function Historial() {
           [
             ['ventas', 'Ventas'],
             ['pagos', 'Pagos'],
+            ['mes', 'Resumen del mes'],
           ] as const
         ).map(([valor, texto]) => (
           <button
@@ -99,84 +102,89 @@ export function Historial() {
         ))}
       </div>
 
-      <section className={estilos.filtros} aria-label="Filtros">
-        <div className={estilos.fechas}>
-          <Campo
-            etiqueta="Desde"
-            type="date"
-            max={filtros.hasta || hoyIso()}
-            value={filtros.desde}
-            onChange={(e) => filtrar({ desde: e.target.value })}
-          />
-          <Campo
-            etiqueta="Hasta"
-            type="date"
-            min={filtros.desde || undefined}
-            max={hoyIso()}
-            value={filtros.hasta}
-            onChange={(e) => filtrar({ hasta: e.target.value })}
-          />
-        </div>
-        <div className={estilos.cliente}>
-          <SelectorCliente
-            cliente={filtros.cliente}
-            onElegir={(cliente) => filtrar({ cliente })}
-            placeholder="Cliente (todos)"
-            incluirInactivos
-          />
-        </div>
-        {vista === 'ventas' ? (
-          <Desplegable
-            etiqueta="Contado o fiado"
-            valor={filtros.tipo}
-            alCambiar={(tipo) => filtrar({ tipo })}
-            opciones={[
-              ['TODOS', 'Contado y fiado'],
-              ['CONTADO', 'Contado'],
-              ['CREDITO', 'Fiado'],
-            ]}
-          />
-        ) : (
-          <Desplegable
-            etiqueta="Medio de pago"
-            valor={filtros.medio}
-            alCambiar={(medio) => filtrar({ medio })}
-            opciones={[
-              ['TODOS', 'Todos los medios'],
-              ...(Object.entries(NOMBRE_MEDIO) as Array<[MedioPago, string]>),
-            ]}
-          />
-        )}
-        <Desplegable
-          etiqueta="Estado"
-          valor={filtros.estado}
-          alCambiar={(estado) => filtrar({ estado })}
-          opciones={[
-            ['TODOS', 'Activas y anuladas'],
-            ['ACTIVA', 'Solo activas'],
-            ['ANULADA', 'Solo anuladas'],
-          ]}
-        />
-        {hayFiltros && (
-          <Boton
-            variante="fantasma"
-            onClick={() => {
-              setFiltros(SIN_FILTROS);
-              setPagina(1);
-            }}
-          >
-            Limpiar filtros
-          </Boton>
-        )}
-      </section>
+      {vista === 'mes' && <ResumenDelMes />}
 
-      {vista === 'ventas' ? (
+      {vista !== 'mes' && (
+        <section className={estilos.filtros} aria-label="Filtros">
+          <div className={estilos.fechas}>
+            <Campo
+              etiqueta="Desde"
+              type="date"
+              max={filtros.hasta || hoyIso()}
+              value={filtros.desde}
+              onChange={(e) => filtrar({ desde: e.target.value })}
+            />
+            <Campo
+              etiqueta="Hasta"
+              type="date"
+              min={filtros.desde || undefined}
+              max={hoyIso()}
+              value={filtros.hasta}
+              onChange={(e) => filtrar({ hasta: e.target.value })}
+            />
+          </div>
+          <div className={estilos.cliente}>
+            <SelectorCliente
+              cliente={filtros.cliente}
+              onElegir={(cliente) => filtrar({ cliente })}
+              placeholder="Cliente (todos)"
+              incluirInactivos
+            />
+          </div>
+          {vista === 'ventas' ? (
+            <Desplegable
+              etiqueta="Contado o fiado"
+              valor={filtros.tipo}
+              alCambiar={(tipo) => filtrar({ tipo })}
+              opciones={[
+                ['TODOS', 'Contado y fiado'],
+                ['CONTADO', 'Contado'],
+                ['CREDITO', 'Fiado'],
+              ]}
+            />
+          ) : (
+            <Desplegable
+              etiqueta="Medio de pago"
+              valor={filtros.medio}
+              alCambiar={(medio) => filtrar({ medio })}
+              opciones={[
+                ['TODOS', 'Todos los medios'],
+                ...(Object.entries(NOMBRE_MEDIO) as Array<[MedioPago, string]>),
+              ]}
+            />
+          )}
+          <Desplegable
+            etiqueta="Estado"
+            valor={filtros.estado}
+            alCambiar={(estado) => filtrar({ estado })}
+            opciones={[
+              ['TODOS', 'Activas y anuladas'],
+              ['ACTIVA', 'Solo activas'],
+              ['ANULADA', 'Solo anuladas'],
+            ]}
+          />
+          {hayFiltros && (
+            <Boton
+              variante="fantasma"
+              onClick={() => {
+                setFiltros(SIN_FILTROS);
+                setPagina(1);
+              }}
+            >
+              Limpiar filtros
+            </Boton>
+          )}
+        </section>
+      )}
+
+      {vista === 'ventas' && (
         <ResultadosVentas
           filtros={filtros}
           pagina={pagina}
           setPagina={setPagina}
         />
-      ) : (
+      )}
+      {vista === 'pagos' && (
         <ResultadosPagos
           filtros={filtros}
           pagina={pagina}

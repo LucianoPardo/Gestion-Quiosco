@@ -10,6 +10,12 @@ import type {
   MovimientoReciente,
   Resumen,
 } from './resumen.schemas.js';
+import { gananciaDeRenglones } from '../comun/ganancia.js';
+import {
+  armarResumenDelMes,
+  mesSiguiente,
+  type ResumenDelMes,
+} from './resumen-del-mes.js';
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 const CANTIDAD_MOVIMIENTOS = 6;
@@ -45,6 +51,7 @@ export class ResumenService {
         { gte: inicioHoy },
         { gte: inicioAyer, lt: mismaHoraAyer },
       );
+      const gananciaHoy = await this.gananciaDesde(tx, comercioId, inicioHoy);
       const pagosHoy = await this.importeDelDia(
         tx,
         'pago',
@@ -72,6 +79,7 @@ export class ResumenService {
       return {
         fecha,
         ventasHoy,
+        gananciaHoy,
         pagosHoy,
         deudaPendiente: {
           total: formatearImporte(deudaHoy),
@@ -86,6 +94,75 @@ export class ResumenService {
         movimientosRecientes: await this.movimientosRecientes(tx, comercioId),
       };
     });
+  }
+
+  /**
+   * Resumen de un mes ("AAAA-MM"; sin mes, el actual): lo vendido y lo
+   * cobrado, la ganancia, las ventas de cada día y los rankings de
+   * productos y clientes. Días y meses en hora argentina.
+   */
+  async delMes(comercioId: number, mes?: string): Promise<ResumenDelMes> {
+    const hoy = hoyEnArgentina();
+    const elMes = mes ?? hoy.slice(0, 7);
+    const rango = {
+      gte: inicioDelDia(`${elMes}-01`),
+      lt: inicioDelDia(`${mesSiguiente(elMes)}-01`),
+    };
+    const [ventas, pagos] = await this.prisma.$transaction([
+      this.prisma.venta.findMany({
+        where: {
+          comercioId,
+          estado: 'ACTIVA',
+          esSaldoInicial: false,
+          creadoEn: rango,
+        },
+        select: {
+          creadoEn: true,
+          tipo: true,
+          total: true,
+          cliente: { select: { idPublico: true, nombre: true } },
+          items: {
+            select: {
+              productoId: true,
+              descripcion: true,
+              cantidad: true,
+              subtotal: true,
+              precioUnitario: true,
+              costoUnitario: true,
+            },
+          },
+        },
+      }),
+      this.prisma.pago.findMany({
+        where: { comercioId, estado: 'ACTIVA', creadoEn: rango },
+        select: { monto: true },
+      }),
+    ]);
+    return armarResumenDelMes(elMes, hoy, ventas, pagos);
+  }
+
+  /**
+   * Ganancia de las ventas activas desde `inicio` (sin saldos iniciales),
+   * con el costo que tenía cada producto al venderse.
+   */
+  private async gananciaDesde(
+    tx: Prisma.TransactionClient,
+    comercioId: number,
+    inicio: Date,
+  ): Promise<Resumen['gananciaHoy']> {
+    const renglones = await tx.ventaItem.findMany({
+      where: {
+        venta: {
+          comercioId,
+          estado: 'ACTIVA',
+          esSaldoInicial: false,
+          creadoEn: { gte: inicio },
+        },
+      },
+      select: { precioUnitario: true, costoUnitario: true, cantidad: true },
+    });
+    const { total, renglonesSinCosto } = gananciaDeRenglones(renglones);
+    return { total: formatearImporte(total), renglonesSinCosto };
   }
 
   /** Total y cantidad de ventas o pagos activos de hoy, y lo de ayer. */

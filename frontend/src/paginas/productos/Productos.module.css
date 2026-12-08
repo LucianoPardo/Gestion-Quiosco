@@ -56,6 +56,15 @@
   overflow-wrap: break-word;
 }
 
+/* "Costo $600 · ganás $400 (40%)", debajo del nombre. */
+.ganancia {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--salvia-oscuro);
+}
+
 .precio {
   font-family: var(--fuente-titulos);
   font-size: 1.15rem;

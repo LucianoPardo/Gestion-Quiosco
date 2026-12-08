@@ -14,6 +14,7 @@ const CAMPOS_PRODUCTO = {
   id: true,
   nombre: true,
   precio: true,
+  costo: true,
   activo: true,
 } as const;
 
@@ -26,6 +27,7 @@ function aRespuesta(fila: FilaProducto): ProductoRespuesta {
     id: fila.id,
     nombre: fila.nombre,
     precio: formatearImporte(fila.precio),
+    costo: fila.costo === null ? null : formatearImporte(fila.costo),
     activo: fila.activo,
   };
 }
@@ -65,6 +67,7 @@ export class ProductosService {
           comercioId,
           nombre: datos.nombre,
           precio: datos.precio,
+          costo: datos.costo,
           creadoPorId: usuarioId,
         },
         select: CAMPOS_PRODUCTO,
@@ -76,7 +79,11 @@ export class ProductosService {
         accion: 'PRODUCTO_CREADO',
         entidad: 'producto',
         entidadId: producto.id,
-        despues: { nombre: producto.nombre, precio: producto.precio },
+        despues: {
+          nombre: producto.nombre,
+          precio: producto.precio,
+          costo: producto.costo,
+        },
       });
       return producto;
     });
@@ -104,7 +111,12 @@ export class ProductosService {
 
       const actual = aRespuesta(fila);
       const cambios = diferencias(
-        { nombre: actual.nombre, precio: actual.precio, activo: actual.activo },
+        {
+          nombre: actual.nombre,
+          precio: actual.precio,
+          costo: actual.costo,
+          activo: actual.activo,
+        },
         datos,
       );
       if (!cambios) return actual;

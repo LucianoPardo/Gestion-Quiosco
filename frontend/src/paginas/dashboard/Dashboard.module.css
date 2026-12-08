@@ -149,6 +149,16 @@
   color: var(--cafe);
 }
 
+/* Un dato más en la tarjeta (la ganancia de hoy). */
+.extra {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--salvia-oscuro);
+}
+
 .cambio {
   position: relative;
   z-index: 1;

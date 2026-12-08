@@ -16,6 +16,8 @@ function cliente(
     telefono: null,
     direccion: null,
     notas: null,
+    aceptaWhatsapp: false,
+    whatsapp: null,
     tieneCuenta: false,
     foto: null,
     creadoEn: '2026-11-01T12:00:00.000Z',

@@ -12,6 +12,11 @@ export interface RenglonNuevo {
   productoId: number | null;
   descripcion: string;
   precioUnitario: Prisma.Decimal;
+  /**
+   * El costo del producto en este momento, para la ganancia (como el
+   * precio, queda fijo). null o ausente: renglón libre o sin costo cargado.
+   */
+  costoUnitario?: Prisma.Decimal | null;
   cantidad: number;
   subtotal: Prisma.Decimal;
 }
@@ -53,7 +58,13 @@ export async function armarRenglones(
       ? []
       : await db.producto.findMany({
           where: { comercioId, id: { in: ids } },
-          select: { id: true, nombre: true, precio: true, activo: true },
+          select: {
+            id: true,
+            nombre: true,
+            precio: true,
+            costo: true,
+            activo: true,
+          },
         });
   const porId = new Map(productos.map((producto) => [producto.id, producto]));
 
@@ -81,6 +92,7 @@ export async function armarRenglones(
       productoId: producto.id,
       descripcion: producto.nombre,
       precioUnitario: producto.precio,
+      costoUnitario: producto.costo,
       cantidad: item.cantidad,
     };
   });

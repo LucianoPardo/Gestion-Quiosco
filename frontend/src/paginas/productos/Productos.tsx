@@ -16,6 +16,7 @@ import { useComercio } from '../../sesion/comercio-actual';
 import { normalizar, pesos } from '../../utiles/formato';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { FormularioProducto } from './FormularioProducto';
+import { textoGanancia } from '../../utiles/ganancia';
 import estilos from './Productos.module.css';
 
 type FiltroProductos = 'activos' | 'baja';
@@ -126,7 +127,19 @@ export function Productos() {
         <ul className={estilos.lista}>
           {visibles.map((p) => (
             <li key={p.id} className={estilos.producto}>
-              <span className={estilos.nombre}>{p.nombre}</span>
+              <span className={estilos.nombre}>
+                {p.nombre}
+                {/* Solo quien maneja los productos ve el costo. */}
+                {puedeGestionar && p.costo !== null && (
+                  <small className={estilos.ganancia}>
+                    {textoGanancia(p.precio, p.costo)}
+                  </small>
+                )}
+              </span>
+              {/* Los cargados antes de que el costo fuera obligatorio. */}
+              {puedeGestionar && p.activo && p.costo === null && (
+                <Insignia variante="atencion">Falta el costo</Insignia>
+              )}
               {!p.activo && <Insignia variante="neutra">Dado de baja</Insignia>}
               <span className={estilos.precio}>{pesos(p.precio)}</span>
               {puedeGestionar && (

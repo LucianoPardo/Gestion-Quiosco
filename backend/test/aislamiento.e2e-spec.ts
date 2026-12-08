@@ -86,7 +86,7 @@ describe('Aislamiento entre comercios', () => {
     comercioB = (perfil as { comercios: { id: number }[] }).comercios[0].id;
     const { body: producto } = await duenoB
       .post(`/api/comercios/${comercioB}/productos`)
-      .send({ nombre: 'Alfajor', precio: '1000.00' })
+      .send({ nombre: 'Alfajor', precio: '1000.00', costo: '700.00' })
       .expect(201);
     productoB = (producto as { id: number }).id;
 
@@ -124,6 +124,7 @@ describe('Aislamiento entre comercios', () => {
         ['get', '/comercios/1'],
         ['patch', '/comercios/1', { nombre: 'Intruso' }],
         ['get', '/comercios/1/resumen'],
+        ['get', '/comercios/1/resumen/mes'],
         ['get', '/comercios/1/clientes'],
         ['get', `/comercios/1/clientes/ref/${refClienteA}`],
         ['post', '/comercios/1/clientes', { nombre: 'Intruso' }],
@@ -150,6 +151,9 @@ describe('Aislamiento entre comercios', () => {
           { habilitado: false },
         ],
         ['post', `/comercios/1/clientes/${clienteA}/pagos`, { monto: '1.00' }],
+        ['get', `/comercios/1/clientes/${clienteA}/whatsapp`],
+        ['post', `/comercios/1/clientes/${clienteA}/whatsapp/aviso-deuda`],
+        ['post', '/comercios/1/whatsapp/recordatorios'],
         ['get', '/comercios/1/productos'],
         [
           'post',
@@ -216,6 +220,8 @@ describe('Aislamiento entre comercios', () => {
         ['get', `${b}/clientes/${clienteA}/credito`],
         ['put', `${b}/clientes/${clienteA}/credito`, { habilitado: false }],
         ['post', `${b}/clientes/${clienteA}/pagos`, { monto: '1.00' }],
+        ['get', `${b}/clientes/${clienteA}/whatsapp`],
+        ['post', `${b}/clientes/${clienteA}/whatsapp/aviso-deuda`],
         ['patch', `${b}/productos/${productoA}`, { precio: '1.00' }],
         ['get', `${b}/ventas/${ventaA}`],
         ['post', `${b}/ventas/${ventaA}/anular`, { motivo: MOTIVO }],

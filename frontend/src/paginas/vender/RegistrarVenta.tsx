@@ -24,6 +24,9 @@ import { ListaRenglones } from './ListaRenglones';
 import { RenglonLibre } from './RenglonLibre';
 import estilos from './RegistrarVenta.module.css';
 
+/** Cuánto esperar para mostrar el comprobante de WhatsApp en la ficha. */
+const ESPERA_COMPROBANTE_MS = 2000;
+
 const MAXIMO_VISIBLES = 60;
 
 /**
@@ -111,10 +114,14 @@ export function RegistrarVenta() {
         items: aItemsDeVenta(renglones),
       }),
     onSuccess: (venta) => {
+      // A un fiado, si el cliente aceptó avisos, la app le manda sola el
+      // comprobante por WhatsApp (ver el backend: comun/eventos.ts).
+      const conComprobante =
+        venta.tipo === 'CREDITO' && cliente?.aceptaWhatsapp === true;
       avisar(
         `Venta registrada: ${pesos(venta.total)}${
           venta.tipo === 'CREDITO' ? ` fiado a ${venta.cliente?.nombre}` : ''
-        }`,
+        }${conComprobante ? '. Se le manda el comprobante por WhatsApp.' : ''}`,
       );
       despachar({ tipo: 'vaciar' });
       // La próxima venta empieza de nuevo sin nada elegido.
@@ -130,6 +137,12 @@ export function RegistrarVenta() {
         'ventas',
       ]) {
         void consultas.invalidateQueries({ queryKey: [clave] });
+      }
+      // El comprobante sale aparte, un momento después de la venta.
+      if (conComprobante) {
+        setTimeout(() => {
+          void consultas.invalidateQueries({ queryKey: ['whatsapp'] });
+        }, ESPERA_COMPROBANTE_MS);
       }
     },
   });

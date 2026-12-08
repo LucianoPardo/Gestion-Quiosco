@@ -24,7 +24,8 @@
     "db:seed": "prisma db seed",
     "db:demo": "tsx prisma/demo.ts",
     "db:reset": "prisma migrate reset",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "whatsapp:probar": "tsx scripts/probar-whatsapp.ts"
   },
   "dependencies": {
     "@nestjs/authentication": "^0.1.7",

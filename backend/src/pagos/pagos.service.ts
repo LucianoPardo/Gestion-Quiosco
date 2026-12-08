@@ -20,6 +20,7 @@ import {
   TX_CON_BLOQUEO,
 } from '../clientes/bloqueo-cliente.js';
 import { saldoDeCliente } from '../clientes/saldos.js';
+import { Eventos } from '../comun/eventos.js';
 import type {
   FiltroPagos,
   PagoAnulado,
@@ -73,15 +74,18 @@ function aRespuesta(fila: FilaPago): PagoRespuesta {
  */
 @Injectable()
 export class PagosService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventos: Eventos,
+  ) {}
 
-  registrar(
+  async registrar(
     comercioId: number,
     clienteId: number,
     usuarioId: number,
     datos: RegistrarPago,
   ): Promise<PagoRegistrado> {
-    return this.prisma.$transaction(async (tx) => {
+    const pago = await this.prisma.$transaction(async (tx) => {
       // Primero el número del pago: ver src/comun/numeracion.ts.
       const numero = await siguienteNumeroDePago(tx, comercioId);
       // Candado: dos cobros simultáneos al mismo cliente no pueden dejarle
@@ -131,6 +135,18 @@ export class PagosService {
         saldoRestante: formatearImporte(saldo.minus(monto)),
       };
     }, TX_CON_BLOQUEO);
+
+    // Patrón Observer: con el pago ya guardado, se anuncia (ver
+    // comun/eventos.ts). Por ejemplo, el comprobante por WhatsApp.
+    this.eventos.emitir('pago.registrado', {
+      comercioId,
+      pagoId: pago.id,
+      numero: pago.numero,
+      clienteId,
+      monto: pago.monto,
+      saldoRestante: pago.saldoRestante,
+    });
+    return pago;
   }
 
   /**

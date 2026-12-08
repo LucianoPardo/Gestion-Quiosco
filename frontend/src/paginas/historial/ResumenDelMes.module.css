@@ -1,0 +1,301 @@
+.resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ----- Mes y flechas ----- */
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.mes {
+  min-width: 12ch;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.flecha {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: var(--durazno);
+  color: var(--cafe);
+  cursor: pointer;
+}
+
+.flecha:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ----- Tarjetas ----- */
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cifra,
+.grafico,
+.ranking {
+  padding: 16px 18px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--crema);
+}
+
+.tituloCifra {
+  font-family: var(--fuente-texto);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
+.valorCifra {
+  margin-top: 2px;
+  font-family: var(--fuente-titulos);
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  font-weight: 800;
+  color: var(--cafe);
+}
+
+.detalleCifra {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* ----- Gráfico de barras ----- */
+
+.cabeceraGrafico {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+
+.detalleDia {
+  min-height: 1.4em;
+  font-size: 0.9rem;
+  color: var(--texto);
+}
+
+/* El lugar de las barras. A la izquierda queda el espacio de los importes
+   del eje; arriba, el del importe del mejor día. */
+.area {
+  position: relative;
+  height: 200px;
+  margin: 22px 0 0 64px;
+}
+
+.eje {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+/* Líneas suaves, para que no compitan con las barras. */
+.lineaEje {
+  position: relative;
+  height: 0;
+  border-top: 1px solid var(--gris-claro);
+}
+
+.lineaEje span {
+  position: absolute;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+.barras {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  /* 2 px entre barra y barra. */
+  gap: 2px;
+}
+
+/* Cada día es un botón tan alto como el gráfico: más fácil de tocar que
+   la barra sola. */
+.columna {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.columna:hover,
+.columnaElegida {
+  background: rgba(210, 105, 58, 0.1);
+}
+
+.barra {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--terracota);
+}
+
+.columnaElegida .barra {
+  background: var(--terracota-oscuro);
+}
+
+/* El importe del mejor día, arriba de su barra. */
+.etiquetaMejor {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -4px);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cafe);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dias {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0 0 64px;
+}
+
+.dias span {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.72rem;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.tabla summary {
+  margin-top: 12px;
+  color: var(--terracota-oscuro);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tabla table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabla th,
+.tabla td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+}
+
+/* ----- Rankings ----- */
+
+.rankings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tituloRanking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: puesto;
+}
+
+.lista li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borde);
+  counter-increment: puesto;
+}
+
+.lista li:last-child {
+  border-bottom: none;
+}
+
+.lista li::before {
+  content: counter(puesto);
+  width: 1.2em;
+  font-weight: 800;
+  color: var(--terracota);
+}
+
+.nombre {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  color: var(--cafe);
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+
+a.nombre:hover {
+  text-decoration: underline;
+}
+
+.dato {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+.importe {
+  font-weight: 800;
+  color: var(--cafe);
+  white-space: nowrap;
+}
+
+.vacio {
+  color: var(--texto-suave);
+}
+
+@media (max-width: 700px) {
+  .cifras,
+  .rankings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .area,
+  .dias {
+    margin-left: 52px;
+  }
+
+  .area {
+    height: 170px;
+  }
+}

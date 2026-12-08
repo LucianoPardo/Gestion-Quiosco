@@ -23,6 +23,7 @@ import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
 import { marcarVentaAnulada } from './anular-venta.js';
 import { armarRenglones, describirRenglones } from './renglones.js';
 import type { TipoDeVenta } from './tipos-venta/tipo-de-venta.js';
+import { Eventos } from '../comun/eventos.js';
 import { VentaAlContado } from './tipos-venta/venta-al-contado.js';
 import { VentaACredito } from './tipos-venta/venta-a-credito.js';
 import type {
@@ -140,6 +141,7 @@ export class VentasService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly authorization: AuthorizationService,
+    private readonly eventos: Eventos,
     alContado: VentaAlContado,
     aCredito: VentaACredito,
   ) {
@@ -151,16 +153,29 @@ export class VentasService {
    * la estrategia del tipo de venta revise sus reglas, y guarda la venta
    * con sus renglones y la auditoría, todo junto o nada.
    */
-  registrar(
+  async registrar(
     comercioId: number,
     usuarioId: number,
     datos: CrearVenta,
   ): Promise<VentaDetalle> {
-    return this.prisma.$transaction(async (tx) => {
+    const venta = await this.prisma.$transaction(async (tx) => {
       // Primero el número: ver src/comun/numeracion.ts.
       const numero = await siguienteNumeroDeVenta(tx, comercioId);
       return this.crearVenta(tx, comercioId, usuarioId, datos, numero, null);
     }, TX_CON_BLOQUEO);
+
+    // Patrón Observer: con la venta ya guardada, se anuncia que pasó. Quien
+    // esté suscripto (por ejemplo, el comprobante por WhatsApp) reacciona
+    // por su cuenta, sin demorar ni poner en riesgo la venta.
+    this.eventos.emitir('venta.registrada', {
+      comercioId,
+      ventaId: venta.id,
+      numero: venta.numero,
+      tipo: venta.tipo,
+      clienteId: venta.cliente?.id ?? null,
+      total: venta.total,
+    });
+    return venta;
   }
 
   /**
