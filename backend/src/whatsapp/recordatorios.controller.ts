@@ -1,8 +1,8 @@
-import { Controller, HttpCode, Param, Post } from '@nestjs/common';
+import { Controller, HttpCode, Post } from '@nestjs/common';
+import { IdComercio } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { idSchema } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import {
   RecordatoriosPlazo,
@@ -24,7 +24,7 @@ export class RecordatoriosController {
   @Post('recordatorios')
   @HttpCode(200)
   mandarAhora(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @CurrentUser('id') usuarioId: number,
   ): Promise<ResumenRecordatorios> {
     return this.recordatorios.revisar({

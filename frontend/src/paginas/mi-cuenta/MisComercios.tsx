@@ -61,7 +61,7 @@ export function MisComercios() {
               return (
                 <li key={c.comercio.id}>
                   <Link
-                    to={`/mi-cuenta/comercios/${c.comercio.idPublico}`}
+                    to={`/mi-cuenta/comercios/${c.comercio.id}`}
                     className={estilos.comercio}
                   >
                     <span className={estilos.iconoComercio} aria-hidden>

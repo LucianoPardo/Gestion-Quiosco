@@ -9,31 +9,33 @@ import {
   saldoDe,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 /** Anulaciones y correcciones (regla 8: nada se borra). */
 describe('Anulaciones y correcciones', () => {
   let app: NestExpressApplication;
   let dueno: Agente;
   let empleado: Agente;
-  let carlos: number;
-  let lucia: number;
-  let marta: number;
+  let carlos: string;
+  let lucia: string;
+  let marta: string;
   let alfajor: number;
 
   const vender = (datos: object) =>
-    empleado.post('/api/comercios/1/ventas').send(datos);
+    empleado.post(`/api/comercios/${COMERCIO}/ventas`).send(datos);
   const anularVenta = (
     agente: Agente,
     ventaId: number,
     motivo = 'Se cargó mal',
   ) =>
-    agente.post(`/api/comercios/1/ventas/${ventaId}/anular`).send({ motivo });
+    agente
+      .post(`/api/comercios/${COMERCIO}/ventas/${ventaId}/anular`)
+      .send({ motivo });
 
   /** Id del primer movimiento de un tipo en la cuenta del cliente. */
-  async function idDeMovimiento(clienteId: number, tipo: string) {
+  async function idDeMovimiento(clienteId: string, tipo: string) {
     const { body } = await dueno
-      .get(`/api/comercios/1/clientes/${clienteId}/cuenta`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${clienteId}/cuenta`)
       .expect(200);
     const movimiento = (
       body.movimientos as Array<{ tipo: string; id: number }>
@@ -66,13 +68,13 @@ describe('Anulaciones y correcciones', () => {
   it('anular una venta: queda ANULADA con quién, cuándo y por qué', async () => {
     // El dueño le da a Tomás el permiso de anular.
     const { body: empleados } = await dueno
-      .get('/api/comercios/1/empleados')
+      .get(`/api/comercios/${COMERCIO}/empleados`)
       .expect(200);
     const tomas = (empleados as Array<{ id: number; email: string }>).find(
       (e) => e.email === EMPLEADO,
     )!;
     await dueno
-      .patch(`/api/comercios/1/empleados/${tomas.id}`)
+      .patch(`/api/comercios/${COMERCIO}/empleados/${tomas.id}`)
       .send({ permisos: { anular: true } })
       .expect(200);
 
@@ -102,7 +104,7 @@ describe('Anulaciones y correcciones', () => {
 
   it('el motivo es obligatorio', async () => {
     const { body } = await empleado
-      .post('/api/comercios/1/ventas/1/anular')
+      .post(`/api/comercios/${COMERCIO}/ventas/1/anular`)
       .send({ motivo: ' ' })
       .expect(400);
     expect(body.message).toEqual([
@@ -112,7 +114,7 @@ describe('Anulaciones y correcciones', () => {
 
   it('una venta fiada que ya se pagó no se anula hasta anular el pago', async () => {
     await dueno
-      .put(`/api/comercios/1/clientes/${marta}/credito`)
+      .put(`/api/comercios/${COMERCIO}/clientes/${marta}/credito`)
       .send({ habilitado: true })
       .expect(200);
     const { body: venta } = await vender({
@@ -121,7 +123,7 @@ describe('Anulaciones y correcciones', () => {
       items: [{ descripcion: 'Varios', precioUnitario: '3000', cantidad: 1 }],
     }).expect(201);
     const { body: pago } = await empleado
-      .post(`/api/comercios/1/clientes/${marta}/pagos`)
+      .post(`/api/comercios/${COMERCIO}/clientes/${marta}/pagos`)
       .send({ monto: '3000' })
       .expect(201);
 
@@ -131,12 +133,12 @@ describe('Anulaciones y correcciones', () => {
     );
     // La venta sigue como estaba.
     const { body: sigue } = await empleado
-      .get(`/api/comercios/1/ventas/${venta.id}`)
+      .get(`/api/comercios/${COMERCIO}/ventas/${venta.id}`)
       .expect(200);
     expect(sigue.estado).toBe('ACTIVA');
 
     const { body: pagoAnulado } = await empleado
-      .post(`/api/comercios/1/pagos/${pago.id}/anular`)
+      .post(`/api/comercios/${COMERCIO}/pagos/${pago.id}/anular`)
       .send({ motivo: 'El pago era de otra cuenta' })
       .expect(200);
     expect(pagoAnulado).toMatchObject({
@@ -149,7 +151,7 @@ describe('Anulaciones y correcciones', () => {
 
     // En la cuenta aparecen las dos operaciones anuladas, sin mover el saldo.
     const { body: cuenta } = await empleado
-      .get(`/api/comercios/1/clientes/${marta}/cuenta`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${marta}/cuenta`)
       .expect(200);
     const anuladas = (
       cuenta.movimientos as Array<{ estado: string; saldo: string | null }>
@@ -167,7 +169,7 @@ describe('Anulaciones y correcciones', () => {
     expect(await saldoDe(empleado, carlos)).toBe('14800.00');
 
     const { body: nueva } = await empleado
-      .post(`/api/comercios/1/ventas/${original.id}/corregir`)
+      .post(`/api/comercios/${COMERCIO}/ventas/${original.id}/corregir`)
       .send({
         tipo: 'CREDITO',
         clienteId: carlos,
@@ -182,7 +184,7 @@ describe('Anulaciones y correcciones', () => {
     });
 
     const { body: anulada } = await empleado
-      .get(`/api/comercios/1/ventas/${original.id}`)
+      .get(`/api/comercios/${COMERCIO}/ventas/${original.id}`)
       .expect(200);
     expect(anulada).toMatchObject({
       estado: 'ANULADA',
@@ -201,7 +203,7 @@ describe('Anulaciones y correcciones', () => {
 
     // Corregirla a algo que pasa el límite de Carlos.
     await empleado
-      .post(`/api/comercios/1/ventas/${venta.id}/corregir`)
+      .post(`/api/comercios/${COMERCIO}/ventas/${venta.id}/corregir`)
       .send({
         tipo: 'CREDITO',
         clienteId: carlos,
@@ -213,7 +215,7 @@ describe('Anulaciones y correcciones', () => {
       .expect(409);
 
     const { body } = await empleado
-      .get(`/api/comercios/1/ventas/${venta.id}`)
+      .get(`/api/comercios/${COMERCIO}/ventas/${venta.id}`)
       .expect(200);
     expect(body).toMatchObject({
       estado: 'ACTIVA',
@@ -226,7 +228,7 @@ describe('Anulaciones y correcciones', () => {
     await anularVenta(empleado, saldoInicial).expect(403);
 
     const { body } = await empleado
-      .post(`/api/comercios/1/ventas/${saldoInicial}/corregir`)
+      .post(`/api/comercios/${COMERCIO}/ventas/${saldoInicial}/corregir`)
       .send({
         tipo: 'CREDITO',
         clienteId: lucia,
@@ -240,7 +242,7 @@ describe('Anulaciones y correcciones', () => {
   });
 
   it('el dueño corrige el saldo inicial, pero no por debajo de lo que ya pagó', async () => {
-    const ruta = `/api/comercios/1/clientes/${lucia}/saldo-inicial`;
+    const ruta = `/api/comercios/${COMERCIO}/clientes/${lucia}/saldo-inicial`;
     // Lucía: libreta $30.000, pagó $5.000 → debe $25.000.
     await empleado
       .put(ruta)
@@ -254,7 +256,7 @@ describe('Anulaciones y correcciones', () => {
     expect(body.saldo).toBe('23000.00');
 
     const { body: cuenta } = await dueno
-      .get(`/api/comercios/1/clientes/${lucia}/cuenta`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${lucia}/cuenta`)
       .expect(200);
     const movimientos = cuenta.movimientos as Array<{
       tipo: string;

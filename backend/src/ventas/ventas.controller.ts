@@ -7,6 +7,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { IdComercio } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
@@ -40,7 +41,7 @@ export class VentasController {
   @PermisoComercio('vender')
   @Post()
   registrar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: crearVentaSchema }) datos: CrearVenta,
   ): Promise<VentaDetalle> {
@@ -55,7 +56,7 @@ export class VentasController {
   @PermisoComercio('ver')
   @Get()
   listar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Query({ schema: filtroVentasSchema }) filtro: FiltroVentas,
   ): Promise<Pagina<VentaResumen>> {
     return this.ventas.listar(comercioId, filtro);
@@ -65,7 +66,7 @@ export class VentasController {
   @PermisoComercio('ver')
   @Get(':ventaId')
   obtener(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Param('ventaId', { schema: idSchema }) ventaId: number,
   ): Promise<VentaDetalle> {
     return this.ventas.obtener(comercioId, ventaId);
@@ -80,7 +81,7 @@ export class VentasController {
   @Post(':ventaId/anular')
   @HttpCode(200)
   anular(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Param('ventaId', { schema: idSchema }) ventaId: number,
     @CurrentUser() usuario: UsuarioAutenticado,
     @Body({ schema: anularSchema }) datos: Anular,
@@ -96,7 +97,7 @@ export class VentasController {
   @PermisoComercio('corregir')
   @Post(':ventaId/corregir')
   corregir(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Param('ventaId', { schema: idSchema }) ventaId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: corregirVentaSchema }) datos: CorregirVenta,

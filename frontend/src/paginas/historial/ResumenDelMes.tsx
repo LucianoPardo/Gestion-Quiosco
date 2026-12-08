@@ -129,9 +129,9 @@ function Contenido({ resumen }: { resumen: Resumen }) {
           ) : (
             <ol className={estilos.lista}>
               {resumen.clientes.map((c) => (
-                <li key={c.idPublico}>
+                <li key={c.id}>
                   <Link
-                    to={`/panel/clientes/${c.idPublico}`}
+                    to={`/panel/clientes/${c.id}`}
                     className={estilos.nombre}
                   >
                     {c.nombre}

@@ -19,7 +19,8 @@ import type {
 } from './auth.schemas.js';
 
 export interface ComercioDelUsuario {
-  id: number;
+  /** El código del comercio (lo que va en las direcciones). */
+  id: string;
   nombre: string;
   rol: RolMiembro;
   permisos: MapaPermisos;
@@ -43,9 +44,8 @@ export interface PerfilUsuario {
 }
 
 export interface CuentaClienteDelUsuario {
-  comercioId: number;
-  /** Lo que va en la dirección (/mi-cuenta/comercios/...), en lugar del id. */
-  idPublico: string;
+  /** El código del comercio (lo que va en las direcciones). */
+  comercioId: string;
   nombre: string;
 }
 
@@ -232,14 +232,14 @@ export class AuthService {
             puedeAnular: true,
             puedeGestionarProductos: true,
             puedeGestionarClientes: true,
-            comercio: { select: { id: true, nombre: true } },
+            comercio: { select: { idPublico: true, nombre: true } },
           },
         },
         fichasCliente: {
           where: { comercio: { activo: true } },
           orderBy: { comercioId: 'asc' },
           select: {
-            comercio: { select: { id: true, idPublico: true, nombre: true } },
+            comercio: { select: { idPublico: true, nombre: true } },
           },
         },
       },
@@ -252,14 +252,13 @@ export class AuthService {
       debeCambiarPassword: usuario.debeCambiarPassword,
       foto: rutaFoto(usuario.id, usuario.foto),
       comercios: usuario.membresias.map((m) => ({
-        id: m.comercio.id,
+        id: m.comercio.idPublico,
         nombre: m.comercio.nombre,
         rol: m.rol,
         permisos: permisosDe(m),
       })),
       cuentasCliente: usuario.fichasCliente.map((f) => ({
-        comercioId: f.comercio.id,
-        idPublico: f.comercio.idPublico,
+        comercioId: f.comercio.idPublico,
         nombre: f.comercio.nombre,
       })),
     };

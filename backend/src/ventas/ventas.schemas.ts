@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idPublicoSchema } from '../comun/id-publico.js';
 import { importePositivoSchema } from '../comun/dinero.js';
 import { idSchema, motivoSchema, textoSchema } from '../comun/esquemas.js';
 import {
@@ -9,6 +10,7 @@ import {
 import { paginacionSchema } from '../comun/paginacion.js';
 import type {
   AnulacionRespuesta,
+  ClienteResumen,
   PersonaResumen,
 } from '../comun/respuestas.js';
 import type { EstadoOperacion, TipoVenta } from '../generated/prisma/enums.js';
@@ -75,10 +77,10 @@ export const crearVentaSchema = z.strictObject({
     description: 'CONTADO o CREDITO (fiado)',
     example: 'CREDITO',
   }),
-  clienteId: idSchema.optional().meta({
+  clienteId: idPublicoSchema.optional().meta({
     description:
-      'Obligatorio para fiar. Al contado se puede omitir (consumidor final).',
-    example: 2,
+      'Código del cliente. Obligatorio para fiar. Al contado se puede omitir (consumidor final).',
+    example: '0b5d1e93a7c4',
   }),
   items: z
     .array(itemVentaSchema)
@@ -111,9 +113,9 @@ export type CorregirVenta = z.infer<typeof corregirVentaSchema>;
 export const filtroVentasSchema = z
   .object({
     ...filtroFechasSchema,
-    clienteId: idSchema
+    clienteId: idPublicoSchema
       .optional()
-      .meta({ description: 'Solo las ventas de este cliente' }),
+      .meta({ description: 'Código del cliente: solo sus ventas' }),
     tipo: tipoVentaSchema.optional(),
     estado: estadoOperacionSchema
       .optional()
@@ -138,7 +140,7 @@ export interface VentaResumen {
   /** Lo que se vendió en una línea: "Alfajor triple x2, Varios". */
   descripcion: string;
   /** null = consumidor final (venta al contado sin cliente). */
-  cliente: PersonaResumen | null;
+  cliente: ClienteResumen | null;
   vendidoPor: PersonaResumen;
 }
 

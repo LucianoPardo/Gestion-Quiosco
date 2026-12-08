@@ -35,7 +35,7 @@ function cuenta(
   extra: Partial<CuentaCorriente> = {},
 ): CuentaCorriente {
   return {
-    cliente: { id: 1, nombre: 'Carlos Ruiz', activo: true },
+    cliente: { id: 'c00000000001', nombre: 'Carlos Ruiz', activo: true },
     saldo: '0.00',
     credito,
     desde: null,

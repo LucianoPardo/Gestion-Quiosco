@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { IdComercio } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { Throttle } from '@nestjs/throttler';
@@ -93,7 +94,7 @@ export class MiCuentaController {
   @Get('comercios/:comercioId')
   cuenta(
     @CurrentUser('id') usuarioId: number,
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Query({ schema: filtroCuentaSchema }) filtro: FiltroCuenta,
   ): Promise<CuentaCorriente> {
     return this.miCuenta.cuenta(usuarioId, comercioId, filtro);
@@ -104,7 +105,7 @@ export class MiCuentaController {
   @Get('comercios/:comercioId/ventas/:ventaId')
   compra(
     @CurrentUser('id') usuarioId: number,
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Param('ventaId', { schema: idSchema }) ventaId: number,
   ): Promise<CompraDetalle> {
     return this.miCuenta.compra(usuarioId, comercioId, ventaId);

@@ -8,7 +8,7 @@ import {
   PASSWORD_DEMO,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 /**
  * Agregar como empleado a alguien que ya tiene cuenta (por ejemplo, se
@@ -49,13 +49,13 @@ describe('Agregar un empleado con el código de su cuenta', () => {
     const codigo = await generarCodigo(sofia);
 
     const { body: cuenta } = await dueno
-      .post('/api/comercios/1/empleados/consultar-codigo')
+      .post(`/api/comercios/${COMERCIO}/empleados/consultar-codigo`)
       .send({ codigo })
       .expect(200);
     expect(cuenta).toEqual({ nombre: 'Sofía Prieto' });
 
     const { body: empleada } = await dueno
-      .post('/api/comercios/1/empleados/con-codigo')
+      .post(`/api/comercios/${COMERCIO}/empleados/con-codigo`)
       .send({ codigo, permisos: { vender: true } })
       .expect(201);
     expect(empleada).toMatchObject({
@@ -68,26 +68,26 @@ describe('Agregar un empleado con el código de su cuenta', () => {
     const { body: yo } = await sofia.get('/api/auth/yo').expect(200);
     expect(yo.debeCambiarPassword).toBe(false);
     expect(yo.comercios).toEqual([
-      expect.objectContaining({ id: 1, rol: 'EMPLEADO' }),
+      expect.objectContaining({ id: COMERCIO, rol: 'EMPLEADO' }),
     ]);
-    await sofia.get('/api/comercios/1/ventas').expect(200);
+    await sofia.get(`/api/comercios/${COMERCIO}/ventas`).expect(200);
 
     // El código ya se usó.
     await dueno
-      .post('/api/comercios/1/empleados/con-codigo')
+      .post(`/api/comercios/${COMERCIO}/empleados/con-codigo`)
       .send({ codigo })
       .expect(400);
   });
 
   it('si ya trabaja ahí (o es el dueño), avisa', async () => {
     const { body: yaTrabaja } = await dueno
-      .post('/api/comercios/1/empleados/consultar-codigo')
+      .post(`/api/comercios/${COMERCIO}/empleados/consultar-codigo`)
       .send({ codigo: await generarCodigo(sofia) })
       .expect(409);
     expect(yaTrabaja.message).toBe('Sofía Prieto ya trabaja en este comercio');
 
     const { body: esElDueno } = await dueno
-      .post('/api/comercios/1/empleados/con-codigo')
+      .post(`/api/comercios/${COMERCIO}/empleados/con-codigo`)
       .send({ codigo: await generarCodigo(dueno) })
       .expect(409);
     expect(esElDueno.message).toBe('Rosa Medina es el dueño de este comercio');
@@ -105,7 +105,7 @@ describe('Agregar un empleado con el código de su cuenta', () => {
       })
       .expect(201);
     await empleado
-      .post('/api/comercios/1/empleados/con-codigo')
+      .post(`/api/comercios/${COMERCIO}/empleados/con-codigo`)
       .send({ codigo: await generarCodigo(otra) })
       .expect(403);
   });

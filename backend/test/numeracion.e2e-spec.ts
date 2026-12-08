@@ -7,7 +7,7 @@ import {
   PASSWORD_DEMO,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 interface ConNumero {
   id: number;
@@ -23,12 +23,12 @@ describe('Numeración propia de cada comercio', () => {
   let app: NestExpressApplication;
   let duenoA: Agente;
   let duenoB: Agente;
-  let comercioB: number;
+  let comercioB: string;
   let productoB: number;
 
   const ventaContado = (
     agente: Agente,
-    comercioId: number,
+    comercioId: string,
     productoId: number,
   ) =>
     agente
@@ -51,7 +51,7 @@ describe('Numeración propia de cada comercio', () => {
         nombreComercio: 'Kiosco de Bruno',
       })
       .expect(201);
-    comercioB = (perfil as { comercios: { id: number }[] }).comercios[0].id;
+    comercioB = (perfil as { comercios: { id: string }[] }).comercios[0].id;
     const { body: producto } = await duenoB
       .post(`/api/comercios/${comercioB}/productos`)
       .send({ nombre: 'Alfajor', precio: '1000.00', costo: '700.00' })
@@ -63,13 +63,13 @@ describe('Numeración propia de cada comercio', () => {
 
   it('el comercio de ejemplo: ventas #1 a #3 y pagos #1 y #2, por fecha', async () => {
     const { body: ventas } = await duenoA
-      .get('/api/comercios/1/ventas')
+      .get(`/api/comercios/${COMERCIO}/ventas`)
       .expect(200);
     expect(
       (ventas as { resultados: ConNumero[] }).resultados.map((v) => v.numero),
     ).toEqual([3, 2, 1]);
     const { body: pagos } = await duenoA
-      .get('/api/comercios/1/pagos')
+      .get(`/api/comercios/${COMERCIO}/pagos`)
       .expect(200);
     expect(
       (pagos as { resultados: ConNumero[] }).resultados.map((p) => p.numero),
@@ -88,10 +88,10 @@ describe('Numeración propia de cada comercio', () => {
 
     // El comercio de ejemplo no se entera: sigue después de su #3.
     const { body: productosA } = await duenoA
-      .get('/api/comercios/1/productos')
+      .get(`/api/comercios/${COMERCIO}/productos`)
       .expect(200);
     const productoA = (productosA as { id: number }[])[0].id;
-    const deA = await ventaContado(duenoA, 1, productoA).expect(201);
+    const deA = await ventaContado(duenoA, COMERCIO, productoA).expect(201);
     expect((deA.body as ConNumero).numero).toBe(4);
   });
 

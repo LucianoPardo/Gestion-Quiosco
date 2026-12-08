@@ -112,7 +112,10 @@ export class MiCuentaService {
           ficha.id,
         );
         return {
-          comercio: ficha.comercio,
+          comercio: {
+            id: ficha.comercio.idPublico,
+            nombre: ficha.comercio.nombre,
+          },
           saldo: formatearImporte(saldo),
           puedeFiar: evaluacion.puedeFiar,
           motivo: evaluacion.motivo,

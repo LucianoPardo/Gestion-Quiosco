@@ -117,7 +117,7 @@ const rutas = createBrowserRouter([
                         ),
                       },
                       {
-                        // Un código al azar, no el id (ver idPublico).
+                        // El código al azar del cliente (ver Codigo en api/tipos.ts).
                         path: ':clienteRef',
                         ...pantalla(
                           'FichaCliente',

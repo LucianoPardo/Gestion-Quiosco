@@ -2,7 +2,13 @@
  * Piezas que se repiten en las respuestas de ventas y pagos.
  */
 
-/** Persona mencionada en una respuesta (cliente, quién vendió, quién anuló). */
+/** El cliente de una venta o un pago: su código (no el id de la base) y su nombre. */
+export interface ClienteResumen {
+  id: string;
+  nombre: string;
+}
+
+/** Usuario mencionado en una respuesta (quién vendió, quién anuló). */
 export interface PersonaResumen {
   id: number;
   nombre: string;

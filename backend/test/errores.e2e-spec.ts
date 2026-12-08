@@ -4,10 +4,11 @@ import {
   crearApp,
   DUENO,
   EMPLEADO,
+  idDeCliente,
   iniciarSesion,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 describe('Mensajes de error en castellano', () => {
   let app: NestExpressApplication;
@@ -23,7 +24,7 @@ describe('Mensajes de error en castellano', () => {
 
   it('sin sesión: 401 "Tenés que iniciar sesión" (conserva el errorCode)', async () => {
     const respuesta = await request(app.getHttpServer())
-      .get('/api/comercios/1/ventas')
+      .get(`/api/comercios/${COMERCIO}/ventas`)
       .expect(401);
     expect(respuesta.body).toEqual({
       statusCode: 401,
@@ -33,8 +34,9 @@ describe('Mensajes de error en castellano', () => {
   });
 
   it('sin permiso: 403 "No tenés permiso para hacer esto"', async () => {
+    const carlos = await idDeCliente(empleado, 'Carlos Ruiz');
     const respuesta = await empleado
-      .put('/api/comercios/1/clientes/1/credito')
+      .put(`/api/comercios/${COMERCIO}/clientes/${carlos}/credito`)
       .send({ habilitado: true })
       .expect(403);
     expect(respuesta.body).toEqual({
@@ -50,7 +52,7 @@ describe('Mensajes de error en castellano', () => {
 
   it('JSON mal escrito: 400 en castellano', async () => {
     const respuesta = await empleado
-      .post('/api/comercios/1/ventas')
+      .post(`/api/comercios/${COMERCIO}/ventas`)
       .set('Content-Type', 'application/json')
       .send('{"tipo": "CONTADO",')
       .expect(400);

@@ -5,11 +5,12 @@ import {
   EMPLEADO,
   idDeCliente,
   idDeProducto,
+  idInternoDeCliente,
   iniciarSesion,
   saldoDe,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { CANAL_WHATSAPP } from '../src/whatsapp/canal-whatsapp.js';
 import { CanalSimulado } from '../src/whatsapp/canal-simulado.js';
@@ -38,7 +39,7 @@ describe('WhatsApp: aceptación del cliente y envío', () => {
   afterAll(() => app.close());
 
   const crearCliente = (datos: Record<string, unknown>) =>
-    dueno.post('/api/comercios/1/clientes').send(datos);
+    dueno.post(`/api/comercios/${COMERCIO}/clientes`).send(datos);
 
   it('las pruebas nunca mandan mensajes de verdad', () => {
     expect(canal).toBeInstanceOf(CanalSimulado);
@@ -78,7 +79,7 @@ describe('WhatsApp: aceptación del cliente y envío', () => {
       telefono: '11 4000-0004',
       aceptaWhatsapp: true,
     }).expect(201);
-    const ruta = `/api/comercios/1/clientes/${cliente.id}`;
+    const ruta = `/api/comercios/${COMERCIO}/clientes/${cliente.id}`;
 
     await dueno.patch(ruta).send({ telefono: '' }).expect(400);
     // Desmarcando los avisos a la vez, sí.
@@ -98,7 +99,7 @@ describe('WhatsApp: aceptación del cliente y envío', () => {
 
     const resultado = await whatsapp.enviarACliente({
       comercioId: 1,
-      clienteId: cliente.id,
+      clienteId: await idInternoDeCliente(app, cliente.id),
       tipo: 'AVISO_DEUDA',
       parametros: ['Recibe Avisos', 'Almacén La Esquina', '$1.000'],
       enviadoPorId: null,
@@ -112,7 +113,7 @@ describe('WhatsApp: aceptación del cliente y envío', () => {
       parametros: ['Recibe Avisos', 'Almacén La Esquina', '$1.000'],
     });
     const registro = await app.get(PrismaService).mensajeWhatsapp.findFirst({
-      where: { clienteId: cliente.id },
+      where: { cliente: { idPublico: cliente.id } },
     });
     expect(registro).toMatchObject({
       tipo: 'AVISO_DEUDA',
@@ -131,7 +132,7 @@ describe('WhatsApp: aceptación del cliente y envío', () => {
 
     const resultado = await whatsapp.enviarACliente({
       comercioId: 1,
-      clienteId: cliente.id,
+      clienteId: await idInternoDeCliente(app, cliente.id),
       tipo: 'AVISO_DEUDA',
       parametros: ['No Quiere Avisos', 'Almacén La Esquina', '$1.000'],
       enviadoPorId: null,
@@ -143,7 +144,7 @@ describe('WhatsApp: aceptación del cliente y envío', () => {
     });
     expect(canal.enviados).toHaveLength(enviadosAntes);
     const registros = await app.get(PrismaService).mensajeWhatsapp.count({
-      where: { clienteId: cliente.id },
+      where: { cliente: { idPublico: cliente.id } },
     });
     expect(registros).toBe(0);
   });
@@ -158,7 +159,7 @@ describe('WhatsApp: aceptación del cliente y envío', () => {
     await expect(
       whatsapp.enviarACliente({
         comercioId: 999,
-        clienteId: cliente.id,
+        clienteId: await idInternoDeCliente(app, cliente.id),
         tipo: 'AVISO_DEUDA',
         parametros: [],
         enviadoPorId: null,
@@ -172,7 +173,7 @@ describe('WhatsApp: aviso de deuda', () => {
   let app: NestExpressApplication;
   let dueno: Agente;
   let canal: CanalSimulado;
-  let carlos: number;
+  let carlos: string;
 
   beforeAll(async () => {
     await reiniciarBase();
@@ -182,15 +183,17 @@ describe('WhatsApp: aviso de deuda', () => {
     carlos = await idDeCliente(dueno, 'Carlos Ruiz');
     // Carlos acepta avisos (su teléfono del ejemplo tiene código de área).
     await dueno
-      .patch(`/api/comercios/1/clientes/${carlos}`)
+      .patch(`/api/comercios/${COMERCIO}/clientes/${carlos}`)
       .send({ aceptaWhatsapp: true })
       .expect(200);
   });
 
   afterAll(() => app.close());
 
-  const avisar = (agente: Agente, clienteId: number) =>
-    agente.post(`/api/comercios/1/clientes/${clienteId}/whatsapp/aviso-deuda`);
+  const avisar = (agente: Agente, clienteId: string) =>
+    agente.post(
+      `/api/comercios/${COMERCIO}/clientes/${clienteId}/whatsapp/aviso-deuda`,
+    );
 
   it('el dueño le avisa: sale con el nombre, el comercio y lo que debe', async () => {
     const saldo = await saldoDe(dueno, carlos);
@@ -217,7 +220,7 @@ describe('WhatsApp: aviso de deuda', () => {
 
     // Y queda en el historial del cliente, primero.
     const { body: historial } = await dueno
-      .get(`/api/comercios/1/clientes/${carlos}/whatsapp`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${carlos}/whatsapp`)
       .expect(200);
     expect(historial[0]).toMatchObject({
       id: body.mensaje.id,
@@ -241,7 +244,7 @@ describe('WhatsApp: aviso de deuda', () => {
 
   it('si no debe nada: 409', async () => {
     const { body: nuevo } = await dueno
-      .post('/api/comercios/1/clientes')
+      .post(`/api/comercios/${COMERCIO}/clientes`)
       .send({
         nombre: 'Al Día',
         telefono: '11 4000-0010',
@@ -267,7 +270,7 @@ describe('WhatsApp: aviso de deuda', () => {
       mensaje: { estado: 'FALLIDO', error: rechazo },
     });
     const { body: historial } = await dueno
-      .get(`/api/comercios/1/clientes/${carlos}/whatsapp`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${carlos}/whatsapp`)
       .expect(200);
     expect(historial[0]).toMatchObject({ estado: 'FALLIDO', error: rechazo });
   });
@@ -279,8 +282,8 @@ describe('WhatsApp: comprobantes automáticos', () => {
   let dueno: Agente;
   let canal: CanalSimulado;
   let eventos: Eventos;
-  let carlos: number;
-  let lucia: number;
+  let carlos: string;
+  let lucia: string;
   let alfajor: number;
 
   beforeAll(async () => {
@@ -293,7 +296,7 @@ describe('WhatsApp: comprobantes automáticos', () => {
     lucia = await idDeCliente(dueno, 'Lucía Fernández');
     alfajor = await idDeProducto(dueno, 'Alfajor triple');
     await dueno
-      .patch(`/api/comercios/1/clientes/${carlos}`)
+      .patch(`/api/comercios/${COMERCIO}/clientes/${carlos}`)
       .send({ aceptaWhatsapp: true })
       .expect(200);
   });
@@ -301,12 +304,14 @@ describe('WhatsApp: comprobantes automáticos', () => {
   afterAll(() => app.close());
 
   const vender = (datos: object) =>
-    dueno.post('/api/comercios/1/ventas').send(datos);
-  const cobrar = (clienteId: number, datos: object) =>
-    dueno.post(`/api/comercios/1/clientes/${clienteId}/pagos`).send(datos);
-  const ultimoRegistro = (clienteId: number) =>
+    dueno.post(`/api/comercios/${COMERCIO}/ventas`).send(datos);
+  const cobrar = (clienteId: string, datos: object) =>
+    dueno
+      .post(`/api/comercios/${COMERCIO}/clientes/${clienteId}/pagos`)
+      .send(datos);
+  const ultimoRegistro = (clienteId: string) =>
     app.get(PrismaService).mensajeWhatsapp.findFirst({
-      where: { clienteId },
+      where: { cliente: { idPublico: clienteId } },
       orderBy: { id: 'desc' },
     });
   const pesos = (importe: string) =>
@@ -392,7 +397,9 @@ describe('WhatsApp: comprobantes automáticos', () => {
     }).expect(201);
     await eventos.terminarPendientes();
 
-    await dueno.get(`/api/comercios/1/ventas/${venta.id}`).expect(200);
+    await dueno
+      .get(`/api/comercios/${COMERCIO}/ventas/${venta.id}`)
+      .expect(200);
   });
 });
 
@@ -402,7 +409,7 @@ describe('WhatsApp: recordatorio del plazo', () => {
   let dueno: Agente;
   let canal: CanalSimulado;
   let recordatorios: RecordatoriosPlazo;
-  let carlos: number;
+  let carlos: string;
   const manana = hoyEnArgentina(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
   beforeAll(async () => {
@@ -417,12 +424,12 @@ describe('WhatsApp: recordatorio del plazo', () => {
     // Lucía tiene un plazo que ya venció (del ejemplo): a ella no.
     for (const cliente of [carlos, lucia]) {
       await dueno
-        .patch(`/api/comercios/1/clientes/${cliente}`)
+        .patch(`/api/comercios/${COMERCIO}/clientes/${cliente}`)
         .send({ aceptaWhatsapp: true })
         .expect(200);
     }
     await dueno
-      .put(`/api/comercios/1/clientes/${carlos}/credito`)
+      .put(`/api/comercios/${COMERCIO}/clientes/${carlos}/credito`)
       .send({
         habilitado: true,
         limiteMonto: '50000',
@@ -444,7 +451,7 @@ describe('WhatsApp: recordatorio del plazo', () => {
 
   it('le recuerda al que tiene un plazo que vence mañana: la fecha y lo que le falta', async () => {
     const { body: credito } = await dueno
-      .get(`/api/comercios/1/clientes/${carlos}/credito`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${carlos}/credito`)
       .expect(200);
 
     const resumen = await recordatorios.revisar({ aunqueNoSeaLaHora: true });
@@ -471,11 +478,13 @@ describe('WhatsApp: recordatorio del plazo', () => {
 
   it('el dueño los puede mandar a mano; un empleado no', async () => {
     const { body } = await dueno
-      .post('/api/comercios/1/whatsapp/recordatorios')
+      .post(`/api/comercios/${COMERCIO}/whatsapp/recordatorios`)
       .expect(200);
     expect(body).toEqual(NADA);
 
     const empleado = await iniciarSesion(app, EMPLEADO);
-    await empleado.post('/api/comercios/1/whatsapp/recordatorios').expect(403);
+    await empleado
+      .post(`/api/comercios/${COMERCIO}/whatsapp/recordatorios`)
+      .expect(403);
   });
 });

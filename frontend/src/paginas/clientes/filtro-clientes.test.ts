@@ -8,8 +8,7 @@ function cliente(
   activo = true,
 ): Cliente {
   return {
-    id,
-    idPublico: `c${String(id).padStart(11, '0')}`,
+    id: `c${String(id).padStart(11, '0')}`,
     nombre,
     saldo,
     activo,

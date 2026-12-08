@@ -20,15 +20,10 @@ import estilos from './Libreta.module.css';
  * se abre su detalle, desde donde se puede anular o corregir.
  */
 export function Libreta() {
-  // En la dirección va el código al azar del cliente: primero se busca
-  // quién es, y con eso se trae su cuenta.
+  // En la dirección va el código al azar del cliente, el mismo que usa la
+  // API: con eso se pide su cuenta directamente.
   const { clienteRef = '' } = useParams();
   const { comercio } = useComercio();
-  const cliente = useQuery({
-    queryKey: ['clientes', comercio.id, 'ref', clienteRef],
-    queryFn: () => api.clientes.porIdPublico(comercio.id, clienteRef),
-  });
-  const id = cliente.data?.id ?? 0;
   const [fechas, setFechas] = useState({ desde: '', hasta: '' });
   const [ventaAbierta, setVentaAbierta] = useState<number | null>(null);
   const filtro = {
@@ -37,9 +32,9 @@ export function Libreta() {
   };
 
   const cuenta = useQuery({
-    queryKey: ['cuenta', comercio.id, id, filtro],
-    queryFn: () => api.clientes.cuenta(comercio.id, id, filtro),
-    enabled: Number.isInteger(id) && id > 0,
+    queryKey: ['cuenta', comercio.id, clienteRef, filtro],
+    queryFn: () => api.clientes.cuenta(comercio.id, clienteRef, filtro),
+    enabled: clienteRef !== '',
     // Al cambiar las fechas se sigue viendo la libreta anterior mientras
     // llega la nueva (sin parpadeo).
     placeholderData: (anterior) => anterior,
@@ -71,11 +66,7 @@ export function Libreta() {
           )}
         </div>
 
-        {cliente.isError ? (
-          <MensajeError error={cliente.error} />
-        ) : (
-          cuenta.isPending && <Cargando />
-        )}
+        {cuenta.isPending && <Cargando />}
         {cuenta.isError && (
           <MensajeError
             error={cuenta.error}

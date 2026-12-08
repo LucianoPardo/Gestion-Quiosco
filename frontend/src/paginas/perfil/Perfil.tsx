@@ -78,7 +78,7 @@ export function Perfil() {
                 {perfil.cuentasCliente.map((c) => (
                   <li key={c.comercioId}>
                     <Link
-                      to={`/mi-cuenta/comercios/${c.idPublico}`}
+                      to={`/mi-cuenta/comercios/${c.comercioId}`}
                       className={estilos.comercio}
                     >
                       <Store size={20} aria-hidden />

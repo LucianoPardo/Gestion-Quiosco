@@ -1,8 +1,8 @@
-import { Controller, Get, Param, Post } from '@nestjs/common';
+import { Controller, Get, Post } from '@nestjs/common';
+import { IdComercio, IdCliente } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { idSchema } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { AvisosService } from './avisos.service.js';
 import type {
@@ -24,8 +24,8 @@ export class WhatsappController {
   @PermisoComercio('cobrar')
   @Post('aviso-deuda')
   avisarDeuda(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
     @CurrentUser('id') usuarioId: number,
   ): Promise<ResultadoAvisoRespuesta> {
     return this.avisos.avisarDeuda(comercioId, clienteId, usuarioId);
@@ -39,8 +39,8 @@ export class WhatsappController {
   @PermisoComercio('ver')
   @Get()
   historial(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
   ): Promise<MensajeWhatsappRespuesta[]> {
     return this.avisos.historial(comercioId, clienteId);
   }

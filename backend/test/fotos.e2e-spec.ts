@@ -9,7 +9,7 @@ import {
   PASSWORD_DEMO,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 /** Un "JPG" mínimo: lo que importa para la API es que empiece con su firma. */
 const JPG = Buffer.from([
@@ -44,7 +44,7 @@ describe('Fotos de perfil', () => {
   async function clienteConCuenta(nombre: string, email: string) {
     const clienteId = await idDeCliente(dueno, nombre);
     const { body } = await dueno
-      .post(`/api/comercios/1/clientes/${clienteId}/codigo`)
+      .post(`/api/comercios/${COMERCIO}/clientes/${clienteId}/codigo`)
       .expect(201);
     const agente = request.agent(app.getHttpServer());
     await agente
@@ -154,7 +154,7 @@ describe('Fotos de perfil', () => {
 
   it('el dueño y los empleados del comercio se ven entre ellos', async () => {
     const { body: empleados } = await dueno
-      .get('/api/comercios/1/empleados')
+      .get(`/api/comercios/${COMERCIO}/empleados`)
       .expect(200);
     const tomas = empleados.find(
       (e: { nombre: string }) => e.nombre === 'Tomás Herrera',
@@ -171,7 +171,7 @@ describe('Fotos de perfil', () => {
     fotoLucia = (await subir(lucia, JPG).expect(200)).body.foto;
 
     const { body: clientes } = await dueno
-      .get('/api/comercios/1/clientes')
+      .get(`/api/comercios/${COMERCIO}/clientes`)
       .expect(200);
     const fotoDe = (nombre: string) =>
       clientes.find((c: { nombre: string }) => c.nombre === nombre).foto;
@@ -200,12 +200,12 @@ describe('Fotos de perfil', () => {
 
   it('un empleado dado de baja ya no ve las fotos del comercio', async () => {
     const { body: empleados } = await dueno
-      .get('/api/comercios/1/empleados')
+      .get(`/api/comercios/${COMERCIO}/empleados`)
       .expect(200);
     const tomas = empleados.find(
       (e: { nombre: string }) => e.nombre === 'Tomás Herrera',
     );
-    const ruta = `/api/comercios/1/empleados/${tomas.id}`;
+    const ruta = `/api/comercios/${COMERCIO}/empleados/${tomas.id}`;
 
     await dueno.patch(ruta).send({ activo: false }).expect(200);
     await empleado.get(fotoDueno).expect(404);

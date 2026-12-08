@@ -30,12 +30,14 @@ import type {
 } from './pagos.schemas.js';
 
 const PERSONA = { select: { id: true, nombre: true } } as const;
+/** Del cliente sale su código, no el id de la base. */
+const CLIENTE = { select: { idPublico: true, nombre: true } } as const;
 
 const CAMPOS_PAGO = {
   id: true,
   numero: true,
   creadoEn: true,
-  cliente: PERSONA,
+  cliente: CLIENTE,
   monto: true,
   medio: true,
   nota: true,
@@ -53,7 +55,7 @@ function aRespuesta(fila: FilaPago): PagoRespuesta {
     id: fila.id,
     numero: fila.numero,
     creadoEn: fila.creadoEn,
-    cliente: fila.cliente,
+    cliente: { id: fila.cliente.idPublico, nombre: fila.cliente.nombre },
     monto: formatearImporte(fila.monto),
     medio: fila.medio,
     nota: fila.nota,
@@ -210,7 +212,8 @@ export class PagosService {
   ): Promise<Pagina<PagoRespuesta>> {
     const where: Prisma.PagoWhereInput = {
       comercioId,
-      clienteId: filtro.clienteId,
+      // Por el código: el de un cliente de otro comercio no encuentra nada.
+      cliente: filtro.clienteId ? { idPublico: filtro.clienteId } : undefined,
       medio: filtro.medio,
       estado: filtro.estado,
       creadoEn: rangoDeDias(filtro.desde, filtro.hasta),

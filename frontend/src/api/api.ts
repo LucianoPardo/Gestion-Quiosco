@@ -6,6 +6,7 @@ import type {
   CambiosEmpleado,
   CambiosProducto,
   Cliente,
+  Codigo,
   CodigoPersonal,
   Comercio,
   ComercioDelCliente,
@@ -80,25 +81,25 @@ export const api = {
     quitarFoto: () => pedir<Perfil>('DELETE', '/auth/yo/foto'),
   },
 
-  resumen: (comercioId: number) =>
+  resumen: (comercioId: Codigo) =>
     pedir<Resumen>('GET', `/comercios/${comercioId}/resumen`),
   /** Resumen de un mes ("AAAA-MM"). */
-  resumenDelMes: (comercioId: number, mes: string) =>
+  resumenDelMes: (comercioId: Codigo, mes: string) =>
     pedir<ResumenDelMes>('GET', `/comercios/${comercioId}/resumen/mes`, {
       consulta: { mes },
     }),
 
   productos: {
-    listar: (comercioId: number, filtro: FiltroListado = {}) =>
+    listar: (comercioId: Codigo, filtro: FiltroListado = {}) =>
       pedir<Producto[]>('GET', `/comercios/${comercioId}/productos`, {
         consulta: { ...filtro },
       }),
-    crear: (comercioId: number, datos: NuevoProducto) =>
+    crear: (comercioId: Codigo, datos: NuevoProducto) =>
       pedir<Producto>('POST', `/comercios/${comercioId}/productos`, {
         cuerpo: datos,
       }),
     modificar: (
-      comercioId: number,
+      comercioId: Codigo,
       productoId: number,
       cambios: CambiosProducto,
     ) =>
@@ -110,25 +111,19 @@ export const api = {
   },
 
   clientes: {
-    listar: (comercioId: number, filtro: FiltroListado = {}) =>
+    listar: (comercioId: Codigo, filtro: FiltroListado = {}) =>
       pedir<Cliente[]>('GET', `/comercios/${comercioId}/clientes`, {
         consulta: { ...filtro },
       }),
-    obtener: (comercioId: number, clienteId: number) =>
+    obtener: (comercioId: Codigo, clienteId: Codigo) =>
       pedir<Cliente>('GET', `/comercios/${comercioId}/clientes/${clienteId}`),
-    /** Por el código de la dirección (/panel/clientes/...). */
-    porIdPublico: (comercioId: number, idPublico: string) =>
-      pedir<Cliente>(
-        'GET',
-        `/comercios/${comercioId}/clientes/ref/${encodeURIComponent(idPublico)}`,
-      ),
-    crear: (comercioId: number, datos: NuevoCliente) =>
+    crear: (comercioId: Codigo, datos: NuevoCliente) =>
       pedir<Cliente>('POST', `/comercios/${comercioId}/clientes`, {
         cuerpo: datos,
       }),
     modificar: (
-      comercioId: number,
-      clienteId: number,
+      comercioId: Codigo,
+      clienteId: Codigo,
       cambios: CambiosCliente,
     ) =>
       pedir<Cliente>(
@@ -138,8 +133,8 @@ export const api = {
       ),
     /** La "libreta": compras y pagos con el saldo después de cada uno. */
     cuenta: (
-      comercioId: number,
-      clienteId: number,
+      comercioId: Codigo,
+      clienteId: Codigo,
       filtro: FiltroFechas = {},
     ) =>
       pedir<CuentaCorriente>(
@@ -147,14 +142,14 @@ export const api = {
         `/comercios/${comercioId}/clientes/${clienteId}/cuenta`,
         { consulta: { ...filtro } },
       ),
-    credito: (comercioId: number, clienteId: number) =>
+    credito: (comercioId: Codigo, clienteId: Codigo) =>
       pedir<Credito>(
         'GET',
         `/comercios/${comercioId}/clientes/${clienteId}/credito`,
       ),
     fijarCredito: (
-      comercioId: number,
-      clienteId: number,
+      comercioId: Codigo,
+      clienteId: Codigo,
       datos: FijarCredito,
     ) =>
       pedir<Credito>(
@@ -163,8 +158,8 @@ export const api = {
         { cuerpo: datos },
       ),
     fijarSaldoInicial: (
-      comercioId: number,
-      clienteId: number,
+      comercioId: Codigo,
+      clienteId: Codigo,
       datos: { monto: string; motivo: string },
     ) =>
       pedir<Cliente>(
@@ -172,30 +167,30 @@ export const api = {
         `/comercios/${comercioId}/clientes/${clienteId}/saldo-inicial`,
         { cuerpo: datos },
       ),
-    generarCodigo: (comercioId: number, clienteId: number) =>
+    generarCodigo: (comercioId: Codigo, clienteId: Codigo) =>
       pedir<{ codigo: string }>(
         'POST',
         `/comercios/${comercioId}/clientes/${clienteId}/codigo`,
       ),
     /** Separa la cuenta unida a la ficha (solo el dueño). */
-    desvincular: (comercioId: number, clienteId: number) =>
+    desvincular: (comercioId: Codigo, clienteId: Codigo) =>
       pedir<Cliente>(
         'POST',
         `/comercios/${comercioId}/clientes/${clienteId}/desvincular`,
       ),
     /** De quién es el código que pasó el cliente (no lo gasta). */
-    consultarCodigo: (comercioId: number, codigo: string) =>
+    consultarCodigo: (comercioId: Codigo, codigo: string) =>
       pedir<CuentaPorCodigo>(
         'POST',
         `/comercios/${comercioId}/clientes/consultar-codigo`,
         { cuerpo: { codigo } },
       ),
     /** Lo agrega con el código de su cuenta (o lo une a su ficha). */
-    agregarConCodigo: (comercioId: number, datos: AgregarConCodigo) =>
+    agregarConCodigo: (comercioId: Codigo, datos: AgregarConCodigo) =>
       pedir<Cliente>('POST', `/comercios/${comercioId}/clientes/con-codigo`, {
         cuerpo: datos,
       }),
-    frecuentes: (comercioId: number, clienteId: number) =>
+    frecuentes: (comercioId: Codigo, clienteId: Codigo) =>
       pedir<ProductoFrecuente[]>(
         'GET',
         `/comercios/${comercioId}/clientes/${clienteId}/frecuentes`,
@@ -203,17 +198,17 @@ export const api = {
   },
 
   pagos: {
-    registrar: (comercioId: number, clienteId: number, pago: NuevoPago) =>
+    registrar: (comercioId: Codigo, clienteId: Codigo, pago: NuevoPago) =>
       pedir<PagoRegistrado>(
         'POST',
         `/comercios/${comercioId}/clientes/${clienteId}/pagos`,
         { cuerpo: pago },
       ),
-    listar: (comercioId: number, filtro: FiltroPagos = {}) =>
+    listar: (comercioId: Codigo, filtro: FiltroPagos = {}) =>
       pedir<Pagina<Pago>>('GET', `/comercios/${comercioId}/pagos`, {
         consulta: { ...filtro },
       }),
-    anular: (comercioId: number, pagoId: number, motivo: string) =>
+    anular: (comercioId: Codigo, pagoId: number, motivo: string) =>
       pedir<PagoAnulado>(
         'POST',
         `/comercios/${comercioId}/pagos/${pagoId}/anular`,
@@ -223,43 +218,43 @@ export const api = {
 
   whatsapp: {
     /** Le manda al cliente un aviso de lo que debe. */
-    avisarDeuda: (comercioId: number, clienteId: number) =>
+    avisarDeuda: (comercioId: Codigo, clienteId: Codigo) =>
       pedir<ResultadoAviso>(
         'POST',
         `/comercios/${comercioId}/clientes/${clienteId}/whatsapp/aviso-deuda`,
       ),
     /** Manda ya los recordatorios de los plazos por vencer (solo el dueño). */
-    mandarRecordatorios: (comercioId: number) =>
+    mandarRecordatorios: (comercioId: Codigo) =>
       pedir<ResumenRecordatorios>(
         'POST',
         `/comercios/${comercioId}/whatsapp/recordatorios`,
       ),
     /** Los últimos mensajes que se le intentaron mandar. */
-    historial: (comercioId: number, clienteId: number) =>
+    historial: (comercioId: Codigo, clienteId: Codigo) =>
       pedir<MensajeWhatsapp[]>(
         'GET',
         `/comercios/${comercioId}/clientes/${clienteId}/whatsapp`,
       ),
   },
   ventas: {
-    registrar: (comercioId: number, venta: NuevaVenta) =>
+    registrar: (comercioId: Codigo, venta: NuevaVenta) =>
       pedir<VentaDetalle>('POST', `/comercios/${comercioId}/ventas`, {
         cuerpo: venta,
       }),
-    listar: (comercioId: number, filtro: FiltroVentas = {}) =>
+    listar: (comercioId: Codigo, filtro: FiltroVentas = {}) =>
       pedir<Pagina<VentaResumen>>('GET', `/comercios/${comercioId}/ventas`, {
         consulta: { ...filtro },
       }),
-    obtener: (comercioId: number, ventaId: number) =>
+    obtener: (comercioId: Codigo, ventaId: number) =>
       pedir<VentaDetalle>('GET', `/comercios/${comercioId}/ventas/${ventaId}`),
-    anular: (comercioId: number, ventaId: number, motivo: string) =>
+    anular: (comercioId: Codigo, ventaId: number, motivo: string) =>
       pedir<VentaDetalle>(
         'POST',
         `/comercios/${comercioId}/ventas/${ventaId}/anular`,
         { cuerpo: { motivo } },
       ),
     /** Devuelve la venta nueva (la correcta). */
-    corregir: (comercioId: number, ventaId: number, datos: CorregirVenta) =>
+    corregir: (comercioId: Codigo, ventaId: number, datos: CorregirVenta) =>
       pedir<VentaDetalle>(
         'POST',
         `/comercios/${comercioId}/ventas/${ventaId}/corregir`,
@@ -268,23 +263,23 @@ export const api = {
   },
 
   comercio: {
-    obtener: (comercioId: number) =>
+    obtener: (comercioId: Codigo) =>
       pedir<Comercio>('GET', `/comercios/${comercioId}`),
-    modificar: (comercioId: number, cambios: CambiosComercio) =>
+    modificar: (comercioId: Codigo, cambios: CambiosComercio) =>
       pedir<Comercio>('PATCH', `/comercios/${comercioId}`, {
         cuerpo: cambios,
       }),
   },
 
   empleados: {
-    listar: (comercioId: number) =>
+    listar: (comercioId: Codigo) =>
       pedir<Empleado[]>('GET', `/comercios/${comercioId}/empleados`),
-    crear: (comercioId: number, datos: NuevoEmpleado) =>
+    crear: (comercioId: Codigo, datos: NuevoEmpleado) =>
       pedir<Empleado>('POST', `/comercios/${comercioId}/empleados`, {
         cuerpo: datos,
       }),
     /** De quién es el código personal (sin gastarlo). */
-    consultarCodigo: (comercioId: number, codigo: string) =>
+    consultarCodigo: (comercioId: Codigo, codigo: string) =>
       pedir<{ nombre: string }>(
         'POST',
         `/comercios/${comercioId}/empleados/consultar-codigo`,
@@ -292,14 +287,14 @@ export const api = {
       ),
     /** Agrega como empleado a alguien que ya tiene cuenta, con su código. */
     agregarConCodigo: (
-      comercioId: number,
+      comercioId: Codigo,
       datos: { codigo: string; permisos: Permisos },
     ) =>
       pedir<Empleado>('POST', `/comercios/${comercioId}/empleados/con-codigo`, {
         cuerpo: datos,
       }),
     modificar: (
-      comercioId: number,
+      comercioId: Codigo,
       empleadoId: number,
       cambios: CambiosEmpleado,
     ) =>
@@ -309,7 +304,7 @@ export const api = {
         { cuerpo: cambios },
       ),
     restablecerPassword: (
-      comercioId: number,
+      comercioId: Codigo,
       empleadoId: number,
       password: string,
     ) =>
@@ -333,11 +328,11 @@ export const api = {
     /** Los comercios donde es cliente, con cuánto debe en cada uno. */
     comercios: () => pedir<ComercioDelCliente[]>('GET', '/mi-cuenta/comercios'),
     /** Su libreta en un comercio (sin las notas internas). */
-    cuenta: (comercioId: number, filtro: FiltroFechas = {}) =>
+    cuenta: (comercioId: Codigo, filtro: FiltroFechas = {}) =>
       pedir<CuentaCorriente>('GET', `/mi-cuenta/comercios/${comercioId}`, {
         consulta: { ...filtro },
       }),
-    compra: (comercioId: number, ventaId: number) =>
+    compra: (comercioId: Codigo, ventaId: number) =>
       pedir<CompraDetalle>(
         'GET',
         `/mi-cuenta/comercios/${comercioId}/ventas/${ventaId}`,

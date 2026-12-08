@@ -3,23 +3,18 @@ import {
   Controller,
   Get,
   HttpCode,
-  Param,
   Patch,
   Post,
   Put,
   Query,
 } from '@nestjs/common';
+import { IdComercio, IdCliente } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { Throttle } from '@nestjs/throttler';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
-import {
-  filtroListadoSchema,
-  idSchema,
-  type FiltroListado,
-} from '../comun/esquemas.js';
-import { idPublicoSchema } from '../comun/id-publico.js';
+import { filtroListadoSchema, type FiltroListado } from '../comun/esquemas.js';
 import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { ClientesService } from './clientes.service.js';
@@ -61,32 +56,18 @@ export class ClientesController {
   @PermisoComercio('ver')
   @Get()
   listar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Query({ schema: filtroListadoSchema }) filtro: FiltroListado,
   ): Promise<ClienteRespuesta[]> {
     return this.clientes.listar(comercioId, filtro);
-  }
-
-  @ApiOperation({
-    summary: 'Ver un cliente por el código de su dirección',
-    description:
-      'El código al azar que va en /panel/clientes/... en lugar del id (que es un contador y dejaría ver cuántos clientes hay).',
-  })
-  @PermisoComercio('ver')
-  @Get('ref/:idPublico')
-  obtenerPorIdPublico(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('idPublico', { schema: idPublicoSchema }) idPublico: string,
-  ): Promise<ClienteRespuesta> {
-    return this.clientes.obtenerPorIdPublico(comercioId, idPublico);
   }
 
   @ApiOperation({ summary: 'Ver un cliente con su saldo' })
   @PermisoComercio('ver')
   @Get(':clienteId')
   obtener(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
   ): Promise<ClienteRespuesta> {
     return this.clientes.obtener(comercioId, clienteId);
   }
@@ -99,8 +80,8 @@ export class ClientesController {
   @PermisoComercio('ver')
   @Get(':clienteId/frecuentes')
   frecuentes(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
   ): Promise<ProductoFrecuente[]> {
     return this.clientes.frecuentes(comercioId, clienteId);
   }
@@ -113,8 +94,8 @@ export class ClientesController {
   @PermisoComercio('ver')
   @Get(':clienteId/cuenta')
   cuenta(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
     @Query({ schema: filtroCuentaSchema }) filtro: FiltroCuenta,
   ): Promise<CuentaCorriente> {
     return this.cuentas.obtener(comercioId, clienteId, filtro);
@@ -128,7 +109,7 @@ export class ClientesController {
   @PermisoComercio('gestionarClientes')
   @Post()
   crear(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @CurrentUser() usuario: UsuarioAutenticado,
     @Body({ schema: crearClienteSchema }) datos: CrearCliente,
   ): Promise<ClienteRespuesta> {
@@ -146,7 +127,7 @@ export class ClientesController {
   @Post('consultar-codigo')
   @HttpCode(200)
   consultarCodigo(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Body({ schema: consultarCodigoSchema }) datos: ConsultarCodigo,
   ): Promise<CuentaPorCodigo> {
     return this.clientes.consultarCodigo(comercioId, datos.codigo);
@@ -161,7 +142,7 @@ export class ClientesController {
   @Throttle(LIMITE_INTENTOS)
   @Post('con-codigo')
   agregarConCodigo(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @CurrentUser() usuario: UsuarioAutenticado,
     @Body({ schema: agregarConCodigoSchema }) datos: AgregarConCodigo,
   ): Promise<ClienteRespuesta> {
@@ -175,8 +156,8 @@ export class ClientesController {
   @PermisoComercio('gestionarClientes')
   @Patch(':clienteId')
   modificar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: modificarClienteSchema }) datos: ModificarCliente,
   ): Promise<ClienteRespuesta> {
@@ -191,8 +172,8 @@ export class ClientesController {
   @PermisoComercio('administrar')
   @Put(':clienteId/saldo-inicial')
   fijarSaldoInicial(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: fijarSaldoInicialSchema }) datos: FijarSaldoInicial,
   ): Promise<ClienteRespuesta> {
@@ -212,8 +193,8 @@ export class ClientesController {
   @PermisoComercio('gestionarClientes')
   @Post(':clienteId/codigo')
   generarCodigo(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
     @CurrentUser('id') usuarioId: number,
   ): Promise<CodigoVinculacionRespuesta> {
     return this.clientes.generarCodigoVinculacion(
@@ -232,8 +213,8 @@ export class ClientesController {
   @Post(':clienteId/desvincular')
   @HttpCode(200)
   desvincular(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
     @CurrentUser('id') usuarioId: number,
   ): Promise<ClienteRespuesta> {
     return this.clientes.desvincularCuenta(comercioId, clienteId, usuarioId);

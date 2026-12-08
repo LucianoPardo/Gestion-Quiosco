@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idPublicoSchema } from '../comun/id-publico.js';
 import { importePositivoSchema } from '../comun/dinero.js';
 import {
   MENSAJE_SIN_CAMBIOS,
@@ -68,9 +69,11 @@ export type ModificarCliente = z.infer<typeof modificarClienteSchema>;
 
 /** Lo que la API devuelve de un cliente. */
 export interface ClienteRespuesta {
-  id: number;
-  /** Lo que va en la dirección (/panel/clientes/...), en lugar del id. */
-  idPublico: string;
+  /**
+   * Su código: 12 letras y números al azar. Es lo que va en las direcciones
+   * (de la API y de la página). El id de la base no sale nunca.
+   */
+  id: string;
   nombre: string;
   telefono: string | null;
   direccion: string | null;
@@ -131,10 +134,10 @@ export interface CuentaPorCodigo {
 export const agregarConCodigoSchema = z
   .strictObject({
     codigo: codigoVinculacionSchema,
-    clienteId: z.number().int().positive().optional().meta({
+    clienteId: idPublicoSchema.optional().meta({
       description:
         'Si ya lo tenían anotado: la ficha (sin cuenta) a la que se une. Conserva su deuda y sus compras. Sin esto, se crea una ficha nueva.',
-      example: 12,
+      example: '0b5d1e93a7c4',
     }),
     saldoInicial: importePositivoSchema.optional().meta({
       description:
@@ -177,7 +180,8 @@ export interface MovimientoCuenta {
 
 /** Cuenta corriente de un cliente: como la hoja de la libreta. */
 export interface CuentaCorriente {
-  cliente: { id: number; nombre: string; activo: boolean };
+  /** id: el código del cliente, no el de la base. */
+  cliente: { id: string; nombre: string; activo: boolean };
   /** Lo que debe hoy. */
   saldo: string;
   credito: CreditoRespuesta;

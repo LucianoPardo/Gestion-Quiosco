@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
 import type {
@@ -7,22 +8,33 @@ import type {
 } from './comercios.schemas.js';
 
 const CAMPOS_COMERCIO = {
-  id: true,
+  idPublico: true,
   nombre: true,
   direccion: true,
   creadoEn: true,
 } as const;
+
+type FilaComercio = Prisma.ComercioGetPayload<{
+  select: typeof CAMPOS_COMERCIO;
+}>;
+
+/** Hacia afuera, el id del comercio es su código (no el de la base). */
+function aRespuesta({ idPublico, ...resto }: FilaComercio): ComercioRespuesta {
+  return { id: idPublico, ...resto };
+}
 
 @Injectable()
 export class ComerciosService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** El permiso ya verificó que el comercio existe y está activo. */
-  obtener(comercioId: number): Promise<ComercioRespuesta> {
-    return this.prisma.comercio.findUniqueOrThrow({
-      where: { id: comercioId },
-      select: CAMPOS_COMERCIO,
-    });
+  async obtener(comercioId: number): Promise<ComercioRespuesta> {
+    return aRespuesta(
+      await this.prisma.comercio.findUniqueOrThrow({
+        where: { id: comercioId },
+        select: CAMPOS_COMERCIO,
+      }),
+    );
   }
 
   modificar(
@@ -39,7 +51,7 @@ export class ComerciosService {
         { nombre: actual.nombre, direccion: actual.direccion },
         datos,
       );
-      if (!cambios) return actual;
+      if (!cambios) return aRespuesta(actual);
 
       const actualizado = await tx.comercio.update({
         where: { id: comercioId },
@@ -54,7 +66,7 @@ export class ComerciosService {
         entidadId: comercioId,
         ...cambios,
       });
-      return actualizado;
+      return aRespuesta(actualizado);
     });
   }
 }

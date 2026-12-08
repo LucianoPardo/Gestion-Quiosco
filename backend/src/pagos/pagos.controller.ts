@@ -7,6 +7,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { IdComercio, IdCliente } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
@@ -38,8 +39,8 @@ export class PagosController {
   @PermisoComercio('cobrar')
   @Post('clientes/:clienteId/pagos')
   registrar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: registrarPagoSchema }) datos: RegistrarPago,
   ): Promise<PagoRegistrado> {
@@ -55,7 +56,7 @@ export class PagosController {
   @Post('pagos/:pagoId/anular')
   @HttpCode(200)
   anular(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Param('pagoId', { schema: idSchema }) pagoId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: anularSchema }) datos: Anular,
@@ -71,7 +72,7 @@ export class PagosController {
   @PermisoComercio('ver')
   @Get('pagos')
   listar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Query({ schema: filtroPagosSchema }) filtro: FiltroPagos,
   ): Promise<Pagina<PagoRespuesta>> {
     return this.pagos.listar(comercioId, filtro);

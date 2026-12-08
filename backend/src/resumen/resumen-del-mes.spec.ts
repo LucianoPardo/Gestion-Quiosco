@@ -110,13 +110,13 @@ describe('armarResumenDelMes', () => {
   it('los clientes que más compraron, por importe (sin consumidor final)', () => {
     expect(resumen.clientes).toEqual([
       {
-        idPublico: BETO.idPublico,
+        id: BETO.idPublico,
         nombre: 'Beto',
         importe: '6300.00',
         compras: 1,
       },
       {
-        idPublico: ANA.idPublico,
+        id: ANA.idPublico,
         nombre: 'Ana',
         importe: '1500.00',
         compras: 1,

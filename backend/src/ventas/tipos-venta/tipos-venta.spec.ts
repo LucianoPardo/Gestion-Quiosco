@@ -25,7 +25,12 @@ vi.mock('../../credito/estado-credito.js', () => ({ leerCredito: vi.fn() }));
 
 const $ = (valor: string) => new Prisma.Decimal(valor);
 const tx = {} as Prisma.TransactionClient;
-const carlos = { id: 2, nombre: 'Carlos Ruiz', activo: true };
+const carlos = {
+  id: 2,
+  idPublico: 'cccccccccccc',
+  nombre: 'Carlos Ruiz',
+  activo: true,
+};
 
 /** Simula el crédito de un cliente con límite de 50.000 que debe `saldo`. */
 function creditoConLimite(saldo: string) {

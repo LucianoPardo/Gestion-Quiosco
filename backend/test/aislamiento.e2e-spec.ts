@@ -8,7 +8,7 @@ import {
   PASSWORD_DEMO,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 type Metodo = 'get' | 'post' | 'put' | 'patch';
 type Pedido = [Metodo, string, object?];
@@ -25,11 +25,10 @@ describe('Aislamiento entre comercios', () => {
   let app: NestExpressApplication;
   let duenoA: Agente;
   let duenoB: Agente;
-  let comercioB: number;
+  let comercioB: string;
   let productoB: number;
-  // Datos del comercio de ejemplo (A = comercio 1).
-  let clienteA: number;
-  let refClienteA: string;
+  // Datos del comercio de ejemplo (A).
+  let clienteA: string;
   let productoA: number;
   let ventaA: number;
   let pagoA: number;
@@ -40,13 +39,13 @@ describe('Aislamiento entre comercios', () => {
   /** Todo lo de A que no tiene que cambiar, en un texto para comparar. */
   async function fotoDeA(): Promise<string> {
     const rutas = [
-      '/api/comercios/1',
-      '/api/comercios/1/clientes?incluirInactivos=true',
-      '/api/comercios/1/productos?incluirInactivos=true',
-      '/api/comercios/1/ventas',
-      '/api/comercios/1/pagos',
-      '/api/comercios/1/empleados',
-      `/api/comercios/1/clientes/${clienteA}/credito`,
+      `/api/comercios/${COMERCIO}`,
+      `/api/comercios/${COMERCIO}/clientes?incluirInactivos=true`,
+      `/api/comercios/${COMERCIO}/productos?incluirInactivos=true`,
+      `/api/comercios/${COMERCIO}/ventas`,
+      `/api/comercios/${COMERCIO}/pagos`,
+      `/api/comercios/${COMERCIO}/empleados`,
+      `/api/comercios/${COMERCIO}/clientes/${clienteA}/credito`,
     ];
     const partes = [];
     for (const ruta of rutas) {
@@ -83,7 +82,7 @@ describe('Aislamiento entre comercios', () => {
         nombreComercio: 'Kiosco de Bruno',
       })
       .expect(201);
-    comercioB = (perfil as { comercios: { id: number }[] }).comercios[0].id;
+    comercioB = (perfil as { comercios: { id: string }[] }).comercios[0].id;
     const { body: producto } = await duenoB
       .post(`/api/comercios/${comercioB}/productos`)
       .send({ nombre: 'Alfajor', precio: '1000.00', costo: '700.00' })
@@ -92,24 +91,28 @@ describe('Aislamiento entre comercios', () => {
 
     const lista = async <T>(ruta: string) =>
       (await duenoA.get(ruta).expect(200)).body as T;
-    const clientes = await lista<
-      { id: number; idPublico: string; nombre: string }[]
-    >('/api/comercios/1/clientes?incluirInactivos=true');
+    const clientes = await lista<{ id: string; nombre: string }[]>(
+      `/api/comercios/${COMERCIO}/clientes?incluirInactivos=true`,
+    );
     const productos = await lista<{ id: number; nombre: string }[]>(
-      '/api/comercios/1/productos',
+      `/api/comercios/${COMERCIO}/productos`,
     );
     const carlos = clientes.find((c) => c.nombre === 'Carlos Ruiz')!;
     clienteA = carlos.id;
-    refClienteA = carlos.idPublico;
     productoA = productos[0].id;
     ventaA = (
-      await lista<{ resultados: { id: number }[] }>('/api/comercios/1/ventas')
+      await lista<{ resultados: { id: number }[] }>(
+        `/api/comercios/${COMERCIO}/ventas`,
+      )
     ).resultados[0].id;
     pagoA = (
-      await lista<{ resultados: { id: number }[] }>('/api/comercios/1/pagos')
+      await lista<{ resultados: { id: number }[] }>(
+        `/api/comercios/${COMERCIO}/pagos`,
+      )
     ).resultados[0].id;
-    empleadoA = (await lista<{ id: number }[]>('/api/comercios/1/empleados'))[0]
-      .id;
+    empleadoA = (
+      await lista<{ id: number }[]>(`/api/comercios/${COMERCIO}/empleados`)
+    )[0].id;
     nombresDeA.push(...clientes.map((c) => c.nombre));
     nombresDeA.push(...productos.map((p) => p.nombre));
     antesDeA = await fotoDeA();
@@ -121,79 +124,109 @@ describe('Aislamiento entre comercios', () => {
     await probar(
       duenoB,
       [
-        ['get', '/comercios/1'],
-        ['patch', '/comercios/1', { nombre: 'Intruso' }],
-        ['get', '/comercios/1/resumen'],
-        ['get', '/comercios/1/resumen/mes'],
-        ['get', '/comercios/1/clientes'],
-        ['get', `/comercios/1/clientes/ref/${refClienteA}`],
-        ['post', '/comercios/1/clientes', { nombre: 'Intruso' }],
+        ['get', `/comercios/${COMERCIO}`],
+        ['patch', `/comercios/${COMERCIO}`, { nombre: 'Intruso' }],
+        ['get', `/comercios/${COMERCIO}/resumen`],
+        ['get', `/comercios/${COMERCIO}/resumen/mes`],
+        ['get', `/comercios/${COMERCIO}/clientes`],
+        ['post', `/comercios/${COMERCIO}/clientes`, { nombre: 'Intruso' }],
         [
           'post',
-          '/comercios/1/clientes/consultar-codigo',
+          `/comercios/${COMERCIO}/clientes/consultar-codigo`,
           { codigo: 'ABCD-EFGH' },
         ],
-        ['post', '/comercios/1/clientes/con-codigo', { codigo: 'ABCD-EFGH' }],
-        ['get', `/comercios/1/clientes/${clienteA}`],
-        ['patch', `/comercios/1/clientes/${clienteA}`, { telefono: '000' }],
-        ['get', `/comercios/1/clientes/${clienteA}/frecuentes`],
-        ['get', `/comercios/1/clientes/${clienteA}/cuenta`],
+        [
+          'post',
+          `/comercios/${COMERCIO}/clientes/con-codigo`,
+          { codigo: 'ABCD-EFGH' },
+        ],
+        ['get', `/comercios/${COMERCIO}/clientes/${clienteA}`],
+        [
+          'patch',
+          `/comercios/${COMERCIO}/clientes/${clienteA}`,
+          { telefono: '000' },
+        ],
+        ['get', `/comercios/${COMERCIO}/clientes/${clienteA}/frecuentes`],
+        ['get', `/comercios/${COMERCIO}/clientes/${clienteA}/cuenta`],
         [
           'put',
-          `/comercios/1/clientes/${clienteA}/saldo-inicial`,
+          `/comercios/${COMERCIO}/clientes/${clienteA}/saldo-inicial`,
           { monto: '1.00', motivo: MOTIVO },
         ],
-        ['post', `/comercios/1/clientes/${clienteA}/codigo`],
-        ['get', `/comercios/1/clientes/${clienteA}/credito`],
+        ['post', `/comercios/${COMERCIO}/clientes/${clienteA}/codigo`],
+        ['get', `/comercios/${COMERCIO}/clientes/${clienteA}/credito`],
         [
           'put',
-          `/comercios/1/clientes/${clienteA}/credito`,
+          `/comercios/${COMERCIO}/clientes/${clienteA}/credito`,
           { habilitado: false },
         ],
-        ['post', `/comercios/1/clientes/${clienteA}/pagos`, { monto: '1.00' }],
-        ['get', `/comercios/1/clientes/${clienteA}/whatsapp`],
-        ['post', `/comercios/1/clientes/${clienteA}/whatsapp/aviso-deuda`],
-        ['post', '/comercios/1/whatsapp/recordatorios'],
-        ['get', '/comercios/1/productos'],
         [
           'post',
-          '/comercios/1/productos',
+          `/comercios/${COMERCIO}/clientes/${clienteA}/pagos`,
+          { monto: '1.00' },
+        ],
+        ['get', `/comercios/${COMERCIO}/clientes/${clienteA}/whatsapp`],
+        [
+          'post',
+          `/comercios/${COMERCIO}/clientes/${clienteA}/whatsapp/aviso-deuda`,
+        ],
+        ['post', `/comercios/${COMERCIO}/whatsapp/recordatorios`],
+        ['get', `/comercios/${COMERCIO}/productos`],
+        [
+          'post',
+          `/comercios/${COMERCIO}/productos`,
           { nombre: 'Intruso', precio: '1.00' },
         ],
-        ['patch', `/comercios/1/productos/${productoA}`, { precio: '1.00' }],
-        ['get', '/comercios/1/ventas'],
+        [
+          'patch',
+          `/comercios/${COMERCIO}/productos/${productoA}`,
+          { precio: '1.00' },
+        ],
+        ['get', `/comercios/${COMERCIO}/ventas`],
         [
           'post',
-          '/comercios/1/ventas',
+          `/comercios/${COMERCIO}/ventas`,
           { tipo: 'CONTADO', items: [{ productoId: productoA, cantidad: 1 }] },
         ],
-        ['get', `/comercios/1/ventas/${ventaA}`],
-        ['post', `/comercios/1/ventas/${ventaA}/anular`, { motivo: MOTIVO }],
+        ['get', `/comercios/${COMERCIO}/ventas/${ventaA}`],
         [
           'post',
-          `/comercios/1/ventas/${ventaA}/corregir`,
+          `/comercios/${COMERCIO}/ventas/${ventaA}/anular`,
+          { motivo: MOTIVO },
+        ],
+        [
+          'post',
+          `/comercios/${COMERCIO}/ventas/${ventaA}/corregir`,
           {
             tipo: 'CONTADO',
             items: [{ productoId: productoA, cantidad: 1 }],
             motivo: MOTIVO,
           },
         ],
-        ['get', '/comercios/1/pagos'],
-        ['post', `/comercios/1/pagos/${pagoA}/anular`, { motivo: MOTIVO }],
-        ['get', '/comercios/1/empleados'],
+        ['get', `/comercios/${COMERCIO}/pagos`],
         [
           'post',
-          '/comercios/1/empleados',
+          `/comercios/${COMERCIO}/pagos/${pagoA}/anular`,
+          { motivo: MOTIVO },
+        ],
+        ['get', `/comercios/${COMERCIO}/empleados`],
+        [
+          'post',
+          `/comercios/${COMERCIO}/empleados`,
           {
             nombre: 'Intruso',
             email: 'intruso@ejemplo.test',
             password: PASSWORD_DEMO,
           },
         ],
-        ['patch', `/comercios/1/empleados/${empleadoA}`, { activo: false }],
+        [
+          'patch',
+          `/comercios/${COMERCIO}/empleados/${empleadoA}`,
+          { activo: false },
+        ],
         [
           'put',
-          `/comercios/1/empleados/${empleadoA}/password`,
+          `/comercios/${COMERCIO}/empleados/${empleadoA}/password`,
           { password: 'Intruso123!' },
         ],
       ],
@@ -207,7 +240,6 @@ describe('Aislamiento entre comercios', () => {
       duenoB,
       [
         ['get', `${b}/clientes/${clienteA}`],
-        ['get', `${b}/clientes/ref/${refClienteA}`],
         ['patch', `${b}/clientes/${clienteA}`, { telefono: '000' }],
         ['get', `${b}/clientes/${clienteA}/frecuentes`],
         ['get', `${b}/clientes/${clienteA}/cuenta`],
@@ -303,8 +335,8 @@ describe('Aislamiento entre comercios', () => {
     await probar(
       duenoB,
       [
-        ['get', '/mi-cuenta/comercios/1'],
-        ['get', `/mi-cuenta/comercios/1/ventas/${ventaA}`],
+        ['get', `/mi-cuenta/comercios/${COMERCIO}`],
+        ['get', `/mi-cuenta/comercios/${COMERCIO}/ventas/${ventaA}`],
       ],
       404,
     );
@@ -328,23 +360,32 @@ describe('Aislamiento entre comercios', () => {
     );
   });
 
-  it('las direcciones usan un código al azar que no deja contar clientes', async () => {
-    // El dueño de A llega a su cliente con el código de la dirección.
+  it('comercios y clientes van por un código al azar que no deja contar', async () => {
+    // Lo que muestra la API como id es el código, no el número de la base.
+    expect(comercioB).toMatch(/^[0-9a-f]{12}$/);
+    expect(clienteA).toMatch(/^[0-9a-f]{12}$/);
     const { body } = await duenoA
-      .get(`/api/comercios/1/clientes/ref/${refClienteA}`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${clienteA}`)
       .expect(200);
-    expect(body).toMatchObject({ id: clienteA, idPublico: refClienteA });
-    expect(refClienteA).toMatch(/^[0-9a-f]{12}$/);
+    expect(body.id).toBe(clienteA);
+    expect(body).not.toHaveProperty('idPublico');
 
     // Un código mal escrito se rechaza sin buscar nada.
-    await duenoA.get('/api/comercios/1/clientes/ref/123').expect(400);
+    await duenoA.get(`/api/comercios/${COMERCIO}/clientes/123`).expect(400);
+    await duenoA.get('/api/comercios/1/clientes').expect(400);
+    // Uno bien escrito que no existe responde igual que uno ajeno: no
+    // deja averiguar qué códigos existen.
+    await duenoA.get('/api/comercios/ffffffffffff').expect(403);
+    await duenoA
+      .get(`/api/comercios/${COMERCIO}/clientes/ffffffffffff`)
+      .expect(404);
     // El de un cliente nuevo no sigue al anterior: no hay orden que contar.
     const { body: nuevo } = await duenoB
       .post(`/api/comercios/${comercioB}/clientes`)
       .send({ nombre: 'Cliente Nuevo' })
       .expect(201);
-    expect(nuevo.idPublico).toMatch(/^[0-9a-f]{12}$/);
-    expect(nuevo.idPublico).not.toBe(refClienteA);
+    expect(nuevo.id).toMatch(/^[0-9a-f]{12}$/);
+    expect(nuevo.id).not.toBe(clienteA);
   });
 
   it('después de todos los intentos, nada de A cambió', async () => {

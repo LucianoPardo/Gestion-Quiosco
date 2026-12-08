@@ -23,6 +23,7 @@ import {
   exigirQueNoSeaCliente,
   gastarCodigo,
 } from './codigo-personal.js';
+import { idDeClientePorCodigo } from './codigo-cliente.js';
 import { saldoDeCliente, saldosDeClientes } from './saldos.js';
 import {
   aNumeroParaEnlace,
@@ -80,8 +81,7 @@ function aRespuesta(
   saldo: Prisma.Decimal,
 ): ClienteRespuesta {
   return {
-    id: fila.id,
-    idPublico: fila.idPublico,
+    id: fila.idPublico,
     nombre: fila.nombre,
     telefono: fila.telefono,
     direccion: fila.direccion,
@@ -211,27 +211,6 @@ export class ClientesService {
   }
 
   /**
-   * El cliente por el código que va en la dirección (/panel/clientes/...).
-   * Solo dentro del comercio: un código de otro comercio "no existe".
-   */
-  async obtenerPorIdPublico(
-    comercioId: number,
-    idPublico: string,
-  ): Promise<ClienteRespuesta> {
-    const fila = await this.prisma.cliente.findFirst({
-      where: { idPublico, comercioId },
-      select: CAMPOS_CLIENTE,
-    });
-    if (!fila) {
-      throw new NotFoundException('No existe ese cliente en este comercio');
-    }
-    return aRespuesta(
-      fila,
-      await saldoDeCliente(this.prisma, comercioId, fila.id),
-    );
-  }
-
-  /**
    * Crea la ficha del cliente. Si trae saldo inicial (la deuda de la
    * libreta), se registra como una venta a crédito marcada como saldo
    * inicial, en la misma transacción. Cargar deuda es exclusivo del dueño.
@@ -338,7 +317,11 @@ export class ClientesService {
         await exigirQueNoSeaCliente(tx, comercioId, cuenta);
 
         if (datos.clienteId) {
-          const ficha = await this.buscar(tx, comercioId, datos.clienteId);
+          const ficha = await this.buscar(
+            tx,
+            comercioId,
+            await idDeClientePorCodigo(tx, comercioId, datos.clienteId),
+          );
           if (ficha.usuarioId !== null) {
             throw new ConflictException(
               'Esa ficha ya está unida a otra cuenta. Elegí otra, o agregalo como cliente nuevo.',

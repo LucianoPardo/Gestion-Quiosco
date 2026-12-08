@@ -6,7 +6,7 @@ import {
   iniciarSesion,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 import { hoyEnArgentina } from '../src/comun/fechas.js';
 
 /** v2: el resumen del mes (Historial → Resumen del mes). */
@@ -23,7 +23,9 @@ describe('Resumen del mes', () => {
   afterAll(() => app.close());
 
   const resumen = (mes?: string) =>
-    dueno.get('/api/comercios/1/resumen/mes').query(mes ? { mes } : {});
+    dueno
+      .get(`/api/comercios/${COMERCIO}/resumen/mes`)
+      .query(mes ? { mes } : {});
 
   it('sin mes, trae el actual, con un día por cada día hasta hoy', async () => {
     const hoy = hoyEnArgentina();
@@ -37,7 +39,7 @@ describe('Resumen del mes', () => {
     const carlos = await idDeCliente(dueno, 'Carlos Ruiz');
     const { body: antes } = await resumen().expect(200);
     await dueno
-      .post('/api/comercios/1/ventas')
+      .post(`/api/comercios/${COMERCIO}/ventas`)
       .send({
         tipo: 'CREDITO',
         clienteId: carlos,

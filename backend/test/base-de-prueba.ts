@@ -33,6 +33,13 @@ export function exigirBaseDePrueba(nombre: string): void {
   }
 }
 
+/**
+ * El código del comercio de los datos de ejemplo (Almacén La Esquina) en
+ * la base de prueba. En la API los comercios van por su código, no por el
+ * id de la base.
+ */
+export const COMERCIO = 'a1a1a1a1a1a1';
+
 const TABLAS = [
   'mensajes_whatsapp',
   'auditoria',
@@ -76,4 +83,16 @@ export async function reiniciarBase(): Promise<void> {
     env: { ...process.env, DATABASE_URL: url },
     stdio: 'pipe',
   });
+
+  // El seed le da al comercio un código al azar; las pruebas necesitan
+  // saber cuál es para armar las direcciones (/api/comercios/<código>/...).
+  const db = new PrismaClient({ adapter: crearAdaptadorMysql(url) });
+  try {
+    await db.comercio.update({
+      where: { id: 1 },
+      data: { idPublico: COMERCIO },
+    });
+  } finally {
+    await db.$disconnect();
+  }
 }
