@@ -4,7 +4,8 @@ Aplicación web que reemplaza la **libreta de fiado** de los quioscos y almacene
 de barrio. Sirve para anotar las ventas al contado y fiadas, llevar la cuenta de
 cada cliente, registrar los pagos y decidir a quién se le fía y hasta cuánto.
 
-Proyecto académico individual. Primera versión (MVP).
+Proyecto académico individual. Versión 2: a la primera (el MVP) le suma avisos
+por WhatsApp y el costo y la ganancia de cada venta.
 
 ## Qué se puede hacer
 
@@ -33,6 +34,21 @@ Otros detalles:
 - Si el dueño le crea la cuenta a un empleado, el empleado elige su propia
   contraseña la primera vez que entra.
 
+Lo nuevo de la versión 2:
+
+- **Avisos por WhatsApp** a los clientes que aceptan recibirlos: el comprobante
+  de cada venta fiada y de cada cobro, y un recordatorio el día antes de que
+  venza su plazo para pagar (sale desde las 10 de la mañana). Desde la ficha
+  del cliente o la lista de deudores también se le puede mandar un aviso de
+  lo que debe.
+- **"Abrir en mi WhatsApp":** el aviso de deuda se puede mandar desde el
+  WhatsApp del propio comercio, sin configurar nada.
+- **Costo y ganancia.** Cada producto tiene su costo, y el precio se escribe a
+  mano o con un porcentaje sobre el costo. Cada venta guarda el costo del
+  momento, e Inicio muestra la ganancia del día.
+- **Resumen del mes** en Historial: lo vendido, lo cobrado y la ganancia, con
+  un gráfico de las ventas de cada día.
+
 Funciona en la compu, en la tablet y en el celular.
 
 ## Reglas de negocio
@@ -43,7 +59,7 @@ Funciona en la compu, en la tablet y en el celular.
 4. Solo el dueño autoriza o cambia las condiciones de crédito (límite por monto
    o por fecha).
 5. Un cliente sin crédito autorizado solo compra al contado.
-6. Cada venta conserva el precio del momento en que se hizo.
+6. Cada venta conserva el precio y el costo del momento en que se hizo.
 7. Los pagos pueden ser parciales o totales, y se descuentan de la deuda total.
 8. Nunca se borra una venta ni un pago: se anula o se corrige, y queda el
    historial.
@@ -123,6 +139,40 @@ fiados y pagos, y una cuenta de cliente lista para usar.
 
 La API queda en <http://localhost:3000/api>, y su documentación interactiva
 (Swagger) en <http://localhost:3000/api/docs>.
+
+#### WhatsApp (opcional)
+
+Sin configurarlo, la app anda igual y los mensajes se simulan: se muestran en
+la consola del backend y no salen. Para mandarlos de verdad hace falta una app
+de Meta con WhatsApp ([developers.facebook.com](https://developers.facebook.com)):
+
+1. En `backend/.env`, completar `WHATSAPP_TOKEN` y `WHATSAPP_PHONE_NUMBER_ID`
+   (ver `backend/.env.example`). Conviene un token permanente, de un usuario
+   del sistema de Meta Business: el que da el panel de la app vence en pocas
+   horas. El token es secreto, como una contraseña.
+2. Crear en Meta estas cuatro plantillas, en español (Argentina), con los
+   datos en este orden:
+
+   | Plantilla            | {{1}}   | {{2}}    | {{3}}                | {{4}}            |
+   |----------------------|---------|----------|----------------------|------------------|
+   | `aviso_deuda`        | cliente | comercio | lo que debe          |                  |
+   | `comprobante_compra` | cliente | comercio | importe de la compra | lo que debe ahora |
+   | `comprobante_pago`   | cliente | comercio | importe del pago     | lo que queda debiendo |
+   | `recordatorio_plazo` | cliente | comercio | fecha del plazo      | lo que falta pagar |
+
+3. Reiniciar el backend (el `.env` se lee solo al arrancar) y probar la
+   conexión:
+
+   ```bash
+   npm run whatsapp:probar -- "11 5555-0101"
+   npm run whatsapp:probar -- "11 5555-0101" aviso_deuda
+   ```
+
+   La primera manda la plantilla de ejemplo de Meta; la segunda, una de las
+   nuestras con datos inventados.
+
+Los avisos solo les llegan a los clientes que tienen un teléfono cargado y
+tildado **Acepta avisos por WhatsApp** en su ficha.
 
 ### 3. Levantar el frontend
 
@@ -207,13 +257,14 @@ versión final.
 | Patrón | Tipo | Dónde | Para qué |
 |--------|------|-------|----------|
 | Singleton | Creacional | [backend/src/prisma/prisma.service.ts](backend/src/prisma/prisma.service.ts) | Una sola conexión a la base, compartida por toda la API (Nest crea una única instancia y se la pasa a quien la necesite). |
-| Adapter | Estructural | [backend/src/prisma/adaptador-mysql.ts](backend/src/prisma/adaptador-mysql.ts) y [backend/src/comun/permisos.ts](backend/src/comun/permisos.ts) | Traducir entre dos formas distintas de lo mismo: la dirección de la base al formato del conector de MySQL, y las columnas de permisos de la tabla a los permisos que usa la API. |
+| Adapter | Estructural | [backend/src/prisma/adaptador-mysql.ts](backend/src/prisma/adaptador-mysql.ts), [backend/src/comun/permisos.ts](backend/src/comun/permisos.ts) y [backend/src/whatsapp/whatsapp-cloud-api.ts](backend/src/whatsapp/whatsapp-cloud-api.ts) | Traducir entre dos formas distintas de lo mismo: la dirección de la base al formato del conector de MySQL, las columnas de permisos de la tabla a los permisos que usa la API, y el pedido "mandale esta plantilla a este número" al formato de la API de WhatsApp de Meta. |
 | Facade | Estructural | [frontend/src/api/api.ts](frontend/src/api/api.ts) | Todas las llamadas a la API en un solo lugar: las pantallas piden "los clientes" o "registrar una venta" sin saber direcciones ni detalles de la conexión. |
 | Strategy | De comportamiento | [backend/src/ventas/tipos-venta/](backend/src/ventas/tipos-venta/) | Cada tipo de venta (al contado o fiada) tiene sus propias reglas para registrarse y para anularse. El servicio de ventas usa la que corresponde sin llenarse de "si es fiado…". |
+| Observer | De comportamiento | [backend/src/comun/eventos.ts](backend/src/comun/eventos.ts) y [backend/src/whatsapp/comprobantes-whatsapp.ts](backend/src/whatsapp/comprobantes-whatsapp.ts) | Ventas y pagos anuncian "se registró una venta" o "se registró un pago" sin saber quién escucha. El comprobante por WhatsApp está suscripto y sale solo. Se puede sumar otro aviso sin tocar ventas ni pagos, y si WhatsApp falla, la venta queda guardada igual. |
 | Carga diferida (Lazy Load) | De rendimiento | [frontend/src/App.tsx](frontend/src/App.tsx) | Cada pantalla se baja recién la primera vez que alguien entra a ella, en lugar de bajar toda la app junta al abrirla. |
 
 ## Fuera de esta versión
 
-Stock e inventario, proveedores, facturación electrónica, integración con
-bancos o billeteras virtuales, informes contables, grupos familiares y
-notificaciones automáticas.
+Stock e inventario, compras y proveedores, facturación electrónica,
+integración con bancos o billeteras virtuales, informes contables y grupos
+familiares.
