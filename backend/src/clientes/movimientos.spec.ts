@@ -11,6 +11,7 @@ function venta(
   datos: Partial<VentaDeCuenta> & { id: number; fecha: string },
 ): VentaDeCuenta {
   return {
+    idPublico: `v${String(datos.id).padStart(11, '0')}`,
     tipo: 'CREDITO',
     esSaldoInicial: false,
     total: $('1000'),
@@ -25,6 +26,7 @@ function pago(
   datos: Partial<PagoDeCuenta> & { id: number; fecha: string },
 ): PagoDeCuenta {
   return {
+    idPublico: `p${String(datos.id).padStart(11, '0')}`,
     monto: $('500'),
     medio: 'EFECTIVO',
     nota: null,

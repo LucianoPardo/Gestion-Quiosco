@@ -3,12 +3,11 @@ import {
   Controller,
   Get,
   HttpCode,
-  Param,
   Patch,
   Post,
   Put,
 } from '@nestjs/common';
-import { IdComercio } from '../comun/codigos-de-la-ruta.js';
+import { IdComercio, IdEmpleado } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import {
   ApiCookieAuth,
@@ -17,7 +16,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { idSchema } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { Throttle } from '@nestjs/throttler';
 import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
@@ -107,7 +105,7 @@ export class EmpleadosController {
   @Patch(':empleadoId')
   modificar(
     @IdComercio() comercioId: number,
-    @Param('empleadoId', { schema: idSchema }) empleadoId: number,
+    @IdEmpleado() empleadoId: number,
     @CurrentUser('id') duenoId: number,
     @Body({ schema: modificarEmpleadoSchema }) datos: ModificarEmpleado,
   ): Promise<EmpleadoRespuesta> {
@@ -124,7 +122,7 @@ export class EmpleadosController {
   @HttpCode(204)
   restablecerPassword(
     @IdComercio() comercioId: number,
-    @Param('empleadoId', { schema: idSchema }) empleadoId: number,
+    @IdEmpleado() empleadoId: number,
     @CurrentUser('id') duenoId: number,
     @Body({ schema: restablecerPasswordSchema }) datos: RestablecerPassword,
   ): Promise<void> {

@@ -12,6 +12,7 @@ import { TablaLibreta } from '../clientes/TablaLibreta';
 import { DetalleCompra } from './DetalleCompra';
 import { creditoParaCliente } from './textos-cliente';
 import estilos from './MiCuenta.module.css';
+import type { Codigo } from '../../api/tipos';
 
 /**
  * La cuenta del cliente en un comercio: cuánto debe, si puede comprar
@@ -27,7 +28,7 @@ export function CuentaEnComercio() {
   const suyo = perfil?.cuentasCliente.find((c) => c.comercioId === comercioRef);
   const id = suyo?.comercioId ?? '';
   const [fechas, setFechas] = useState({ desde: '', hasta: '' });
-  const [compraAbierta, setCompraAbierta] = useState<number | null>(null);
+  const [compraAbierta, setCompraAbierta] = useState<Codigo | null>(null);
   const filtro = {
     desde: fechas.desde || undefined,
     hasta: fechas.hasta || undefined,

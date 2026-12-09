@@ -52,8 +52,8 @@ export interface Resumen {
 
 export interface MovimientoReciente {
   tipo: 'VENTA' | 'PAGO';
-  /** Id de la venta o del pago. */
-  id: number;
+  /** Código de la venta o del pago (12 letras y números). */
+  id: string;
   fecha: Date;
   /** null = consumidor final. */
   cliente: string | null;

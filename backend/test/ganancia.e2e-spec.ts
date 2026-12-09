@@ -22,7 +22,7 @@ describe('Costo y ganancia', () => {
 
   const crearProducto = (datos: object) =>
     dueno.post(`/api/comercios/${COMERCIO}/productos`).send(datos).expect(201);
-  const cambiarProducto = (id: number, datos: object) =>
+  const cambiarProducto = (id: string, datos: object) =>
     dueno
       .patch(`/api/comercios/${COMERCIO}/productos/${id}`)
       .send(datos)
@@ -74,7 +74,7 @@ describe('Costo y ganancia', () => {
       .get(`/api/comercios/${COMERCIO}/productos`)
       .expect(200);
     const sinCosto = (
-      lista as Array<{ id: number; costo: string | null }>
+      lista as Array<{ id: string; costo: string | null }>
     ).find((p) => p.costo === null)!;
     const { body } = await cambiarProducto(sinCosto.id, { activo: false });
     expect(body).toMatchObject({ activo: false, costo: null });

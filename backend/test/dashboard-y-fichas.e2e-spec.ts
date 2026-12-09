@@ -17,7 +17,7 @@ describe('Dashboard, dirección y productos frecuentes', () => {
   let empleado: Agente;
   let carlos: string;
   let lucia: string;
-  let alfajor: number;
+  let alfajor: string;
 
   beforeAll(async () => {
     await reiniciarBase();

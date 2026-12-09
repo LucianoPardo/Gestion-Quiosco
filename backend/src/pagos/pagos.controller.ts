@@ -1,17 +1,9 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Query,
-} from '@nestjs/common';
-import { IdComercio, IdCliente } from '../comun/codigos-de-la-ruta.js';
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { IdCliente, IdComercio, IdPago } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { anularSchema, idSchema, type Anular } from '../comun/esquemas.js';
+import { anularSchema, type Anular } from '../comun/esquemas.js';
 import type { Pagina } from '../comun/paginacion.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { PagosService } from './pagos.service.js';
@@ -57,7 +49,7 @@ export class PagosController {
   @HttpCode(200)
   anular(
     @IdComercio() comercioId: number,
-    @Param('pagoId', { schema: idSchema }) pagoId: number,
+    @IdPago() pagoId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: anularSchema }) datos: Anular,
   ): Promise<PagoAnulado> {

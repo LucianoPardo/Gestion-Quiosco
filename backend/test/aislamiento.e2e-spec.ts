@@ -26,13 +26,13 @@ describe('Aislamiento entre comercios', () => {
   let duenoA: Agente;
   let duenoB: Agente;
   let comercioB: string;
-  let productoB: number;
+  let productoB: string;
   // Datos del comercio de ejemplo (A).
   let clienteA: string;
-  let productoA: number;
-  let ventaA: number;
-  let pagoA: number;
-  let empleadoA: number;
+  let productoA: string;
+  let ventaA: string;
+  let pagoA: string;
+  let empleadoA: string;
   let antesDeA: string;
   const nombresDeA: string[] = [];
 
@@ -87,31 +87,31 @@ describe('Aislamiento entre comercios', () => {
       .post(`/api/comercios/${comercioB}/productos`)
       .send({ nombre: 'Alfajor', precio: '1000.00', costo: '700.00' })
       .expect(201);
-    productoB = (producto as { id: number }).id;
+    productoB = (producto as { id: string }).id;
 
     const lista = async <T>(ruta: string) =>
       (await duenoA.get(ruta).expect(200)).body as T;
     const clientes = await lista<{ id: string; nombre: string }[]>(
       `/api/comercios/${COMERCIO}/clientes?incluirInactivos=true`,
     );
-    const productos = await lista<{ id: number; nombre: string }[]>(
+    const productos = await lista<{ id: string; nombre: string }[]>(
       `/api/comercios/${COMERCIO}/productos`,
     );
     const carlos = clientes.find((c) => c.nombre === 'Carlos Ruiz')!;
     clienteA = carlos.id;
     productoA = productos[0].id;
     ventaA = (
-      await lista<{ resultados: { id: number }[] }>(
+      await lista<{ resultados: { id: string }[] }>(
         `/api/comercios/${COMERCIO}/ventas`,
       )
     ).resultados[0].id;
     pagoA = (
-      await lista<{ resultados: { id: number }[] }>(
+      await lista<{ resultados: { id: string }[] }>(
         `/api/comercios/${COMERCIO}/pagos`,
       )
     ).resultados[0].id;
     empleadoA = (
-      await lista<{ id: number }[]>(`/api/comercios/${COMERCIO}/empleados`)
+      await lista<{ id: string }[]>(`/api/comercios/${COMERCIO}/empleados`)
     )[0].id;
     nombresDeA.push(...clientes.map((c) => c.nombre));
     nombresDeA.push(...productos.map((p) => p.nombre));
@@ -360,10 +360,22 @@ describe('Aislamiento entre comercios', () => {
     );
   });
 
-  it('comercios y clientes van por un código al azar que no deja contar', async () => {
+  it('todo va por un código al azar que no deja contar', async () => {
     // Lo que muestra la API como id es el código, no el número de la base.
-    expect(comercioB).toMatch(/^[0-9a-f]{12}$/);
-    expect(clienteA).toMatch(/^[0-9a-f]{12}$/);
+    for (const codigo of [
+      comercioB,
+      clienteA,
+      productoA,
+      ventaA,
+      pagoA,
+      empleadoA,
+    ]) {
+      expect(codigo).toMatch(/^[0-9a-f]{12}$/);
+    }
+    await duenoA.get(`/api/comercios/${COMERCIO}/ventas/123`).expect(400);
+    await duenoA
+      .get(`/api/comercios/${COMERCIO}/ventas/ffffffffffff`)
+      .expect(404);
     const { body } = await duenoA
       .get(`/api/comercios/${COMERCIO}/clientes/${clienteA}`)
       .expect(200);

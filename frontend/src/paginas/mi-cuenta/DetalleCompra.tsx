@@ -15,7 +15,7 @@ export function DetalleCompra({
   alCerrar,
 }: {
   comercioId: Codigo;
-  ventaId: number;
+  ventaId: Codigo;
   alCerrar: () => void;
 }) {
   const compra = useQuery({

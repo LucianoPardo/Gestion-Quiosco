@@ -107,7 +107,8 @@ export type FijarSaldoInicial = z.infer<typeof fijarSaldoInicialSchema>;
 
 /** Un producto de la "lista personal de compras" del cliente. */
 export interface ProductoFrecuente {
-  productoId: number;
+  /** Código del producto (para cargarlo en la venta). */
+  productoId: string;
   nombre: string;
   /** Precio actual de la lista. */
   precio: string;
@@ -164,8 +165,8 @@ export type TipoMovimiento =
 /** Una línea de la cuenta corriente. */
 export interface MovimientoCuenta {
   tipo: TipoMovimiento;
-  /** Id de la venta o del pago. */
-  id: number;
+  /** Código de la venta o del pago (12 letras y números). */
+  id: string;
   fecha: Date;
   /** Renglones de la venta ("Alfajor triple x2, Varios") o medio del pago. */
   descripcion: string;

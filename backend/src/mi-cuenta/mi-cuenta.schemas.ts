@@ -35,7 +35,8 @@ export interface ComercioDelCliente {
  * comercio (qué empleado atendió o quién la anuló).
  */
 export interface CompraDetalle {
-  id: number;
+  /** Código de la compra (12 letras y números). */
+  id: string;
   creadoEn: Date;
   tipo: TipoVenta;
   estado: EstadoOperacion;

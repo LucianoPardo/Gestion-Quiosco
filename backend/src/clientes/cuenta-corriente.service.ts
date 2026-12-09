@@ -47,6 +47,7 @@ export class CuentaCorrienteService {
         orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
+          idPublico: true,
           creadoEn: true,
           tipo: true,
           esSaldoInicial: true,
@@ -63,6 +64,7 @@ export class CuentaCorrienteService {
         orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
+          idPublico: true,
           creadoEn: true,
           monto: true,
           medio: true,

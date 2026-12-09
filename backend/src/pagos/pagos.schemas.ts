@@ -55,7 +55,8 @@ export const filtroPagosSchema = z
 export type FiltroPagos = z.infer<typeof filtroPagosSchema>;
 
 export interface PagoRespuesta {
-  id: number;
+  /** Código del pago (12 letras y números): el que usa la API. */
+  id: string;
   /** Número del pago dentro del comercio (#1, #2...): el que se muestra. */
   numero: number;
   creadoEn: Date;

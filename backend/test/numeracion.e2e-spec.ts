@@ -10,7 +10,7 @@ import {
 import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 interface ConNumero {
-  id: number;
+  id: string;
   numero: number | null;
 }
 
@@ -24,12 +24,12 @@ describe('Numeración propia de cada comercio', () => {
   let duenoA: Agente;
   let duenoB: Agente;
   let comercioB: string;
-  let productoB: number;
+  let productoB: string;
 
   const ventaContado = (
     agente: Agente,
     comercioId: string,
-    productoId: number,
+    productoId: string,
   ) =>
     agente
       .post(`/api/comercios/${comercioId}/ventas`)
@@ -56,7 +56,7 @@ describe('Numeración propia de cada comercio', () => {
       .post(`/api/comercios/${comercioB}/productos`)
       .send({ nombre: 'Alfajor', precio: '1000.00', costo: '700.00' })
       .expect(201);
-    productoB = (producto as { id: number }).id;
+    productoB = (producto as { id: string }).id;
   });
 
   afterAll(() => app.close());
@@ -90,7 +90,7 @@ describe('Numeración propia de cada comercio', () => {
     const { body: productosA } = await duenoA
       .get(`/api/comercios/${COMERCIO}/productos`)
       .expect(200);
-    const productoA = (productosA as { id: number }[])[0].id;
+    const productoA = (productosA as { id: string }[])[0].id;
     const deA = await ventaContado(duenoA, COMERCIO, productoA).expect(201);
     expect((deA.body as ConNumero).numero).toBe(4);
   });
@@ -100,7 +100,7 @@ describe('Numeración propia de cada comercio', () => {
       .post(`/api/comercios/${comercioB}/clientes`)
       .send({ nombre: 'Clara Libreta', saldoInicial: '5000.00' })
       .expect(201);
-    const clienteId = (cliente as { id: number }).id;
+    const clienteId = (cliente as { id: string }).id;
 
     const { body: pago } = await duenoB
       .post(`/api/comercios/${comercioB}/clientes/${clienteId}/pagos`)
@@ -113,7 +113,7 @@ describe('Numeración propia de cada comercio', () => {
       .get(`/api/comercios/${comercioB}/clientes/${clienteId}/cuenta`)
       .expect(200);
     const movimientos = (
-      cuenta as { movimientos: { tipo: string; id: number }[] }
+      cuenta as { movimientos: { tipo: string; id: string }[] }
     ).movimientos;
     const ventaLibreta = movimientos.find(
       (m) => m.tipo === 'SALDO_INICIAL',
@@ -142,7 +142,7 @@ describe('Numeración propia de cada comercio', () => {
       .post(`/api/comercios/${comercioB}/ventas`)
       .send({
         tipo: 'CREDITO',
-        clienteId: (cliente as { id: number }).id,
+        clienteId: (cliente as { id: string }).id,
         items: [{ productoId: productoB, cantidad: 1 }],
       })
       .expect(409);

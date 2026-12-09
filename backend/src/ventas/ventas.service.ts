@@ -34,6 +34,7 @@ import type {
   VentaDetalle,
   VentaResumen,
 } from './ventas.schemas.js';
+import { nuevoIdPublico } from '../comun/id-publico.js';
 
 const PERSONA = { select: { id: true, nombre: true } } as const;
 /** Del cliente sale su código, no el id de la base. */
@@ -41,6 +42,7 @@ const CLIENTE = { select: { idPublico: true, nombre: true } } as const;
 
 const CAMPOS_RESUMEN = {
   id: true,
+  idPublico: true,
   numero: true,
   creadoEn: true,
   tipo: true,
@@ -60,12 +62,12 @@ const CAMPOS_DETALLE = {
   anuladaEn: true,
   anuladaPor: PERSONA,
   motivoAnulacion: true,
-  reemplazaAVentaId: true,
-  reemplazaAVenta: { select: { numero: true } },
-  reemplazadaPor: { select: { id: true, numero: true } },
+  // De las ventas enlazadas y de los productos salen sus códigos.
+  reemplazaAVenta: { select: { idPublico: true, numero: true } },
+  reemplazadaPor: { select: { idPublico: true, numero: true } },
   items: {
     select: {
-      productoId: true,
+      producto: { select: { idPublico: true } },
       descripcion: true,
       precioUnitario: true,
       cantidad: true,
@@ -91,9 +93,10 @@ type FilaParaAnular = Prisma.VentaGetPayload<{
   select: typeof CAMPOS_PARA_ANULAR;
 }>;
 
+/** De la venta sale su código, no el id de la base. */
 function aResumen(fila: FilaResumen): VentaResumen {
   return {
-    id: fila.id,
+    id: fila.idPublico,
     numero: fila.numero,
     creadoEn: fila.creadoEn,
     tipo: fila.tipo,
@@ -112,7 +115,7 @@ function aDetalle(fila: FilaDetalle): VentaDetalle {
     ...aResumen(fila),
     esSaldoInicial: fila.esSaldoInicial,
     items: fila.items.map((item) => ({
-      productoId: item.productoId,
+      productoId: item.producto?.idPublico ?? null,
       descripcion: item.descripcion,
       precioUnitario: formatearImporte(item.precioUnitario),
       cantidad: item.cantidad,
@@ -123,9 +126,9 @@ function aDetalle(fila: FilaDetalle): VentaDetalle {
       fila.anuladaPor,
       fila.motivoAnulacion,
     ),
-    reemplazaAVentaId: fila.reemplazaAVentaId,
+    reemplazaAVentaId: fila.reemplazaAVenta?.idPublico ?? null,
     reemplazaANumero: fila.reemplazaAVenta?.numero ?? null,
-    reemplazadaPorVentaId: fila.reemplazadaPor?.id ?? null,
+    reemplazadaPorVentaId: fila.reemplazadaPor?.idPublico ?? null,
     reemplazadaPorNumero: fila.reemplazadaPor?.numero ?? null,
   };
 }
@@ -199,12 +202,12 @@ export class VentasService {
     this.eventos.emitir('venta.registrada', {
       comercioId,
       ventaId: venta.id,
-      numero: venta.numero,
-      tipo: venta.tipo,
+      numero: venta.detalle.numero,
+      tipo: venta.detalle.tipo,
       clienteId,
-      total: venta.total,
+      total: venta.detalle.total,
     });
-    return venta;
+    return venta.detalle;
   }
 
   /**
@@ -302,7 +305,7 @@ export class VentasService {
           reemplazadaPorVentaId: nueva.id,
         },
       });
-      return nueva;
+      return nueva.detalle;
     }, TX_CON_BLOQUEO);
   }
 
@@ -338,7 +341,8 @@ export class VentasService {
 
   /**
    * Arma los renglones, deja que la estrategia del tipo revise sus
-   * reglas y guarda la venta con su auditoría.
+   * reglas y guarda la venta con su auditoría. Devuelve el id de la base
+   * (para el aviso y la auditoría) y la venta como la ve la API.
    */
   private async crearVenta(
     tx: Prisma.TransactionClient,
@@ -348,7 +352,7 @@ export class VentasService {
     clienteId: number | null,
     numero: number,
     reemplazaAVentaId: number | null,
-  ): Promise<VentaDetalle> {
+  ): Promise<{ id: number; detalle: VentaDetalle }> {
     const { renglones, total } = await armarRenglones(
       tx,
       comercioId,
@@ -361,6 +365,7 @@ export class VentasService {
 
     const venta = await tx.venta.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId,
         numero,
         clienteId,
@@ -387,7 +392,7 @@ export class VentasService {
         reemplazaAVentaId,
       },
     });
-    return aDetalle(venta);
+    return { id: venta.id, detalle: aDetalle(venta) };
   }
 
   private async buscarParaAnular(

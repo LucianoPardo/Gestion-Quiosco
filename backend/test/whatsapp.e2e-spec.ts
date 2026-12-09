@@ -284,7 +284,7 @@ describe('WhatsApp: comprobantes automáticos', () => {
   let eventos: Eventos;
   let carlos: string;
   let lucia: string;
-  let alfajor: number;
+  let alfajor: string;
 
   beforeAll(async () => {
     await reiniciarBase();
@@ -309,6 +309,20 @@ describe('WhatsApp: comprobantes automáticos', () => {
     dueno
       .post(`/api/comercios/${COMERCIO}/clientes/${clienteId}/pagos`)
       .send(datos);
+  // La referencia del registro es interna (evita mandar dos veces el mismo
+  // comprobante): lleva el id de la base, no el código de la API.
+  const idInterno = async (tabla: 'venta' | 'pago', codigo: string) =>
+    tabla === 'venta'
+      ? (
+          await app
+            .get(PrismaService)
+            .venta.findUniqueOrThrow({ where: { idPublico: codigo } })
+        ).id
+      : (
+          await app
+            .get(PrismaService)
+            .pago.findUniqueOrThrow({ where: { idPublico: codigo } })
+        ).id;
   const ultimoRegistro = (clienteId: string) =>
     app.get(PrismaService).mensajeWhatsapp.findFirst({
       where: { cliente: { idPublico: clienteId } },
@@ -340,7 +354,7 @@ describe('WhatsApp: comprobantes automáticos', () => {
     expect(await ultimoRegistro(carlos)).toMatchObject({
       tipo: 'COMPROBANTE_COMPRA',
       estado: 'ENVIADO',
-      referencia: `venta:${venta.id}`,
+      referencia: `venta:${await idInterno('venta', venta.id)}`,
       enviadoPorId: null,
     });
   });
@@ -374,7 +388,7 @@ describe('WhatsApp: comprobantes automáticos', () => {
     });
     expect(await ultimoRegistro(carlos)).toMatchObject({
       tipo: 'COMPROBANTE_PAGO',
-      referencia: `pago:${pago.id}`,
+      referencia: `pago:${await idInterno('pago', pago.id)}`,
     });
   });
 

@@ -215,7 +215,7 @@ export class ResumenService {
       orderBy: orden,
       take: CANTIDAD_MOVIMIENTOS,
       select: {
-        id: true,
+        idPublico: true,
         creadoEn: true,
         total: true,
         tipo: true,
@@ -228,7 +228,7 @@ export class ResumenService {
       orderBy: orden,
       take: CANTIDAD_MOVIMIENTOS,
       select: {
-        id: true,
+        idPublico: true,
         creadoEn: true,
         monto: true,
         medio: true,
@@ -240,7 +240,7 @@ export class ResumenService {
     const movimientos: MovimientoReciente[] = [
       ...ventas.map((v) => ({
         tipo: 'VENTA' as const,
-        id: v.id,
+        id: v.idPublico,
         fecha: v.creadoEn,
         cliente: v.cliente?.nombre ?? null,
         importe: formatearImporte(v.total),
@@ -250,7 +250,7 @@ export class ResumenService {
       })),
       ...pagos.map((p) => ({
         tipo: 'PAGO' as const,
-        id: p.id,
+        id: p.idPublico,
         fecha: p.creadoEn,
         cliente: p.cliente.nombre,
         importe: formatearImporte(p.monto),

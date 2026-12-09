@@ -40,33 +40,36 @@ export function calcularTotales(renglones: RenglonConPrecio[]): {
 
 /**
  * Convierte los renglones del pedido en renglones para guardar: de cada
- * producto toma el nombre y el precio actuales de la base. El producto
- * tiene que ser de este comercio y estar activo.
+ * producto (que llega por su código) toma el nombre y el precio actuales
+ * de la base. El producto tiene que ser de este comercio y estar activo.
  */
 export async function armarRenglones(
   db: Prisma.TransactionClient,
   comercioId: number,
   items: ItemVenta[],
 ): Promise<{ renglones: RenglonNuevo[]; total: Prisma.Decimal }> {
-  const ids = [
+  const codigos = [
     ...new Set(
       items.flatMap((item) => ('productoId' in item ? [item.productoId] : [])),
     ),
   ];
   const productos =
-    ids.length === 0
+    codigos.length === 0
       ? []
       : await db.producto.findMany({
-          where: { comercioId, id: { in: ids } },
+          where: { comercioId, idPublico: { in: codigos } },
           select: {
             id: true,
+            idPublico: true,
             nombre: true,
             precio: true,
             costo: true,
             activo: true,
           },
         });
-  const porId = new Map(productos.map((producto) => [producto.id, producto]));
+  const porCodigo = new Map(
+    productos.map((producto) => [producto.idPublico, producto]),
+  );
 
   const conPrecio = items.map((item): RenglonConPrecio => {
     if (!('productoId' in item)) {
@@ -77,7 +80,7 @@ export async function armarRenglones(
         cantidad: item.cantidad,
       };
     }
-    const producto = porId.get(item.productoId);
+    const producto = porCodigo.get(item.productoId);
     if (!producto) {
       throw new NotFoundException(
         `No existe el producto ${item.productoId} en este comercio`,

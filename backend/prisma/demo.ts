@@ -90,6 +90,7 @@ async function main() {
       for (const [nombre, precio] of nuevos) {
         await tx.producto.create({
           data: {
+            idPublico: nuevoIdPublico(),
             comercioId: comercio.id,
             nombre,
             precio,
@@ -134,6 +135,7 @@ async function main() {
         const total = items.reduce((s, i) => s + aCentavos(i.subtotal), 0);
         await tx.venta.create({
           data: {
+            idPublico: nuevoIdPublico(),
             comercioId: comercio.id,
             numero: ++numeroVenta,
             clienteId: datos.clienteId,
@@ -161,6 +163,7 @@ async function main() {
       ) =>
         tx.pago.create({
           data: {
+            idPublico: nuevoIdPublico(),
             comercioId: comercio.id,
             numero: ++numeroPago,
             clienteId,
@@ -287,6 +290,7 @@ async function main() {
       });
       await tx.venta.create({
         data: {
+          idPublico: nuevoIdPublico(),
           comercioId: comercio.id,
           clienteId: ana.id,
           tipo: 'CREDITO',

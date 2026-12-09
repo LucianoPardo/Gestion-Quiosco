@@ -10,10 +10,12 @@ export type EstadoOperacion = 'ACTIVA' | 'ANULADA';
 export type MedioPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'OTRO';
 
 /**
- * Comercios y clientes se identifican con un código al azar de 12 letras y
- * números ("7f3a9c2e41b8"), no con el número de la base: es el `id` que
- * manda la API y el que va en las direcciones. Así nadie puede contar
- * cuántos clientes hay ni probar el "siguiente".
+ * Comercios, clientes, productos, ventas, pagos y empleados se identifican
+ * con un código al azar de 12 letras y números ("7f3a9c2e41b8"), no con el
+ * número de la base: es el `id` que manda la API y el que va en las
+ * direcciones. Así nadie puede contar cuántas ventas o clientes hay ni
+ * probar el "siguiente". Lo que se le muestra a la gente es el número de
+ * la venta o del pago dentro del comercio (#1, #2...).
  */
 export type Codigo = string;
 
@@ -73,14 +75,14 @@ export interface RegistroCliente {
 
 /** Una compra vista por el cliente (sin datos internos del comercio). */
 export interface CompraDetalle {
-  id: number;
+  id: Codigo;
   creadoEn: string;
   tipo: TipoVenta;
   estado: EstadoOperacion;
   total: string;
   esSaldoInicial: boolean;
   items: Array<{
-    productoId: number | null;
+    productoId: Codigo | null;
     descripcion: string;
     precioUnitario: string;
     cantidad: number;
@@ -112,7 +114,7 @@ export interface ImporteDelDia {
 
 export interface MovimientoReciente {
   tipo: 'VENTA' | 'PAGO';
-  id: number;
+  id: Codigo;
   fecha: string;
   cliente: string | null;
   importe: string;
@@ -141,7 +143,7 @@ export interface Resumen {
 // ---------------------------------------------------------------------
 
 export interface Producto {
-  id: number;
+  id: Codigo;
   nombre: string;
   precio: string;
   /** Lo que le cuesta al comercio; null si no se cargó. */
@@ -170,7 +172,7 @@ export interface Cliente {
 }
 
 export interface ProductoFrecuente {
-  productoId: number;
+  productoId: Codigo;
   nombre: string;
   precio: string;
   cantidadComprada: number;
@@ -277,7 +279,8 @@ export type TipoMovimiento =
 /** Una línea de la cuenta corriente del cliente. */
 export interface MovimientoCuenta {
   tipo: TipoMovimiento;
-  id: number;
+  /** Código de la venta o del pago. */
+  id: Codigo;
   fecha: string;
   /** Renglones de la venta ("Alfajor triple x2, Varios") o medio del pago. */
   descripcion: string;
@@ -316,7 +319,7 @@ export interface NuevoPago {
 }
 
 export interface Pago {
-  id: number;
+  id: Codigo;
   /** Número del pago dentro del comercio (#1, #2...): el que se muestra. */
   numero: number;
   creadoEn: string;
@@ -365,7 +368,7 @@ export interface Pagina<T> {
 // ---------------------------------------------------------------------
 
 export type ItemVentaNuevo =
-  | { productoId: number; cantidad: number }
+  | { productoId: Codigo; cantidad: number }
   | { descripcion: string; precioUnitario: string; cantidad: number };
 
 export interface NuevaVenta {
@@ -388,8 +391,8 @@ export interface ClienteResumen {
 
 /** Venta en un listado (sin los renglones). */
 export interface VentaResumen {
-  /** Para pedirla a la API. No se muestra: es uno solo para todos los comercios. */
-  id: number;
+  /** Su código, para pedirla a la API. No se muestra: se muestra el número. */
+  id: Codigo;
   /**
    * Número de la venta dentro del comercio (#1, #2...): el que se muestra.
    * null solo en la deuda de la libreta.
@@ -422,7 +425,7 @@ export interface CorregirVenta extends NuevaVenta {
 export interface VentaDetalle extends VentaResumen {
   esSaldoInicial: boolean;
   items: Array<{
-    productoId: number | null;
+    productoId: Codigo | null;
     descripcion: string;
     precioUnitario: string;
     cantidad: number;
@@ -433,9 +436,9 @@ export interface VentaDetalle extends VentaResumen {
     anuladaPor: PersonaResumen;
     motivo: string | null;
   } | null;
-  reemplazaAVentaId: number | null;
+  reemplazaAVentaId: Codigo | null;
   reemplazaANumero: number | null;
-  reemplazadaPorVentaId: number | null;
+  reemplazadaPorVentaId: Codigo | null;
   reemplazadaPorNumero: number | null;
 }
 
@@ -456,9 +459,8 @@ export interface CambiosComercio {
 }
 
 export interface Empleado {
-  /** Id de la membresía (el que va en la URL). */
-  id: number;
-  usuarioId: number;
+  /** Código de su membresía en el comercio (el que va en la URL). */
+  id: Codigo;
   nombre: string;
   email: string;
   /** URL de su foto de perfil, o null si no subió ninguna. */

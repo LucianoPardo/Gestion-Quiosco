@@ -78,6 +78,7 @@ export class AuthService {
         });
         await tx.miembroComercio.create({
           data: {
+            idPublico: nuevoIdPublico(),
             usuarioId: usuario.id,
             comercioId: comercio.id,
             rol: 'DUENO',

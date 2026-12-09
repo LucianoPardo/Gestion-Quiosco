@@ -100,7 +100,7 @@ export const api = {
       }),
     modificar: (
       comercioId: Codigo,
-      productoId: number,
+      productoId: Codigo,
       cambios: CambiosProducto,
     ) =>
       pedir<Producto>(
@@ -208,7 +208,7 @@ export const api = {
       pedir<Pagina<Pago>>('GET', `/comercios/${comercioId}/pagos`, {
         consulta: { ...filtro },
       }),
-    anular: (comercioId: Codigo, pagoId: number, motivo: string) =>
+    anular: (comercioId: Codigo, pagoId: Codigo, motivo: string) =>
       pedir<PagoAnulado>(
         'POST',
         `/comercios/${comercioId}/pagos/${pagoId}/anular`,
@@ -245,16 +245,16 @@ export const api = {
       pedir<Pagina<VentaResumen>>('GET', `/comercios/${comercioId}/ventas`, {
         consulta: { ...filtro },
       }),
-    obtener: (comercioId: Codigo, ventaId: number) =>
+    obtener: (comercioId: Codigo, ventaId: Codigo) =>
       pedir<VentaDetalle>('GET', `/comercios/${comercioId}/ventas/${ventaId}`),
-    anular: (comercioId: Codigo, ventaId: number, motivo: string) =>
+    anular: (comercioId: Codigo, ventaId: Codigo, motivo: string) =>
       pedir<VentaDetalle>(
         'POST',
         `/comercios/${comercioId}/ventas/${ventaId}/anular`,
         { cuerpo: { motivo } },
       ),
     /** Devuelve la venta nueva (la correcta). */
-    corregir: (comercioId: Codigo, ventaId: number, datos: CorregirVenta) =>
+    corregir: (comercioId: Codigo, ventaId: Codigo, datos: CorregirVenta) =>
       pedir<VentaDetalle>(
         'POST',
         `/comercios/${comercioId}/ventas/${ventaId}/corregir`,
@@ -295,7 +295,7 @@ export const api = {
       }),
     modificar: (
       comercioId: Codigo,
-      empleadoId: number,
+      empleadoId: Codigo,
       cambios: CambiosEmpleado,
     ) =>
       pedir<Empleado>(
@@ -305,7 +305,7 @@ export const api = {
       ),
     restablecerPassword: (
       comercioId: Codigo,
-      empleadoId: number,
+      empleadoId: Codigo,
       password: string,
     ) =>
       pedir<void>(
@@ -332,7 +332,7 @@ export const api = {
       pedir<CuentaCorriente>('GET', `/mi-cuenta/comercios/${comercioId}`, {
         consulta: { ...filtro },
       }),
-    compra: (comercioId: Codigo, ventaId: number) =>
+    compra: (comercioId: Codigo, ventaId: Codigo) =>
       pedir<CompraDetalle>(
         'GET',
         `/mi-cuenta/comercios/${comercioId}/ventas/${ventaId}`,

@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Ban, PencilLine } from 'lucide-react';
 import { api } from '../../api/api';
 import { ErrorApi } from '../../api/cliente-http';
-import type { VentaDetalle } from '../../api/tipos';
+import type { Codigo, VentaDetalle } from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
 import { Boton } from '../../componentes/Boton';
 import { Campo } from '../../componentes/Campo';
@@ -28,9 +28,9 @@ export function DetalleVenta({
   alAbrir,
   alCerrar,
 }: {
-  ventaId: number;
+  ventaId: Codigo;
   /** Para ir a otra venta (la que corrige o la corregida). */
-  alAbrir: (ventaId: number) => void;
+  alAbrir: (ventaId: Codigo) => void;
   alCerrar: () => void;
 }) {
   const { comercio } = useComercio();
@@ -86,7 +86,7 @@ function Contenido({
   alCorregir,
 }: {
   venta: VentaDetalle;
-  alAbrir: (ventaId: number) => void;
+  alAbrir: (ventaId: Codigo) => void;
   alCorregir: () => void;
 }) {
   const { comercio, puede } = useComercio();

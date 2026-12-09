@@ -113,7 +113,7 @@ describe('Historial y contraseñas', () => {
     const { body: empleados } = await dueno
       .get(`/api/comercios/${COMERCIO}/empleados`)
       .expect(200);
-    const tomas = empleados[0].id as number;
+    const tomas = empleados[0].id as string;
     const ruta = `/api/comercios/${COMERCIO}/empleados/${tomas}/password`;
 
     // Un empleado no puede, aunque sea para sí mismo.
@@ -126,7 +126,7 @@ describe('Historial y contraseñas', () => {
     const { body: yo } = await dueno.get('/api/auth/yo').expect(200);
     expect(yo.comercios[0].rol).toBe('DUENO');
     await dueno
-      .put(`/api/comercios/${COMERCIO}/empleados/999999/password`)
+      .put(`/api/comercios/${COMERCIO}/empleados/ffffffffffff/password`)
       .send({ password: 'Olvido2026!' })
       .expect(404);
   });

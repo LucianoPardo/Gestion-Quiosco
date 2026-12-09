@@ -59,6 +59,7 @@ async function main() {
     });
     await tx.miembroComercio.create({
       data: {
+        idPublico: nuevoIdPublico(),
         usuarioId: dueno.id,
         comercioId: comercio.id,
         rol: 'DUENO',
@@ -71,6 +72,7 @@ async function main() {
     });
     await tx.miembroComercio.create({
       data: {
+        idPublico: nuevoIdPublico(),
         usuarioId: empleado.id,
         comercioId: comercio.id,
         rol: 'EMPLEADO',
@@ -95,6 +97,7 @@ async function main() {
     for (const [nombre, precio] of catalogo) {
       const p = await tx.producto.create({
         data: {
+          idPublico: nuevoIdPublico(),
           comercioId: comercio.id,
           nombre,
           precio,
@@ -120,6 +123,7 @@ async function main() {
     // que se hicieron (por eso esta, de hace 2 días, es la #2).
     await tx.venta.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         numero: 2,
         clienteId: marta.id,
@@ -162,6 +166,7 @@ async function main() {
     });
     await tx.venta.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         clienteId: carlos.id,
         tipo: 'CREDITO',
@@ -183,6 +188,7 @@ async function main() {
     const gaseosa = productos.get('Gaseosa 500 ml')!;
     await tx.venta.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         numero: 1,
         clienteId: carlos.id,
@@ -212,6 +218,7 @@ async function main() {
     });
     await tx.pago.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         numero: 2,
         clienteId: carlos.id,
@@ -238,6 +245,7 @@ async function main() {
     });
     await tx.venta.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         clienteId: lucia.id,
         tipo: 'CREDITO',
@@ -269,6 +277,7 @@ async function main() {
     });
     await tx.pago.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         numero: 1,
         clienteId: lucia.id,
@@ -283,6 +292,7 @@ async function main() {
     const chicle = productos.get('Chicle')!;
     await tx.venta.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId: comercio.id,
         numero: 3,
         tipo: 'CONTADO',

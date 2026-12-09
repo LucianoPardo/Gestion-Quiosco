@@ -19,6 +19,7 @@ import type {
   EmpleadoRespuesta,
   ModificarEmpleado,
 } from './empleados.schemas.js';
+import { nuevoIdPublico } from '../comun/id-publico.js';
 
 /**
  * 409 si esa cuenta ya es del comercio: el dueño, o un empleado (activo o
@@ -49,6 +50,7 @@ async function exigirQueNoTrabajeAca(
 /** Columnas que se leen de una membresía para armar la respuesta. */
 const CAMPOS_EMPLEADO = {
   id: true,
+  idPublico: true,
   usuarioId: true,
   rol: true,
   activo: true,
@@ -67,8 +69,7 @@ type FilaEmpleado = Prisma.MiembroComercioGetPayload<{
 
 function aRespuesta(fila: FilaEmpleado): EmpleadoRespuesta {
   return {
-    id: fila.id,
-    usuarioId: fila.usuarioId,
+    id: fila.idPublico,
     nombre: fila.usuario.nombre,
     email: fila.usuario.email,
     foto: rutaFoto(fila.usuarioId, fila.usuario.foto),
@@ -124,6 +125,7 @@ export class EmpleadosService {
         });
         const fila = await tx.miembroComercio.create({
           data: {
+            idPublico: nuevoIdPublico(),
             usuarioId: usuario.id,
             comercioId,
             rol: 'EMPLEADO',
@@ -138,7 +140,7 @@ export class EmpleadosService {
           usuarioId: duenoId,
           accion: 'EMPLEADO_CREADO',
           entidad: 'miembro_comercio',
-          entidadId: empleado.id,
+          entidadId: fila.id,
           // Nunca se guarda la contraseña, ni siquiera en la auditoría.
           despues: {
             nombre: empleado.nombre,
@@ -188,6 +190,7 @@ export class EmpleadosService {
         await gastarCodigo(tx, cuenta.id, datos.codigo);
         const fila = await tx.miembroComercio.create({
           data: {
+            idPublico: nuevoIdPublico(),
             usuarioId: cuenta.id,
             comercioId,
             rol: 'EMPLEADO',
@@ -202,7 +205,7 @@ export class EmpleadosService {
           usuarioId: duenoId,
           accion: 'EMPLEADO_AGREGADO_CON_CODIGO',
           entidad: 'miembro_comercio',
-          entidadId: empleado.id,
+          entidadId: fila.id,
           despues: {
             nombre: empleado.nombre,
             email: empleado.email,

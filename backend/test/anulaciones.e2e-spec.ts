@@ -19,13 +19,13 @@ describe('Anulaciones y correcciones', () => {
   let carlos: string;
   let lucia: string;
   let marta: string;
-  let alfajor: number;
+  let alfajor: string;
 
   const vender = (datos: object) =>
     empleado.post(`/api/comercios/${COMERCIO}/ventas`).send(datos);
   const anularVenta = (
     agente: Agente,
-    ventaId: number,
+    ventaId: string,
     motivo = 'Se cargó mal',
   ) =>
     agente
@@ -38,7 +38,7 @@ describe('Anulaciones y correcciones', () => {
       .get(`/api/comercios/${COMERCIO}/clientes/${clienteId}/cuenta`)
       .expect(200);
     const movimiento = (
-      body.movimientos as Array<{ tipo: string; id: number }>
+      body.movimientos as Array<{ tipo: string; id: string }>
     ).find((m) => m.tipo === tipo);
     if (!movimiento) throw new Error(`No hay ${tipo}`);
     return movimiento.id;
@@ -70,7 +70,7 @@ describe('Anulaciones y correcciones', () => {
     const { body: empleados } = await dueno
       .get(`/api/comercios/${COMERCIO}/empleados`)
       .expect(200);
-    const tomas = (empleados as Array<{ id: number; email: string }>).find(
+    const tomas = (empleados as Array<{ id: string; email: string }>).find(
       (e) => e.email === EMPLEADO,
     )!;
     await dueno
@@ -104,7 +104,7 @@ describe('Anulaciones y correcciones', () => {
 
   it('el motivo es obligatorio', async () => {
     const { body } = await empleado
-      .post(`/api/comercios/${COMERCIO}/ventas/1/anular`)
+      .post(`/api/comercios/${COMERCIO}/ventas/ffffffffffff/anular`)
       .send({ motivo: ' ' })
       .expect(400);
     expect(body.message).toEqual([

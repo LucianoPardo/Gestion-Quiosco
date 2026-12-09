@@ -1,11 +1,10 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { IdComercio } from '../comun/codigos-de-la-ruta.js';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { IdComercio, IdVenta } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { Throttle } from '@nestjs/throttler';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { idSchema } from '../comun/esquemas.js';
 import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
 import {
   filtroCuentaSchema,
@@ -106,7 +105,7 @@ export class MiCuentaController {
   compra(
     @CurrentUser('id') usuarioId: number,
     @IdComercio() comercioId: number,
-    @Param('ventaId', { schema: idSchema }) ventaId: number,
+    @IdVenta() ventaId: number,
   ): Promise<CompraDetalle> {
     return this.miCuenta.compra(usuarioId, comercioId, ventaId);
   }

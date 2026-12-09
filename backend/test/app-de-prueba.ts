@@ -68,16 +68,16 @@ export async function idDeCliente(
   return cliente.id;
 }
 
-/** Id de un producto del comercio de ejemplo buscándolo por nombre. */
+/** Código de un producto del comercio de ejemplo buscándolo por nombre. */
 export async function idDeProducto(
   agente: Agente,
   nombre: string,
-): Promise<number> {
+): Promise<string> {
   const { body } = await agente
     .get(`/api/comercios/${COMERCIO}/productos`)
     .query({ buscar: nombre })
     .expect(200);
-  const producto = (body as Array<{ id: number; nombre: string }>).find(
+  const producto = (body as Array<{ id: string; nombre: string }>).find(
     (p) => p.nombre === nombre,
   );
   if (!producto) throw new Error(`No se encontró el producto ${nombre}`);

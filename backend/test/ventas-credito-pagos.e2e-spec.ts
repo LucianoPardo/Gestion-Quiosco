@@ -24,8 +24,8 @@ describe('Ventas, crédito y pagos', () => {
   let carlos: string;
   let lucia: string;
   let marta: string;
-  let alfajor: number;
-  let primeraVentaDeCarlos: number;
+  let alfajor: string;
+  let primeraVentaDeCarlos: string;
 
   const vender = (datos: object) =>
     empleado.post(`/api/comercios/${COMERCIO}/ventas`).send(datos);

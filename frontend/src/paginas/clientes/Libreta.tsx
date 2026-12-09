@@ -12,6 +12,7 @@ import { pesos } from '../../utiles/formato';
 import { DetalleVenta } from '../historial/DetalleVenta';
 import { TablaLibreta } from './TablaLibreta';
 import estilos from './Libreta.module.css';
+import type { Codigo } from '../../api/tipos';
 
 /**
  * La libreta del cliente, como la de papel: todo lo que compró y pagó,
@@ -25,7 +26,7 @@ export function Libreta() {
   const { clienteRef = '' } = useParams();
   const { comercio } = useComercio();
   const [fechas, setFechas] = useState({ desde: '', hasta: '' });
-  const [ventaAbierta, setVentaAbierta] = useState<number | null>(null);
+  const [ventaAbierta, setVentaAbierta] = useState<Codigo | null>(null);
   const filtro = {
     desde: fechas.desde || undefined,
     hasta: fechas.hasta || undefined,

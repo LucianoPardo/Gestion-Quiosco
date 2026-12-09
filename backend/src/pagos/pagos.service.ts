@@ -28,6 +28,7 @@ import type {
   PagoRespuesta,
   RegistrarPago,
 } from './pagos.schemas.js';
+import { nuevoIdPublico } from '../comun/id-publico.js';
 
 const PERSONA = { select: { id: true, nombre: true } } as const;
 /** Del cliente sale su código, no el id de la base. */
@@ -35,6 +36,7 @@ const CLIENTE = { select: { idPublico: true, nombre: true } } as const;
 
 const CAMPOS_PAGO = {
   id: true,
+  idPublico: true,
   numero: true,
   creadoEn: true,
   cliente: CLIENTE,
@@ -50,9 +52,10 @@ const CAMPOS_PAGO = {
 
 type FilaPago = Prisma.PagoGetPayload<{ select: typeof CAMPOS_PAGO }>;
 
+/** Del pago sale su código, no el id de la base. */
 function aRespuesta(fila: FilaPago): PagoRespuesta {
   return {
-    id: fila.id,
+    id: fila.idPublico,
     numero: fila.numero,
     creadoEn: fila.creadoEn,
     cliente: { id: fila.cliente.idPublico, nombre: fila.cliente.nombre },
@@ -87,7 +90,7 @@ export class PagosService {
     usuarioId: number,
     datos: RegistrarPago,
   ): Promise<PagoRegistrado> {
-    const pago = await this.prisma.$transaction(async (tx) => {
+    const { pagoId, pago } = await this.prisma.$transaction(async (tx) => {
       // Primero el número del pago: ver src/comun/numeracion.ts.
       const numero = await siguienteNumeroDePago(tx, comercioId);
       // Candado: dos cobros simultáneos al mismo cliente no pueden dejarle
@@ -109,6 +112,7 @@ export class PagosService {
 
       const pago = await tx.pago.create({
         data: {
+          idPublico: nuevoIdPublico(),
           comercioId,
           numero,
           clienteId,
@@ -133,8 +137,12 @@ export class PagosService {
         },
       });
       return {
-        ...aRespuesta(pago),
-        saldoRestante: formatearImporte(saldo.minus(monto)),
+        // El id de la base, para el aviso; la API ve el código.
+        pagoId: pago.id,
+        pago: {
+          ...aRespuesta(pago),
+          saldoRestante: formatearImporte(saldo.minus(monto)),
+        },
       };
     }, TX_CON_BLOQUEO);
 
@@ -142,7 +150,7 @@ export class PagosService {
     // comun/eventos.ts). Por ejemplo, el comprobante por WhatsApp.
     this.eventos.emitir('pago.registrado', {
       comercioId,
-      pagoId: pago.id,
+      pagoId,
       numero: pago.numero,
       clienteId,
       monto: pago.monto,

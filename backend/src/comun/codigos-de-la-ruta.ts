@@ -22,32 +22,93 @@ import { idPublicoSchema } from './id-publico.js';
  * cuántos comercios o clientes tiene toda la app. El código no sigue
  * ningún orden (ver id-publico.ts).
  *
- * Este guard traduce los códigos de :comercioId y :clienteId a los ids de
- * la base apenas llega el pedido, ANTES de revisar los permisos, y los deja
- * en el pedido. Los permisos (ComercioPolicy) y los servicios siguen
- * trabajando con los ids de siempre; los controladores los leen con
- * @IdComercio() y @IdCliente().
+ * Este guard traduce los códigos de la dirección (:comercioId, :clienteId,
+ * :productoId, :ventaId, :pagoId, :empleadoId) a los ids de la base apenas
+ * llega el pedido, ANTES de revisar los permisos, y los deja en el pedido.
+ * Los permisos (ComercioPolicy) y los servicios siguen trabajando con los
+ * ids de siempre; los controladores los leen con @IdComercio(),
+ * @IdCliente(), @IdProducto(), @IdVenta(), @IdPago() e @IdEmpleado().
+ *
+ * Todo lo que no es el comercio se busca DENTRO del comercio de la
+ * dirección: el código de una venta de otro comercio no se encuentra.
  *
  * Un código que no existe se traduce a NINGUNO (0, un id que la base nunca
  * da). Así, quien decide qué responder sigue siendo el mismo de antes: los
  * permisos responden 403 ("no es tu comercio") y los servicios 404 ("no
- * existe ese cliente en este comercio"). Este paso nunca responde distinto
+ * existe esa venta en este comercio"). Este paso nunca responde distinto
  * según el código exista o no, para no dar pistas de qué códigos son reales.
  */
 const NINGUNO = 0;
 
-interface IdsInternos {
-  comercioId?: number;
-  clienteId?: number;
-}
+type Encontrado = Promise<{ id: number } | null>;
+
+/**
+ * Cómo se busca cada cosa de la dirección dentro de su comercio, y cómo se
+ * nombra en el mensaje de error ("El código de la venta no es válido").
+ */
+const DEL_COMERCIO = {
+  clienteId: {
+    nombre: 'del cliente',
+    buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
+      db.cliente.findFirst({
+        where: { idPublico, comercioId },
+        select: { id: true },
+      }),
+  },
+  productoId: {
+    nombre: 'del producto',
+    buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
+      db.producto.findFirst({
+        where: { idPublico, comercioId },
+        select: { id: true },
+      }),
+  },
+  ventaId: {
+    nombre: 'de la venta',
+    buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
+      db.venta.findFirst({
+        where: { idPublico, comercioId },
+        select: { id: true },
+      }),
+  },
+  pagoId: {
+    nombre: 'del pago',
+    buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
+      db.pago.findFirst({
+        where: { idPublico, comercioId },
+        select: { id: true },
+      }),
+  },
+  empleadoId: {
+    nombre: 'del empleado',
+    buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
+      db.miembroComercio.findFirst({
+        where: { idPublico, comercioId },
+        select: { id: true },
+      }),
+  },
+} satisfies Record<
+  string,
+  {
+    nombre: string;
+    buscar: (
+      db: PrismaService,
+      comercioId: number,
+      idPublico: string,
+    ) => Encontrado;
+  }
+>;
+
+type ParametroDelComercio = keyof typeof DEL_COMERCIO;
+type IdsInternos = Partial<Record<'comercioId' | ParametroDelComercio, number>>;
 
 type PedidoConCodigos = Request & { idsInternos?: IdsInternos };
 
 /** Valida el formato del código (400 si está mal escrito, sin buscar nada). */
-function codigo(valor: string, de: 'comercio' | 'cliente'): string {
+function codigo(valor: string, de: string): string {
   const resultado = idPublicoSchema.safeParse(valor);
   if (!resultado.success) {
-    throw new BadRequestException(`El código del ${de} no es válido`);
+    throw new BadRequestException(`El código ${de} no es válido`);
   }
   return resultado.data;
 }
@@ -62,26 +123,35 @@ export class CodigosDeLaRutaGuard implements CanActivate {
     const params = (pedido.params ?? {}) as Record<string, string | undefined>;
     if (params.comercioId === undefined) return true;
 
-    const codigoComercio = codigo(params.comercioId, 'comercio');
-    const codigoCliente =
-      params.clienteId === undefined
-        ? undefined
-        : codigo(params.clienteId, 'cliente');
+    // Primero se revisa que todos los códigos estén bien escritos.
+    const codigoComercio = codigo(params.comercioId, 'del comercio');
+    const pedidos: Array<[ParametroDelComercio, string]> = [];
+    for (const parametro of Object.keys(
+      DEL_COMERCIO,
+    ) as ParametroDelComercio[]) {
+      const valor = params[parametro];
+      if (valor !== undefined) {
+        pedidos.push([
+          parametro,
+          codigo(valor, DEL_COMERCIO[parametro].nombre),
+        ]);
+      }
+    }
 
     const comercio = await this.prisma.comercio.findUnique({
       where: { idPublico: codigoComercio },
       select: { id: true },
     });
     const ids: IdsInternos = { comercioId: comercio?.id ?? NINGUNO };
-
-    if (codigoCliente !== undefined) {
-      const cliente = comercio
-        ? await this.prisma.cliente.findFirst({
-            where: { idPublico: codigoCliente, comercioId: comercio.id },
-            select: { id: true },
-          })
+    for (const [parametro, idPublico] of pedidos) {
+      const encontrado = comercio
+        ? await DEL_COMERCIO[parametro].buscar(
+            this.prisma,
+            comercio.id,
+            idPublico,
+          )
         : null;
-      ids.clienteId = cliente?.id ?? NINGUNO;
+      ids[parametro] = encontrado?.id ?? NINGUNO;
     }
 
     pedido.idsInternos = ids;
@@ -129,6 +199,33 @@ export const IdComercio = createParamDecorator(
 export const IdCliente = createParamDecorator(
   (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'clienteId'),
   [documentar('clienteId', 'Código del cliente (12 letras y números).')],
+);
+
+/** El id de la base del producto de la dirección (:productoId). */
+export const IdProducto = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'productoId'),
+  [documentar('productoId', 'Código del producto (12 letras y números).')],
+);
+
+/** El id de la base de la venta de la dirección (:ventaId). */
+export const IdVenta = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'ventaId'),
+  [documentar('ventaId', 'Código de la venta (12 letras y números).')],
+);
+
+/** El id de la base del pago de la dirección (:pagoId). */
+export const IdPago = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'pagoId'),
+  [documentar('pagoId', 'Código del pago (12 letras y números).')],
+);
+
+/**
+ * El id de la base del empleado de la dirección (:empleadoId): el de su
+ * membresía en el comercio, no el de su usuario.
+ */
+export const IdEmpleado = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'empleadoId'),
+  [documentar('empleadoId', 'Código del empleado (12 letras y números).')],
 );
 
 /**

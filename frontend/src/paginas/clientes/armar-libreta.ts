@@ -1,4 +1,8 @@
-import type { CuentaCorriente, MovimientoCuenta } from '../../api/tipos';
+import type {
+  Codigo,
+  CuentaCorriente,
+  MovimientoCuenta,
+} from '../../api/tipos';
 import { fechaDeDia } from '../../utiles/formato';
 
 /** Un renglón de la libreta: Fecha | Detalle | Compró | Pagó | Saldo. */
@@ -15,7 +19,7 @@ export interface RenglonLibreta {
   saldo: string | null;
   anulado: boolean;
   /** Id de la venta (compras y deuda de la libreta), para ver su detalle. */
-  ventaId: number | null;
+  ventaId: Codigo | null;
 }
 
 const esCompra = (m: MovimientoCuenta) =>

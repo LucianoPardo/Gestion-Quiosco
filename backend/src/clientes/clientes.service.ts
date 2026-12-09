@@ -119,6 +119,7 @@ function crearSaldoInicial(
 ): Promise<{ id: number }> {
   return tx.venta.create({
     data: {
+      idPublico: nuevoIdPublico(),
       comercioId: datos.comercioId,
       clienteId: datos.clienteId,
       tipo: 'CREDITO',
@@ -614,7 +615,7 @@ export class ClientesService {
     );
     const productos = await this.prisma.producto.findMany({
       where: { id: { in: ids }, comercioId, activo: true },
-      select: { id: true, nombre: true, precio: true },
+      select: { id: true, idPublico: true, nombre: true, precio: true },
     });
     const porId = new Map(productos.map((p) => [p.id, p]));
 
@@ -625,7 +626,7 @@ export class ClientesService {
         if (!producto) return [];
         return [
           {
-            productoId: producto.id,
+            productoId: producto.idPublico,
             nombre: producto.nombre,
             precio: formatearImporte(producto.precio),
             cantidadComprada: grupo._sum.cantidad ?? 0,

@@ -1,21 +1,9 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
-import { IdComercio } from '../comun/codigos-de-la-ruta.js';
+import { Body, Controller, Get, Patch, Post, Query } from '@nestjs/common';
+import { IdComercio, IdProducto } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import {
-  filtroListadoSchema,
-  idSchema,
-  type FiltroListado,
-} from '../comun/esquemas.js';
+import { filtroListadoSchema, type FiltroListado } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { ProductosService } from './productos.service.js';
 import {
@@ -69,7 +57,7 @@ export class ProductosController {
   @Patch(':productoId')
   modificar(
     @IdComercio() comercioId: number,
-    @Param('productoId', { schema: idSchema }) productoId: number,
+    @IdProducto() productoId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: modificarProductoSchema }) datos: ModificarProducto,
   ): Promise<ProductoRespuesta> {

@@ -9,9 +9,11 @@ import type {
   ModificarProducto,
   ProductoRespuesta,
 } from './productos.schemas.js';
+import { nuevoIdPublico } from '../comun/id-publico.js';
 
 const CAMPOS_PRODUCTO = {
   id: true,
+  idPublico: true,
   nombre: true,
   precio: true,
   costo: true,
@@ -24,7 +26,7 @@ type FilaProducto = Prisma.ProductoGetPayload<{
 
 function aRespuesta(fila: FilaProducto): ProductoRespuesta {
   return {
-    id: fila.id,
+    id: fila.idPublico,
     nombre: fila.nombre,
     precio: formatearImporte(fila.precio),
     costo: fila.costo === null ? null : formatearImporte(fila.costo),
@@ -64,6 +66,7 @@ export class ProductosService {
     return this.prisma.$transaction(async (tx) => {
       const fila = await tx.producto.create({
         data: {
+          idPublico: nuevoIdPublico(),
           comercioId,
           nombre: datos.nombre,
           precio: datos.precio,
@@ -78,7 +81,7 @@ export class ProductosService {
         usuarioId,
         accion: 'PRODUCTO_CREADO',
         entidad: 'producto',
-        entidadId: producto.id,
+        entidadId: fila.id,
         despues: {
           nombre: producto.nombre,
           precio: producto.precio,
