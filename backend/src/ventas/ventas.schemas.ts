@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { idPublicoSchema } from '../comun/id-publico.js';
 import { importePositivoSchema } from '../comun/dinero.js';
-import { idSchema, motivoSchema, textoSchema } from '../comun/esquemas.js';
+import { motivoSchema, textoSchema } from '../comun/esquemas.js';
 import {
   filtroFechasSchema,
   MENSAJE_RANGO_INVALIDO,
@@ -9,6 +10,7 @@ import {
 import { paginacionSchema } from '../comun/paginacion.js';
 import type {
   AnulacionRespuesta,
+  ClienteResumen,
   PersonaResumen,
 } from '../comun/respuestas.js';
 import type { EstadoOperacion, TipoVenta } from '../generated/prisma/enums.js';
@@ -30,10 +32,10 @@ const cantidadSchema = z
  */
 const itemVentaSchema = z
   .strictObject({
-    productoId: idSchema.optional().meta({
+    productoId: idPublicoSchema.optional().meta({
       description:
-        'Producto de la lista de precios (su nombre y precio se toman de la base)',
-      example: 1,
+        'Código del producto de la lista de precios (su nombre y precio se toman de la base)',
+      example: '3c9e0a7d52f1',
     }),
     descripcion: textoSchema(2, 120).optional().meta({
       description: 'Solo para renglones libres, sin producto',
@@ -67,7 +69,7 @@ const itemVentaSchema = z
   );
 
 export type ItemVenta =
-  | { productoId: number; cantidad: number }
+  | { productoId: string; cantidad: number }
   | { descripcion: string; precioUnitario: string; cantidad: number };
 
 export const crearVentaSchema = z.strictObject({
@@ -75,10 +77,10 @@ export const crearVentaSchema = z.strictObject({
     description: 'CONTADO o CREDITO (fiado)',
     example: 'CREDITO',
   }),
-  clienteId: idSchema.optional().meta({
+  clienteId: idPublicoSchema.optional().meta({
     description:
-      'Obligatorio para fiar. Al contado se puede omitir (consumidor final).',
-    example: 2,
+      'Código del cliente. Obligatorio para fiar. Al contado se puede omitir (consumidor final).',
+    example: '0b5d1e93a7c4',
   }),
   items: z
     .array(itemVentaSchema)
@@ -86,7 +88,7 @@ export const crearVentaSchema = z.strictObject({
     .max(50, 'Una venta puede tener hasta 50 renglones')
     .meta({
       example: [
-        { productoId: 1, cantidad: 2 },
+        { productoId: '3c9e0a7d52f1', cantidad: 2 },
         { descripcion: 'Varios', precioUnitario: '1500.00', cantidad: 1 },
       ],
     }),
@@ -111,9 +113,9 @@ export type CorregirVenta = z.infer<typeof corregirVentaSchema>;
 export const filtroVentasSchema = z
   .object({
     ...filtroFechasSchema,
-    clienteId: idSchema
+    clienteId: idPublicoSchema
       .optional()
-      .meta({ description: 'Solo las ventas de este cliente' }),
+      .meta({ description: 'Código del cliente: solo sus ventas' }),
     tipo: tipoVentaSchema.optional(),
     estado: estadoOperacionSchema
       .optional()
@@ -125,7 +127,8 @@ export type FiltroVentas = z.infer<typeof filtroVentasSchema>;
 
 /** Venta en un listado: lo justo para una fila de la pantalla. */
 export interface VentaResumen {
-  id: number;
+  /** Código de la venta (12 letras y números): el que usa la API. */
+  id: string;
   /**
    * Número de la venta dentro del comercio (#1, #2...): el que se muestra.
    * null solo en el saldo inicial (deuda de la libreta).
@@ -138,13 +141,13 @@ export interface VentaResumen {
   /** Lo que se vendió en una línea: "Alfajor triple x2, Varios". */
   descripcion: string;
   /** null = consumidor final (venta al contado sin cliente). */
-  cliente: PersonaResumen | null;
+  cliente: ClienteResumen | null;
   vendidoPor: PersonaResumen;
 }
 
 export interface RenglonRespuesta {
-  /** null = renglón libre. */
-  productoId: number | null;
+  /** Código del producto; null = renglón libre. */
+  productoId: string | null;
   descripcion: string;
   /** Precio del momento de la venta (regla 6). */
   precioUnitario: string;
@@ -159,11 +162,11 @@ export interface VentaDetalle extends VentaResumen {
   items: RenglonRespuesta[];
   anulacion: AnulacionRespuesta | null;
   /** Si es una corrección: la venta que reemplaza (ya anulada). */
-  reemplazaAVentaId: number | null;
+  reemplazaAVentaId: string | null;
   /** Su número (null si era la deuda de la libreta). */
   reemplazaANumero: number | null;
   /** Si fue corregida: la venta que la reemplaza. */
-  reemplazadaPorVentaId: number | null;
+  reemplazadaPorVentaId: string | null;
   /** Su número (null si es la deuda de la libreta corregida). */
   reemplazadaPorNumero: number | null;
 }

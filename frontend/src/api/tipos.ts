@@ -9,6 +9,16 @@ export type TipoVenta = 'CONTADO' | 'CREDITO';
 export type EstadoOperacion = 'ACTIVA' | 'ANULADA';
 export type MedioPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'OTRO';
 
+/**
+ * Comercios, clientes, productos, ventas, pagos, empleados y usuarios se
+ * identifican con un código al azar de 12 letras y números ("7f3a9c2e41b8"),
+ * no con el número de la base: es el `id` que manda la API y el que va en
+ * las direcciones. Así nadie puede contar cuántas ventas o clientes hay ni
+ * probar el "siguiente". Lo que se le muestra a la gente es el número de
+ * la venta o del pago dentro del comercio (#1, #2...).
+ */
+export type Codigo = string;
+
 // ---------------------------------------------------------------------
 // Sesión
 // ---------------------------------------------------------------------
@@ -22,14 +32,14 @@ export interface Permisos {
 }
 
 export interface ComercioDelUsuario {
-  id: number;
+  id: Codigo;
   nombre: string;
   rol: Rol;
   permisos: Permisos;
 }
 
 export interface Perfil {
-  id: number;
+  id: Codigo;
   nombre: string;
   email: string;
   /**
@@ -42,12 +52,7 @@ export interface Perfil {
   /** Comercios donde trabaja (dueño o empleado). */
   comercios: ComercioDelUsuario[];
   /** Comercios donde es cliente. */
-  /** idPublico: lo que va en la dirección (/mi-cuenta/comercios/...). */
-  cuentasCliente: Array<{
-    comercioId: number;
-    idPublico: string;
-    nombre: string;
-  }>;
+  cuentasCliente: Array<{ comercioId: Codigo; nombre: string }>;
 }
 
 export interface RegistroDueno {
@@ -70,14 +75,14 @@ export interface RegistroCliente {
 
 /** Una compra vista por el cliente (sin datos internos del comercio). */
 export interface CompraDetalle {
-  id: number;
+  id: Codigo;
   creadoEn: string;
   tipo: TipoVenta;
   estado: EstadoOperacion;
   total: string;
   esSaldoInicial: boolean;
   items: Array<{
-    productoId: number | null;
+    productoId: Codigo | null;
     descripcion: string;
     precioUnitario: string;
     cantidad: number;
@@ -88,8 +93,7 @@ export interface CompraDetalle {
 }
 
 export interface ComercioDelCliente {
-  /** idPublico: lo que va en la dirección (/mi-cuenta/comercios/...). */
-  comercio: { id: number; idPublico: string; nombre: string };
+  comercio: { id: Codigo; nombre: string };
   /** Lo que debe hoy en ese comercio. */
   saldo: string;
   puedeFiar: boolean;
@@ -110,7 +114,7 @@ export interface ImporteDelDia {
 
 export interface MovimientoReciente {
   tipo: 'VENTA' | 'PAGO';
-  id: number;
+  id: Codigo;
   fecha: string;
   cliente: string | null;
   importe: string;
@@ -139,7 +143,7 @@ export interface Resumen {
 // ---------------------------------------------------------------------
 
 export interface Producto {
-  id: number;
+  id: Codigo;
   nombre: string;
   precio: string;
   /** Lo que le cuesta al comercio; null si no se cargó. */
@@ -148,10 +152,8 @@ export interface Producto {
 }
 
 export interface Cliente {
-  /** Para pedirlo a la API. No se muestra: es un contador. */
-  id: number;
-  /** Lo que va en la dirección (/panel/clientes/...): un código al azar. */
-  idPublico: string;
+  /** Su código: el que va en la dirección (/panel/clientes/...). */
+  id: Codigo;
   nombre: string;
   telefono: string | null;
   direccion: string | null;
@@ -170,7 +172,7 @@ export interface Cliente {
 }
 
 export interface ProductoFrecuente {
-  productoId: number;
+  productoId: Codigo;
   nombre: string;
   precio: string;
   cantidadComprada: number;
@@ -220,7 +222,7 @@ export interface NuevoCliente {
  */
 export interface AgregarConCodigo {
   codigo: string;
-  clienteId?: number;
+  clienteId?: Codigo;
   saldoInicial?: string;
 }
 
@@ -277,7 +279,8 @@ export type TipoMovimiento =
 /** Una línea de la cuenta corriente del cliente. */
 export interface MovimientoCuenta {
   tipo: TipoMovimiento;
-  id: number;
+  /** Código de la venta o del pago. */
+  id: Codigo;
   fecha: string;
   /** Renglones de la venta ("Alfajor triple x2, Varios") o medio del pago. */
   descripcion: string;
@@ -288,7 +291,7 @@ export interface MovimientoCuenta {
 }
 
 export interface CuentaCorriente {
-  cliente: { id: number; nombre: string; activo: boolean };
+  cliente: { id: Codigo; nombre: string; activo: boolean };
   saldo: string;
   credito: Credito;
   desde: string | null;
@@ -316,11 +319,11 @@ export interface NuevoPago {
 }
 
 export interface Pago {
-  id: number;
+  id: Codigo;
   /** Número del pago dentro del comercio (#1, #2...): el que se muestra. */
   numero: number;
   creadoEn: string;
-  cliente: PersonaResumen;
+  cliente: ClienteResumen;
   monto: string;
   medio: MedioPago;
   nota: string | null;
@@ -344,7 +347,7 @@ export interface PagoAnulado extends Pago {
 }
 
 export interface FiltroPagos extends FiltroFechas {
-  clienteId?: number;
+  clienteId?: Codigo;
   medio?: MedioPago;
   estado?: EstadoOperacion;
   pagina?: number;
@@ -365,24 +368,31 @@ export interface Pagina<T> {
 // ---------------------------------------------------------------------
 
 export type ItemVentaNuevo =
-  | { productoId: number; cantidad: number }
+  | { productoId: Codigo; cantidad: number }
   | { descripcion: string; precioUnitario: string; cantidad: number };
 
 export interface NuevaVenta {
   tipo: TipoVenta;
-  clienteId?: number;
+  clienteId?: Codigo;
   items: ItemVentaNuevo[];
 }
 
+/** Quién vendió, cobró o anuló (un usuario). */
 export interface PersonaResumen {
-  id: number;
+  id: Codigo;
+  nombre: string;
+}
+
+/** El cliente de una venta o un pago. */
+export interface ClienteResumen {
+  id: Codigo;
   nombre: string;
 }
 
 /** Venta en un listado (sin los renglones). */
 export interface VentaResumen {
-  /** Para pedirla a la API. No se muestra: es uno solo para todos los comercios. */
-  id: number;
+  /** Su código, para pedirla a la API. No se muestra: se muestra el número. */
+  id: Codigo;
   /**
    * Número de la venta dentro del comercio (#1, #2...): el que se muestra.
    * null solo en la deuda de la libreta.
@@ -395,12 +405,12 @@ export interface VentaResumen {
   /** "Alfajor triple x2, Varios" */
   descripcion: string;
   /** null = consumidor final. */
-  cliente: PersonaResumen | null;
+  cliente: ClienteResumen | null;
   vendidoPor: PersonaResumen;
 }
 
 export interface FiltroVentas extends FiltroFechas {
-  clienteId?: number;
+  clienteId?: Codigo;
   tipo?: TipoVenta;
   estado?: EstadoOperacion;
   pagina?: number;
@@ -415,7 +425,7 @@ export interface CorregirVenta extends NuevaVenta {
 export interface VentaDetalle extends VentaResumen {
   esSaldoInicial: boolean;
   items: Array<{
-    productoId: number | null;
+    productoId: Codigo | null;
     descripcion: string;
     precioUnitario: string;
     cantidad: number;
@@ -426,9 +436,9 @@ export interface VentaDetalle extends VentaResumen {
     anuladaPor: PersonaResumen;
     motivo: string | null;
   } | null;
-  reemplazaAVentaId: number | null;
+  reemplazaAVentaId: Codigo | null;
   reemplazaANumero: number | null;
-  reemplazadaPorVentaId: number | null;
+  reemplazadaPorVentaId: Codigo | null;
   reemplazadaPorNumero: number | null;
 }
 
@@ -437,7 +447,7 @@ export interface VentaDetalle extends VentaResumen {
 // ---------------------------------------------------------------------
 
 export interface Comercio {
-  id: number;
+  id: Codigo;
   nombre: string;
   direccion: string | null;
   creadoEn: string;
@@ -449,9 +459,8 @@ export interface CambiosComercio {
 }
 
 export interface Empleado {
-  /** Id de la membresía (el que va en la URL). */
-  id: number;
-  usuarioId: number;
+  /** Código de su membresía en el comercio (el que va en la URL). */
+  id: Codigo;
   nombre: string;
   email: string;
   /** URL de su foto de perfil, o null si no subió ninguna. */
@@ -483,7 +492,6 @@ export type TipoMensaje =
 
 /** Un WhatsApp que la app intentó mandarle a un cliente. */
 export interface MensajeWhatsapp {
-  id: number;
   tipo: TipoMensaje;
   /** ENVIADO: WhatsApp lo aceptó. FALLIDO: lo rechazó (ver `error`). */
   estado: 'ENVIADO' | 'FALLIDO';
@@ -526,7 +534,7 @@ export interface ResumenDelMes {
   productos: Array<{ nombre: string; unidades: number; importe: string }>;
   /** Los 5 clientes que más compraron, por importe. */
   clientes: Array<{
-    idPublico: string;
+    id: Codigo;
     nombre: string;
     importe: string;
     compras: number;

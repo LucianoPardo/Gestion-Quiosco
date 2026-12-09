@@ -11,7 +11,7 @@ import {
   saldoDe,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 const FORMATO_CODIGO = /^[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 const CODIGO_INVALIDO = [
@@ -31,9 +31,11 @@ describe('Agregar un cliente con el código de su cuenta', () => {
   let lucia: Agente;
 
   const consultar = (agente: Agente, codigo: string) =>
-    agente.post('/api/comercios/1/clientes/consultar-codigo').send({ codigo });
+    agente
+      .post(`/api/comercios/${COMERCIO}/clientes/consultar-codigo`)
+      .send({ codigo });
   const agregar = (agente: Agente, datos: object) =>
-    agente.post('/api/comercios/1/clientes/con-codigo').send(datos);
+    agente.post(`/api/comercios/${COMERCIO}/clientes/con-codigo`).send(datos);
   const generarCodigo = async (agente: Agente): Promise<string> =>
     (await agente.post('/api/mi-cuenta/codigo').expect(201)).body.codigo;
 
@@ -109,13 +111,13 @@ describe('Agregar un cliente con el código de su cuenta', () => {
 
     // El dueño le da el permiso a Tomás.
     const { body: empleados } = await dueno
-      .get('/api/comercios/1/empleados')
+      .get(`/api/comercios/${COMERCIO}/empleados`)
       .expect(200);
     const tomas = empleados.find(
       (e: { nombre: string }) => e.nombre === 'Tomás Herrera',
     );
     await dueno
-      .patch(`/api/comercios/1/empleados/${tomas.id}`)
+      .patch(`/api/comercios/${COMERCIO}/empleados/${tomas.id}`)
       .send({ permisos: { gestionarClientes: true } })
       .expect(200);
 
@@ -151,11 +153,11 @@ describe('Agregar un cliente con el código de su cuenta', () => {
       .expect(200);
     expect(comercios).toHaveLength(1);
     expect(comercios[0]).toMatchObject({
-      comercio: { id: 1 },
+      comercio: { id: COMERCIO },
       saldo: '3500.00',
     });
     const { body: cuenta } = await sofia
-      .get('/api/mi-cuenta/comercios/1')
+      .get(`/api/mi-cuenta/comercios/${COMERCIO}`)
       .expect(200);
     expect(cuenta.movimientos[0]).toMatchObject({
       descripcion: 'Saldo inicial (deuda de la libreta)',
@@ -173,7 +175,7 @@ describe('Agregar un cliente con el código de su cuenta', () => {
     // Si el comercio le cambió el nombre en la ficha, también lo dice.
     const sofiaId = await idDeCliente(dueno, 'Sofía Paz');
     await dueno
-      .patch(`/api/comercios/1/clientes/${sofiaId}`)
+      .patch(`/api/comercios/${COMERCIO}/clientes/${sofiaId}`)
       .send({ nombre: 'Sofi del kiosco' })
       .expect(200);
     const otraVez = await consultar(dueno, codigo).expect(409);
@@ -199,7 +201,7 @@ describe('Agregar un cliente con el código de su cuenta', () => {
     expect(conDeuda.body.message).toEqual([
       'saldoInicial: Si lo unís a una ficha que ya tenías, su deuda ya está cargada ahí',
     ]);
-    await agregar(dueno, { codigo, clienteId: 99999 }).expect(404);
+    await agregar(dueno, { codigo, clienteId: 'ffffffffffff' }).expect(404);
 
     const { body: ficha } = await agregar(dueno, {
       codigo,
@@ -213,14 +215,14 @@ describe('Agregar un cliente con el código de su cuenta', () => {
       saldo: deuda,
     });
     const { body: clientes } = await dueno
-      .get('/api/comercios/1/clientes')
+      .get(`/api/comercios/${COMERCIO}/clientes`)
       .query({ buscar: 'Lucía', incluirInactivos: true })
       .expect(200);
     expect(clientes).toHaveLength(1);
 
     // Ella ve lo que debe y sus compras de antes.
     const { body: cuenta } = await lucia
-      .get('/api/mi-cuenta/comercios/1')
+      .get(`/api/mi-cuenta/comercios/${COMERCIO}`)
       .expect(200);
     expect(cuenta.saldo).toBe(deuda);
     expect(cuenta.movimientos.length).toBeGreaterThan(0);
@@ -259,7 +261,7 @@ describe('Agregar un cliente con el código de su cuenta', () => {
     const anonimo = request(app.getHttpServer());
     await anonimo.post('/api/mi-cuenta/codigo').expect(401);
     await anonimo
-      .post('/api/comercios/1/clientes/consultar-codigo')
+      .post(`/api/comercios/${COMERCIO}/clientes/consultar-codigo`)
       .send({ codigo: 'ABCD-EFGH' })
       .expect(401);
   });

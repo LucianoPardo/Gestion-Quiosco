@@ -1,23 +1,18 @@
-import { BadRequestException, type ExecutionContext } from '@nestjs/common';
+import type { ExecutionContext } from '@nestjs/common';
 import { Can, type Ability } from '@nestjs/authorization';
-import type { Request } from 'express';
-import { idSchema } from '../comun/esquemas.js';
+import { idDeLaRuta } from '../comun/codigos-de-la-ruta.js';
 import { ComercioPolicy } from './comercio.policy.js';
 
 /** Las preguntas que sabe responder ComercioPolicy: 'ver', 'administrar', 'vender', ... */
 export type AccionComercio = Ability<ComercioPolicy>;
 
 /**
- * Lee el :comercioId de la URL. Se ejecuta en el guard, ANTES de la
- * validación de parámetros, así que el valor llega como texto crudo.
+ * El comercio de la URL. La dirección trae su código; CodigosDeLaRutaGuard
+ * ya lo tradujo al id de la base (o a 0 si no existe, y entonces la
+ * política responde que no).
  */
 function comercioDeLaRuta(context: ExecutionContext): readonly [number] {
-  const request = context.switchToHttp().getRequest<Request>();
-  const resultado = idSchema.safeParse(request.params.comercioId);
-  if (!resultado.success) {
-    throw new BadRequestException('El id del comercio no es válido');
-  }
-  return [resultado.data];
+  return [idDeLaRuta(context, 'comercioId')];
 }
 
 /**

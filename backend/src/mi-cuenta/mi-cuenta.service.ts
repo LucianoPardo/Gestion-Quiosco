@@ -112,7 +112,10 @@ export class MiCuentaService {
           ficha.id,
         );
         return {
-          comercio: ficha.comercio,
+          comercio: {
+            id: ficha.comercio.idPublico,
+            nombre: ficha.comercio.nombre,
+          },
           saldo: formatearImporte(saldo),
           puedeFiar: evaluacion.puedeFiar,
           motivo: evaluacion.motivo,
@@ -143,7 +146,7 @@ export class MiCuentaService {
     const venta = await this.prisma.venta.findFirst({
       where: { id: ventaId, comercioId, clienteId },
       select: {
-        id: true,
+        idPublico: true,
         creadoEn: true,
         tipo: true,
         estado: true,
@@ -152,7 +155,7 @@ export class MiCuentaService {
         anuladaEn: true,
         items: {
           select: {
-            productoId: true,
+            producto: { select: { idPublico: true } },
             descripcion: true,
             precioUnitario: true,
             cantidad: true,
@@ -165,14 +168,14 @@ export class MiCuentaService {
     if (!venta) throw new NotFoundException('No existe esa compra');
 
     return {
-      id: venta.id,
+      id: venta.idPublico,
       creadoEn: venta.creadoEn,
       tipo: venta.tipo,
       estado: venta.estado,
       total: formatearImporte(venta.total),
       esSaldoInicial: venta.esSaldoInicial,
       items: venta.items.map((item) => ({
-        productoId: item.productoId,
+        productoId: item.producto?.idPublico ?? null,
         descripcion: item.descripcion,
         precioUnitario: formatearImporte(item.precioUnitario),
         cantidad: item.cantidad,

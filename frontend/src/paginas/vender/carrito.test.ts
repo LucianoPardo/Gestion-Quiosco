@@ -5,8 +5,16 @@ import {
   type Renglon,
 } from './carrito';
 
-const alfajor = { id: 1, nombre: 'Alfajor triple', precio: '1200.00' };
-const gaseosa = { id: 2, nombre: 'Gaseosa 500 ml', precio: '2500.00' };
+const alfajor = {
+  id: 'p00000000001',
+  nombre: 'Alfajor triple',
+  precio: '1200.00',
+};
+const gaseosa = {
+  id: 'p00000000002',
+  nombre: 'Gaseosa 500 ml',
+  precio: '2500.00',
+};
 
 function armar(...acciones: Parameters<typeof carritoReducer>[1][]): Renglon[] {
   return acciones.reduce(carritoReducer, [] as Renglon[]);
@@ -66,7 +74,7 @@ describe('carrito', () => {
       { tipo: 'agregarLibre', descripcion: 'Varios', precio: '1500.50' },
     );
     expect(aItemsDeVenta(carrito)).toEqual([
-      { productoId: 1, cantidad: 1 },
+      { productoId: 'p00000000001', cantidad: 1 },
       { descripcion: 'Varios', precioUnitario: '1500.50', cantidad: 1 },
     ]);
   });

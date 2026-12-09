@@ -9,26 +9,24 @@ import {
   PASSWORD_DEMO,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 const FORMATO_CODIGO = /^[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 const CODIGO_INVALIDO = 'El código no es válido o ya se usó';
 
 /** Panel del cliente: vinculación con código y lo que el cliente ve. */
-/** El código al azar que va en las direcciones (12 letras y números). */
-const ID_PUBLICO = expect.stringMatching(/^[0-9a-f]{12}$/);
 
 describe('Panel del cliente', () => {
   let app: NestExpressApplication;
   let dueno: Agente;
   let empleado: Agente;
   let clienteCarlos: Agente;
-  let carlos: number;
-  let lucia: number;
-  let marta: number;
+  let carlos: string;
+  let lucia: string;
+  let marta: string;
 
-  const generarCodigo = (clienteId: number) =>
-    dueno.post(`/api/comercios/1/clientes/${clienteId}/codigo`);
+  const generarCodigo = (clienteId: string) =>
+    dueno.post(`/api/comercios/${COMERCIO}/clientes/${clienteId}/codigo`);
   const registrarCliente = (agente: Agente, datos: object) =>
     agente.post('/api/auth/registro-cliente').send({
       nombre: 'Cliente de Prueba',
@@ -96,11 +94,11 @@ describe('Panel del cliente', () => {
       segundo.codigo.toLowerCase().replace('-', ''),
     ).expect(201);
     expect(comercio).toMatchObject({
-      comercio: { id: 1, idPublico: ID_PUBLICO, nombre: 'Almacén La Esquina' },
+      comercio: { id: COMERCIO, nombre: 'Almacén La Esquina' },
     });
     const { body: yo } = await clienteCarlos.get('/api/auth/yo').expect(200);
     expect(yo.cuentasCliente).toEqual([
-      { comercioId: 1, idPublico: ID_PUBLICO, nombre: 'Almacén La Esquina' },
+      { comercioId: COMERCIO, nombre: 'Almacén La Esquina' },
     ]);
 
     // El código sirve una sola vez.
@@ -123,11 +121,7 @@ describe('Panel del cliente', () => {
       .expect(200);
     expect(body).toEqual([
       {
-        comercio: {
-          id: 1,
-          idPublico: ID_PUBLICO,
-          nombre: 'Almacén La Esquina',
-        },
+        comercio: { id: COMERCIO, nombre: 'Almacén La Esquina' },
         saldo: '12400.00',
         puedeFiar: true,
         motivo: null,
@@ -137,12 +131,12 @@ describe('Panel del cliente', () => {
 
   it('ve su cuenta corriente, sin las notas internas de los pagos', async () => {
     await empleado
-      .post(`/api/comercios/1/clientes/${carlos}/pagos`)
+      .post(`/api/comercios/${COMERCIO}/clientes/${carlos}/pagos`)
       .send({ monto: '400', nota: 'Nota interna del quiosco' })
       .expect(201);
 
     const { body } = await clienteCarlos
-      .get('/api/mi-cuenta/comercios/1')
+      .get(`/api/mi-cuenta/comercios/${COMERCIO}`)
       .expect(200);
     const ultimo = body.movimientos.at(-1);
     expect(ultimo).toMatchObject({
@@ -157,7 +151,7 @@ describe('Panel del cliente', () => {
 
     // El comercio sí ve la nota.
     const { body: vistaDelComercio } = await dueno
-      .get(`/api/comercios/1/clientes/${carlos}/cuenta`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${carlos}/cuenta`)
       .expect(200);
     expect(vistaDelComercio.movimientos.at(-1).descripcion).toBe(
       'Pago en efectivo: Nota interna del quiosco',
@@ -166,14 +160,14 @@ describe('Panel del cliente', () => {
 
   it('ve el detalle de sus compras, pero no las de otros clientes', async () => {
     const { body: cuenta } = await clienteCarlos
-      .get('/api/mi-cuenta/comercios/1')
+      .get(`/api/mi-cuenta/comercios/${COMERCIO}`)
       .expect(200);
     const compra = cuenta.movimientos.find(
       (m: { tipo: string }) => m.tipo === 'VENTA_FIADA',
     );
 
     const { body } = await clienteCarlos
-      .get(`/api/mi-cuenta/comercios/1/ventas/${compra.id}`)
+      .get(`/api/mi-cuenta/comercios/${COMERCIO}/ventas/${compra.id}`)
       .expect(200);
     expect(body).toMatchObject({
       id: compra.id,
@@ -185,17 +179,19 @@ describe('Panel del cliente', () => {
 
     // Una venta de Lucía "no existe" para Carlos.
     const { body: deLucia } = await dueno
-      .get(`/api/comercios/1/clientes/${lucia}/cuenta`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${lucia}/cuenta`)
       .expect(200);
     await clienteCarlos
-      .get(`/api/mi-cuenta/comercios/1/ventas/${deLucia.movimientos[0].id}`)
+      .get(
+        `/api/mi-cuenta/comercios/${COMERCIO}/ventas/${deLucia.movimientos[0].id}`,
+      )
       .expect(404);
   });
 
   it('de una compra anulada ve cuándo se anuló, pero no el motivo (es interno)', async () => {
     const motivo = 'La cargó mal Tomás, era de otro cliente';
     const { body: venta } = await dueno
-      .post('/api/comercios/1/ventas')
+      .post(`/api/comercios/${COMERCIO}/ventas`)
       .send({
         tipo: 'CONTADO',
         clienteId: carlos,
@@ -205,16 +201,16 @@ describe('Panel del cliente', () => {
       })
       .expect(201);
     await dueno
-      .post(`/api/comercios/1/ventas/${venta.id}/anular`)
+      .post(`/api/comercios/${COMERCIO}/ventas/${venta.id}/anular`)
       .send({ motivo })
       .expect(200);
 
     const { body: compra } = await clienteCarlos
-      .get(`/api/mi-cuenta/comercios/1/ventas/${venta.id}`)
+      .get(`/api/mi-cuenta/comercios/${COMERCIO}/ventas/${venta.id}`)
       .expect(200);
     expect(compra.anulacion).toEqual({ anuladaEn: expect.any(String) });
     const { body: cuenta } = await clienteCarlos
-      .get('/api/mi-cuenta/comercios/1')
+      .get(`/api/mi-cuenta/comercios/${COMERCIO}`)
       .expect(200);
     expect(JSON.stringify(compra) + JSON.stringify(cuenta)).not.toContain(
       'Tomás',
@@ -223,12 +219,12 @@ describe('Panel del cliente', () => {
 
   it('no ve comercios donde no es cliente ni puede usar las rutas del comercio', async () => {
     const { body } = await clienteCarlos
-      .get('/api/mi-cuenta/comercios/99')
+      .get('/api/mi-cuenta/comercios/ffffffffffff')
       .expect(404);
     expect(body.message).toBe('No tenés una cuenta en ese comercio');
-    await clienteCarlos.get('/api/comercios/1/ventas').expect(403);
+    await clienteCarlos.get(`/api/comercios/${COMERCIO}/ventas`).expect(403);
     await clienteCarlos
-      .get(`/api/comercios/1/clientes/${carlos}/cuenta`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${carlos}/cuenta`)
       .expect(403);
   });
 
@@ -236,7 +232,7 @@ describe('Panel del cliente', () => {
     const { body: codigo } = await generarCodigo(lucia).expect(201);
     const { body } = await vincular(empleado, codigo.codigo).expect(201);
     expect(body).toMatchObject({
-      comercio: { id: 1 },
+      comercio: { id: COMERCIO },
       saldo: '25000.00',
       puedeFiar: false,
     });
@@ -244,10 +240,10 @@ describe('Panel del cliente', () => {
     // Tomás es empleado Y cliente del mismo comercio.
     const { body: yo } = await empleado.get('/api/auth/yo').expect(200);
     expect(yo.comercios).toEqual([
-      expect.objectContaining({ id: 1, rol: 'EMPLEADO' }),
+      expect.objectContaining({ id: COMERCIO, rol: 'EMPLEADO' }),
     ]);
     expect(yo.cuentasCliente).toEqual([
-      { comercioId: 1, idPublico: ID_PUBLICO, nombre: 'Almacén La Esquina' },
+      { comercioId: COMERCIO, nombre: 'Almacén La Esquina' },
     ]);
   });
 
@@ -277,7 +273,7 @@ describe('Panel del cliente', () => {
   });
 
   it('el dueño desvincula una cuenta unida a la ficha equivocada', async () => {
-    const ruta = `/api/comercios/1/clientes/${carlos}/desvincular`;
+    const ruta = `/api/comercios/${COMERCIO}/clientes/${carlos}/desvincular`;
     // Solo el dueño.
     await empleado.post(ruta).expect(403);
 
@@ -289,7 +285,7 @@ describe('Panel del cliente', () => {
       .get('/api/mi-cuenta/comercios')
       .expect(200);
     expect(comercios).toEqual([]);
-    await clienteCarlos.get('/api/mi-cuenta/comercios/1').expect(404);
+    await clienteCarlos.get(`/api/mi-cuenta/comercios/${COMERCIO}`).expect(404);
     // ...y la ficha conserva su deuda.
     expect(ficha.saldo).not.toBe('0.00');
 

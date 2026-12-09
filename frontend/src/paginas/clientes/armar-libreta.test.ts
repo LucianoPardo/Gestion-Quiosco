@@ -21,7 +21,7 @@ function movimiento(
 ): MovimientoCuenta {
   return {
     tipo,
-    id,
+    id: `m${String(id).padStart(11, '0')}`,
     fecha: `2026-11-${String(10 + id).padStart(2, '0')}T15:00:00.000Z`,
     descripcion: tipo === 'PAGO' ? 'Pago en efectivo' : 'Alfajor triple x2',
     importe,
@@ -35,7 +35,7 @@ function cuenta(
   extra: Partial<CuentaCorriente> = {},
 ): CuentaCorriente {
   return {
-    cliente: { id: 1, nombre: 'Carlos Ruiz', activo: true },
+    cliente: { id: 'c00000000001', nombre: 'Carlos Ruiz', activo: true },
     saldo: '0.00',
     credito,
     desde: null,
@@ -95,7 +95,7 @@ describe('armarLibreta', () => {
       detalle: 'Saldo anterior al 15/11/2026',
       saldo: '5000.00',
     });
-    expect(segundo.clave).toBe('pago-5');
+    expect(segundo.clave).toBe('pago-m00000000005');
   });
 
   it('las claves no se repiten entre ventas y pagos con el mismo id', () => {
@@ -115,7 +115,7 @@ describe('armarLibreta', () => {
         movimiento('PAGO', 8, '100.00', '0.00'),
       ]),
     );
-    expect(venta.ventaId).toBe(7);
+    expect(venta.ventaId).toBe('m00000000007');
     expect(pago.ventaId).toBeNull();
   });
 });
@@ -132,6 +132,6 @@ describe('ultimasCompras', () => {
       ]),
       2,
     );
-    expect(compras.map((c) => c.id)).toEqual([5, 4]);
+    expect(compras.map((c) => c.id)).toEqual(['m00000000005', 'm00000000004']);
   });
 });

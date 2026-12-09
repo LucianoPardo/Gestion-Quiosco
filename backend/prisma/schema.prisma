@@ -73,7 +73,11 @@ enum EstadoMensaje {
 /// El rol NO está acá: depende de cada comercio (ver MiembroComercio).
 model Usuario {
   id                    Int       @id @default(autoincrement())
-  email                 String    @unique @db.VarChar(191)
+  /// Lo que la API muestra del usuario (su perfil, quién vendió, la URL de
+  /// su foto) y lo que guarda el token de sesión: al azar, para que el id
+  /// no deje contar cuántas cuentas hay.
+  idPublico             String    @unique @map("id_publico") @db.VarChar(16)
+  email                String    @unique @db.VarChar(191)
   passwordHash          String    @map("password_hash") @db.VarChar(255)
   nombre                String    @db.VarChar(100)
   /// Un usuario inactivo no puede iniciar sesión.
@@ -157,6 +161,9 @@ model Comercio {
 /// Los permisos solo aplican a EMPLEADO: el DUENO puede hacer todo.
 model MiembroComercio {
   id                      Int        @id @default(autoincrement())
+  /// Lo que usa la API para el empleado (/empleados/7f3a9c2e41b8): al azar,
+  /// para que el id no deje contar cuántas membresías hay.
+  idPublico               String     @unique @map("id_publico") @db.VarChar(16)
   usuarioId               Int        @map("usuario_id")
   comercioId              Int        @map("comercio_id")
   rol                     RolMiembro
@@ -263,6 +270,8 @@ model CondicionCredito {
 /// Lista de precios del comercio (sin control de stock en esta versión).
 model Producto {
   id            Int      @id @default(autoincrement())
+  /// Lo que usa la API para el producto: al azar (ver Cliente.idPublico).
+  idPublico     String   @unique @map("id_publico") @db.VarChar(16)
   comercioId    Int      @map("comercio_id")
   nombre        String   @db.VarChar(120)
   precio        Decimal  @db.Decimal(12, 2)
@@ -287,6 +296,8 @@ model Producto {
 /// trae de la libreta se registra como una venta a crédito marcada.
 model Venta {
   id                Int             @id @default(autoincrement())
+  /// Lo que usa la API para la venta: al azar (ver Cliente.idPublico).
+  idPublico         String          @unique @map("id_publico") @db.VarChar(16)
   comercioId        Int             @map("comercio_id")
   /// Número de la venta dentro de su comercio (#1, #2...): es el que ve la
   /// gente. El id es uno solo para todos los comercios y no se muestra.
@@ -349,6 +360,8 @@ model VentaItem {
 /// (no se admite saldo a favor).
 model Pago {
   id              Int             @id @default(autoincrement())
+  /// Lo que usa la API para el pago: al azar (ver Cliente.idPublico).
+  idPublico       String          @unique @map("id_publico") @db.VarChar(16)
   comercioId      Int             @map("comercio_id")
   /// Número del pago dentro de su comercio (#1, #2...), como en las ventas.
   numero          Int

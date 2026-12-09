@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { ComercioDelUsuario, Permisos } from '../api/tipos';
+import type { Codigo, ComercioDelUsuario, Permisos } from '../api/tipos';
 import { CLAVE_COMERCIO_GUARDADO as CLAVE_GUARDADA } from './consultas';
 
 interface ComercioActual {
@@ -7,7 +7,7 @@ interface ComercioActual {
   comercio: ComercioDelUsuario;
   /** Todos los comercios donde trabaja (para poder cambiar). */
   comercios: ComercioDelUsuario[];
-  elegir: (comercioId: number) => void;
+  elegir: (comercioId: Codigo) => void;
   /** ¿Puede hacer esto en el comercio actual? El dueño puede todo. */
   puede: (permiso: keyof Permisos) => boolean;
   esDueno: boolean;
@@ -15,18 +15,22 @@ interface ComercioActual {
 
 const Contexto = createContext<ComercioActual | null>(null);
 
-function leerGuardado(): number | null {
+/**
+ * El código del comercio elegido la última vez. Si quedó guardado un número
+ * de antes (cuando la API usaba números), no coincide con ninguno y se
+ * vuelve al primero: no hace falta borrarlo.
+ */
+function leerGuardado(): Codigo | null {
   try {
-    const valor = localStorage.getItem(CLAVE_GUARDADA);
-    return valor ? Number(valor) : null;
+    return localStorage.getItem(CLAVE_GUARDADA);
   } catch {
     return null;
   }
 }
 
-function guardar(comercioId: number): void {
+function guardar(comercioId: Codigo): void {
   try {
-    localStorage.setItem(CLAVE_GUARDADA, String(comercioId));
+    localStorage.setItem(CLAVE_GUARDADA, comercioId);
   } catch {
     // Sin almacenamiento (modo privado): se elige de nuevo la próxima vez.
   }
@@ -43,7 +47,7 @@ export function ProveedorComercio({
   comercios: ComercioDelUsuario[];
   children: ReactNode;
 }) {
-  const [elegido, setElegido] = useState<number | null>(leerGuardado);
+  const [elegido, setElegido] = useState<Codigo | null>(leerGuardado);
   const comercio = comercios.find((c) => c.id === elegido) ?? comercios[0];
 
   const valor: ComercioActual = {

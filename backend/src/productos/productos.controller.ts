@@ -1,20 +1,9 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Query } from '@nestjs/common';
+import { IdComercio, IdProducto } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import {
-  filtroListadoSchema,
-  idSchema,
-  type FiltroListado,
-} from '../comun/esquemas.js';
+import { filtroListadoSchema, type FiltroListado } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { ProductosService } from './productos.service.js';
 import {
@@ -39,7 +28,7 @@ export class ProductosController {
   @PermisoComercio('ver')
   @Get()
   listar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Query({ schema: filtroListadoSchema }) filtro: FiltroListado,
   ): Promise<ProductoRespuesta[]> {
     return this.productos.listar(comercioId, filtro);
@@ -52,7 +41,7 @@ export class ProductosController {
   @PermisoComercio('gestionarProductos')
   @Post()
   crear(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: crearProductoSchema }) datos: CrearProducto,
   ): Promise<ProductoRespuesta> {
@@ -67,8 +56,8 @@ export class ProductosController {
   @PermisoComercio('gestionarProductos')
   @Patch(':productoId')
   modificar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('productoId', { schema: idSchema }) productoId: number,
+    @IdComercio() comercioId: number,
+    @IdProducto() productoId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: modificarProductoSchema }) datos: ModificarProducto,
   ): Promise<ProductoRespuesta> {

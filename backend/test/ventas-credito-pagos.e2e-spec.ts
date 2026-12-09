@@ -9,7 +9,7 @@ import {
   saldoDe,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 /**
  * La historia de los datos de ejemplo:
@@ -21,16 +21,18 @@ describe('Ventas, crédito y pagos', () => {
   let app: NestExpressApplication;
   let dueno: Agente;
   let empleado: Agente;
-  let carlos: number;
-  let lucia: number;
-  let marta: number;
-  let alfajor: number;
-  let primeraVentaDeCarlos: number;
+  let carlos: string;
+  let lucia: string;
+  let marta: string;
+  let alfajor: string;
+  let primeraVentaDeCarlos: string;
 
   const vender = (datos: object) =>
-    empleado.post('/api/comercios/1/ventas').send(datos);
-  const cobrar = (clienteId: number, datos: object) =>
-    empleado.post(`/api/comercios/1/clientes/${clienteId}/pagos`).send(datos);
+    empleado.post(`/api/comercios/${COMERCIO}/ventas`).send(datos);
+  const cobrar = (clienteId: string, datos: object) =>
+    empleado
+      .post(`/api/comercios/${COMERCIO}/clientes/${clienteId}/pagos`)
+      .send(datos);
 
   beforeAll(async () => {
     await reiniciarBase();
@@ -116,7 +118,7 @@ describe('Ventas, crédito y pagos', () => {
     });
 
     const { body: credito } = await empleado
-      .get(`/api/comercios/1/clientes/${lucia}/credito`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${lucia}/credito`)
       .expect(200);
     expect(credito).toMatchObject({
       puedeFiar: true,
@@ -155,11 +157,11 @@ describe('Ventas, crédito y pagos', () => {
   it('el crédito lo fija el dueño; un empleado no puede', async () => {
     const credito = { habilitado: true, limiteMonto: '10000' };
     await empleado
-      .put(`/api/comercios/1/clientes/${marta}/credito`)
+      .put(`/api/comercios/${COMERCIO}/clientes/${marta}/credito`)
       .send(credito)
       .expect(403);
     const { body } = await dueno
-      .put(`/api/comercios/1/clientes/${marta}/credito`)
+      .put(`/api/comercios/${COMERCIO}/clientes/${marta}/credito`)
       .send(credito)
       .expect(200);
     expect(body).toMatchObject({
@@ -187,18 +189,18 @@ describe('Ventas, crédito y pagos', () => {
 
   it('cambiar el precio de un producto no cambia las ventas ya hechas', async () => {
     await dueno
-      .patch(`/api/comercios/1/productos/${alfajor}`)
+      .patch(`/api/comercios/${COMERCIO}/productos/${alfajor}`)
       .send({ precio: '1350' })
       .expect(200);
     const { body } = await empleado
-      .get(`/api/comercios/1/ventas/${primeraVentaDeCarlos}`)
+      .get(`/api/comercios/${COMERCIO}/ventas/${primeraVentaDeCarlos}`)
       .expect(200);
     expect(body.items[0].precioUnitario).toBe('1200.00');
   });
 
   it('la búsqueda de ventas va de la más reciente a la más vieja y no muestra saldos iniciales', async () => {
     const { body } = await empleado
-      .get('/api/comercios/1/ventas')
+      .get(`/api/comercios/${COMERCIO}/ventas`)
       .query({ clienteId: carlos, porPagina: 1 })
       .expect(200);
     // Carlos: la venta de la libreta (saldo inicial) no cuenta; sí la del
@@ -214,7 +216,7 @@ describe('Ventas, crédito y pagos', () => {
 
   it('la cuenta corriente muestra el saldo después de cada movimiento', async () => {
     const { body } = await empleado
-      .get(`/api/comercios/1/clientes/${carlos}/cuenta`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${carlos}/cuenta`)
       .expect(200);
     const movimientos = body.movimientos as Array<{
       tipo: string;

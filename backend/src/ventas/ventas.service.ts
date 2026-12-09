@@ -16,7 +16,7 @@ import {
   type Pagina,
 } from '../comun/paginacion.js';
 import { siguienteNumeroDeVenta } from '../comun/numeracion.js';
-import { aAnulacion } from '../comun/respuestas.js';
+import { aAnulacion, aPersona, CAMPOS_PERSONA } from '../comun/respuestas.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { ComercioPolicy } from '../comercios/comercio.policy.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
@@ -26,6 +26,7 @@ import type { TipoDeVenta } from './tipos-venta/tipo-de-venta.js';
 import { Eventos } from '../comun/eventos.js';
 import { VentaAlContado } from './tipos-venta/venta-al-contado.js';
 import { VentaACredito } from './tipos-venta/venta-a-credito.js';
+import { idDeClientePorCodigo } from '../clientes/codigo-cliente.js';
 import type {
   CorregirVenta,
   CrearVenta,
@@ -33,18 +34,21 @@ import type {
   VentaDetalle,
   VentaResumen,
 } from './ventas.schemas.js';
+import { nuevoIdPublico } from '../comun/id-publico.js';
 
-const PERSONA = { select: { id: true, nombre: true } } as const;
+/** Del cliente sale su código, no el id de la base. */
+const CLIENTE = { select: { idPublico: true, nombre: true } } as const;
 
 const CAMPOS_RESUMEN = {
   id: true,
+  idPublico: true,
   numero: true,
   creadoEn: true,
   tipo: true,
   estado: true,
   total: true,
-  cliente: PERSONA,
-  creadoPor: PERSONA,
+  cliente: CLIENTE,
+  creadoPor: CAMPOS_PERSONA,
   items: {
     select: { descripcion: true, cantidad: true },
     orderBy: { id: 'asc' },
@@ -55,14 +59,14 @@ const CAMPOS_DETALLE = {
   ...CAMPOS_RESUMEN,
   esSaldoInicial: true,
   anuladaEn: true,
-  anuladaPor: PERSONA,
+  anuladaPor: CAMPOS_PERSONA,
   motivoAnulacion: true,
-  reemplazaAVentaId: true,
-  reemplazaAVenta: { select: { numero: true } },
-  reemplazadaPor: { select: { id: true, numero: true } },
+  // De las ventas enlazadas y de los productos salen sus códigos.
+  reemplazaAVenta: { select: { idPublico: true, numero: true } },
+  reemplazadaPor: { select: { idPublico: true, numero: true } },
   items: {
     select: {
-      productoId: true,
+      producto: { select: { idPublico: true } },
       descripcion: true,
       precioUnitario: true,
       cantidad: true,
@@ -88,17 +92,20 @@ type FilaParaAnular = Prisma.VentaGetPayload<{
   select: typeof CAMPOS_PARA_ANULAR;
 }>;
 
+/** De la venta sale su código, no el id de la base. */
 function aResumen(fila: FilaResumen): VentaResumen {
   return {
-    id: fila.id,
+    id: fila.idPublico,
     numero: fila.numero,
     creadoEn: fila.creadoEn,
     tipo: fila.tipo,
     estado: fila.estado,
     total: formatearImporte(fila.total),
     descripcion: describirRenglones(fila.items),
-    cliente: fila.cliente,
-    vendidoPor: fila.creadoPor,
+    cliente: fila.cliente
+      ? { id: fila.cliente.idPublico, nombre: fila.cliente.nombre }
+      : null,
+    vendidoPor: aPersona(fila.creadoPor),
   };
 }
 
@@ -107,7 +114,7 @@ function aDetalle(fila: FilaDetalle): VentaDetalle {
     ...aResumen(fila),
     esSaldoInicial: fila.esSaldoInicial,
     items: fila.items.map((item) => ({
-      productoId: item.productoId,
+      productoId: item.producto?.idPublico ?? null,
       descripcion: item.descripcion,
       precioUnitario: formatearImporte(item.precioUnitario),
       cantidad: item.cantidad,
@@ -118,11 +125,25 @@ function aDetalle(fila: FilaDetalle): VentaDetalle {
       fila.anuladaPor,
       fila.motivoAnulacion,
     ),
-    reemplazaAVentaId: fila.reemplazaAVentaId,
+    reemplazaAVentaId: fila.reemplazaAVenta?.idPublico ?? null,
     reemplazaANumero: fila.reemplazaAVenta?.numero ?? null,
-    reemplazadaPorVentaId: fila.reemplazadaPor?.id ?? null,
+    reemplazadaPorVentaId: fila.reemplazadaPor?.idPublico ?? null,
     reemplazadaPorNumero: fila.reemplazadaPor?.numero ?? null,
   };
+}
+
+/**
+ * El cliente de la venta (id de la base) a partir del código que llega en
+ * el pedido; null = consumidor final.
+ */
+function clienteDeLaVenta(
+  tx: Prisma.TransactionClient,
+  comercioId: number,
+  datos: CrearVenta,
+): Promise<number | null> {
+  return datos.clienteId
+    ? idDeClientePorCodigo(tx, comercioId, datos.clienteId)
+    : Promise.resolve(null);
 }
 
 /**
@@ -158,10 +179,20 @@ export class VentasService {
     usuarioId: number,
     datos: CrearVenta,
   ): Promise<VentaDetalle> {
-    const venta = await this.prisma.$transaction(async (tx) => {
+    const { venta, clienteId } = await this.prisma.$transaction(async (tx) => {
       // Primero el número: ver src/comun/numeracion.ts.
       const numero = await siguienteNumeroDeVenta(tx, comercioId);
-      return this.crearVenta(tx, comercioId, usuarioId, datos, numero, null);
+      const clienteId = await clienteDeLaVenta(tx, comercioId, datos);
+      const venta = await this.crearVenta(
+        tx,
+        comercioId,
+        usuarioId,
+        datos,
+        clienteId,
+        numero,
+        null,
+      );
+      return { venta, clienteId };
     }, TX_CON_BLOQUEO);
 
     // Patrón Observer: con la venta ya guardada, se anuncia que pasó. Quien
@@ -170,12 +201,12 @@ export class VentasService {
     this.eventos.emitir('venta.registrada', {
       comercioId,
       ventaId: venta.id,
-      numero: venta.numero,
-      tipo: venta.tipo,
-      clienteId: venta.cliente?.id ?? null,
-      total: venta.total,
+      numero: venta.detalle.numero,
+      tipo: venta.detalle.tipo,
+      clienteId,
+      total: venta.detalle.total,
     });
-    return venta;
+    return venta.detalle;
   }
 
   /**
@@ -244,6 +275,7 @@ export class VentasService {
       }
 
       await marcarVentaAnulada(tx, original.id, usuarioId, datos.motivo);
+      const clienteId = await clienteDeLaVenta(tx, comercioId, datos);
       // Primero se registra la nueva (con el saldo ya sin la original) y
       // después se revisa que anular la original no deje saldo a favor.
       const nueva = await this.crearVenta(
@@ -251,6 +283,7 @@ export class VentasService {
         comercioId,
         usuarioId,
         datos,
+        clienteId,
         numero,
         original.id,
       );
@@ -271,7 +304,7 @@ export class VentasService {
           reemplazadaPorVentaId: nueva.id,
         },
       });
-      return nueva;
+      return nueva.detalle;
     }, TX_CON_BLOQUEO);
   }
 
@@ -283,7 +316,8 @@ export class VentasService {
     const where: Prisma.VentaWhereInput = {
       comercioId,
       esSaldoInicial: false,
-      clienteId: filtro.clienteId,
+      // Por el código: el de un cliente de otro comercio no encuentra nada.
+      cliente: filtro.clienteId ? { idPublico: filtro.clienteId } : undefined,
       tipo: filtro.tipo,
       estado: filtro.estado,
       creadoEn: rangoDeDias(filtro.desde, filtro.hasta),
@@ -306,22 +340,23 @@ export class VentasService {
 
   /**
    * Arma los renglones, deja que la estrategia del tipo revise sus
-   * reglas y guarda la venta con su auditoría.
+   * reglas y guarda la venta con su auditoría. Devuelve el id de la base
+   * (para el aviso y la auditoría) y la venta como la ve la API.
    */
   private async crearVenta(
     tx: Prisma.TransactionClient,
     comercioId: number,
     usuarioId: number,
     datos: CrearVenta,
+    clienteId: number | null,
     numero: number,
     reemplazaAVentaId: number | null,
-  ): Promise<VentaDetalle> {
+  ): Promise<{ id: number; detalle: VentaDetalle }> {
     const { renglones, total } = await armarRenglones(
       tx,
       comercioId,
       datos.items,
     );
-    const clienteId = datos.clienteId ?? null;
 
     // Se elige la estrategia según el tipo, y se la usa sin saber cuál es.
     const tipoDeVenta = this.tipos[datos.tipo];
@@ -329,6 +364,7 @@ export class VentasService {
 
     const venta = await tx.venta.create({
       data: {
+        idPublico: nuevoIdPublico(),
         comercioId,
         numero,
         clienteId,
@@ -355,7 +391,7 @@ export class VentasService {
         reemplazaAVentaId,
       },
     });
-    return aDetalle(venta);
+    return { id: venta.id, detalle: aDetalle(venta) };
   }
 
   private async buscarParaAnular(

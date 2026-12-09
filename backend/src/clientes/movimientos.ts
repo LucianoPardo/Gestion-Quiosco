@@ -11,6 +11,7 @@ import type { MovimientoCuenta } from './clientes.schemas.js';
 /** Venta tal como la lee la cuenta corriente. */
 export interface VentaDeCuenta {
   id: number;
+  idPublico: string;
   creadoEn: Date;
   tipo: TipoVenta;
   esSaldoInicial: boolean;
@@ -22,6 +23,7 @@ export interface VentaDeCuenta {
 /** Pago tal como lo lee la cuenta corriente. */
 export interface PagoDeCuenta {
   id: number;
+  idPublico: string;
   creadoEn: Date;
   monto: Prisma.Decimal;
   medio: MedioPago;
@@ -56,6 +58,7 @@ export function armarMovimientos(
   const sinSaldo = [
     ...ventas.map((venta) => ({
       orden: 0,
+      idInterno: venta.id,
       efecto: venta.tipo === 'CREDITO' ? 1 : 0,
       importe: venta.total,
       movimiento: {
@@ -64,7 +67,7 @@ export function armarMovimientos(
           : venta.tipo === 'CREDITO'
             ? ('VENTA_FIADA' as const)
             : ('VENTA_CONTADO' as const),
-        id: venta.id,
+        id: venta.idPublico,
         fecha: venta.creadoEn,
         descripcion: describirRenglones(venta.items),
         importe: formatearImporte(venta.total),
@@ -73,11 +76,12 @@ export function armarMovimientos(
     })),
     ...pagos.map((pago) => ({
       orden: 1,
+      idInterno: pago.id,
       efecto: -1,
       importe: pago.monto,
       movimiento: {
         tipo: 'PAGO' as const,
-        id: pago.id,
+        id: pago.idPublico,
         fecha: pago.creadoEn,
         descripcion:
           pago.nota && conNotas
@@ -89,12 +93,14 @@ export function armarMovimientos(
     })),
   ];
 
-  // Por fecha; si coinciden, primero la venta y después el pago.
+  // Por fecha; si coinciden, primero la venta y después el pago, y entre
+  // dos iguales, el que se cargó antes (el id de la base, que es un orden;
+  // el código no lo es).
   sinSaldo.sort(
     (a, b) =>
       a.movimiento.fecha.getTime() - b.movimiento.fecha.getTime() ||
       a.orden - b.orden ||
-      a.movimiento.id - b.movimiento.id,
+      a.idInterno - b.idInterno,
   );
 
   let saldo = saldoAnterior;

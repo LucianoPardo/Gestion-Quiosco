@@ -1,4 +1,4 @@
-import type { ItemVentaNuevo } from '../../api/tipos';
+import type { Codigo, ItemVentaNuevo } from '../../api/tipos';
 import { aCentavos } from '../../utiles/formato';
 
 /**
@@ -15,7 +15,7 @@ export type Renglon =
   | {
       clave: string;
       tipo: 'producto';
-      productoId: number;
+      productoId: Codigo;
       nombre: string;
       precio: string;
       cantidad: number;
@@ -31,7 +31,7 @@ export type Renglon =
 export type AccionCarrito =
   | {
       tipo: 'agregarProducto';
-      producto: { id: number; nombre: string; precio: string };
+      producto: { id: Codigo; nombre: string; precio: string };
     }
   | { tipo: 'agregarLibre'; descripcion: string; precio: string }
   | { tipo: 'cambiarCantidad'; clave: string; cantidad: number }

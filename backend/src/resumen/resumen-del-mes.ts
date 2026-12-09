@@ -52,8 +52,8 @@ export interface ProductoDelMes {
 }
 
 export interface ClienteDelMes {
-  /** Para ir a su ficha (/panel/clientes/...). */
-  idPublico: string;
+  /** Su código, para ir a su ficha (/panel/clientes/...). */
+  id: string;
   nombre: string;
   importe: string;
   compras: number;
@@ -199,7 +199,7 @@ export function armarResumenDelMes(
       .sort(([, a], [, b]) => b.importe.comparedTo(a.importe))
       .slice(0, PUESTOS)
       .map(([idPublico, c]) => ({
-        idPublico,
+        id: idPublico,
         nombre: c.nombre,
         importe: formatearImporte(c.importe),
         compras: c.compras,

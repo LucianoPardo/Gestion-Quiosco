@@ -1,8 +1,10 @@
 import type { EstadoMensaje, TipoMensaje } from '../generated/prisma/enums.js';
 
-/** Un mensaje de WhatsApp que la app intentó mandarle al cliente. */
+/**
+ * Un mensaje de WhatsApp que la app intentó mandarle al cliente. No lleva
+ * id: ninguna ruta lo pide, y el de la base es un contador.
+ */
 export interface MensajeWhatsappRespuesta {
-  id: number;
   tipo: TipoMensaje;
   estado: EstadoMensaje;
   /** Por qué no salió; null si salió. */

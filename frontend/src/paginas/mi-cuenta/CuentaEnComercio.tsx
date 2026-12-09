@@ -12,6 +12,7 @@ import { TablaLibreta } from '../clientes/TablaLibreta';
 import { DetalleCompra } from './DetalleCompra';
 import { creditoParaCliente } from './textos-cliente';
 import estilos from './MiCuenta.module.css';
+import type { Codigo } from '../../api/tipos';
 
 /**
  * La cuenta del cliente en un comercio: cuánto debe, si puede comprar
@@ -19,14 +20,15 @@ import estilos from './MiCuenta.module.css';
  * pagos ni quién lo atendió.
  */
 export function CuentaEnComercio() {
-  // En la dirección va el código al azar del comercio (no su id, que
-  // dejaría contar cuántos comercios hay): se busca entre los suyos.
+  // En la dirección va el código al azar del comercio (el id que usa la
+  // API; un número dejaría contar cuántos comercios hay). Tiene que ser
+  // uno de los suyos.
   const { comercioRef } = useParams();
   const { data: perfil } = usePerfil();
-  const suyo = perfil?.cuentasCliente.find((c) => c.idPublico === comercioRef);
-  const id = suyo?.comercioId ?? 0;
+  const suyo = perfil?.cuentasCliente.find((c) => c.comercioId === comercioRef);
+  const id = suyo?.comercioId ?? '';
   const [fechas, setFechas] = useState({ desde: '', hasta: '' });
-  const [compraAbierta, setCompraAbierta] = useState<number | null>(null);
+  const [compraAbierta, setCompraAbierta] = useState<Codigo | null>(null);
   const filtro = {
     desde: fechas.desde || undefined,
     hasta: fechas.hasta || undefined,
@@ -35,14 +37,12 @@ export function CuentaEnComercio() {
   const cuenta = useQuery({
     queryKey: ['miCuenta', 'cuenta', id, filtro],
     queryFn: () => api.miCuenta.cuenta(id, filtro),
-    enabled: Number.isInteger(id) && id > 0,
+    enabled: id !== '',
     placeholderData: (anterior) => anterior,
   });
-  const nombreComercio = perfil?.cuentasCliente.find(
-    (c) => c.comercioId === id,
-  )?.nombre;
+  const nombreComercio = suyo?.nombre;
 
-  if (!Number.isInteger(id) || id <= 0 || (perfil && !nombreComercio)) {
+  if (!suyo) {
     return (
       <>
         <Volver />

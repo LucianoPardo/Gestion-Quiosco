@@ -51,8 +51,8 @@ export function RegistrarVenta() {
   const [parametros, setParametros] = useSearchParams();
   const clienteDeLaUrl = parametros.get('cliente');
   const clientePedido = useQuery({
-    queryKey: ['clientes', comercio.id, 'ref', clienteDeLaUrl],
-    queryFn: () => api.clientes.porIdPublico(comercio.id, clienteDeLaUrl!),
+    queryKey: ['clientes', comercio.id, clienteDeLaUrl],
+    queryFn: () => api.clientes.obtener(comercio.id, clienteDeLaUrl!),
     enabled: Boolean(clienteDeLaUrl),
   });
   useEffect(() => {

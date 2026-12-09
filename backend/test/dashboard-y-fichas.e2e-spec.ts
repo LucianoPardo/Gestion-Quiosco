@@ -8,16 +8,16 @@ import {
   iniciarSesion,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 /** Lo que agregó el frontend: resumen del dashboard, dirección y frecuentes. */
 describe('Dashboard, dirección y productos frecuentes', () => {
   let app: NestExpressApplication;
   let dueno: Agente;
   let empleado: Agente;
-  let carlos: number;
-  let lucia: number;
-  let alfajor: number;
+  let carlos: string;
+  let lucia: string;
+  let alfajor: string;
 
   beforeAll(async () => {
     await reiniciarBase();
@@ -32,7 +32,9 @@ describe('Dashboard, dirección y productos frecuentes', () => {
   afterAll(() => app.close());
 
   it('el resumen arranca con la deuda de los datos de ejemplo', async () => {
-    const { body } = await empleado.get('/api/comercios/1/resumen').expect(200);
+    const { body } = await empleado
+      .get(`/api/comercios/${COMERCIO}/resumen`)
+      .expect(200);
     expect(body).toMatchObject({
       ventasHoy: { total: '0.00', cantidad: 0 },
       pagosHoy: { total: '0.00', cantidad: 0 },
@@ -45,7 +47,7 @@ describe('Dashboard, dirección y productos frecuentes', () => {
 
   it('las ventas y los pagos del día se reflejan al instante', async () => {
     await empleado
-      .post('/api/comercios/1/ventas')
+      .post(`/api/comercios/${COMERCIO}/ventas`)
       .send({
         tipo: 'CREDITO',
         clienteId: carlos,
@@ -53,15 +55,17 @@ describe('Dashboard, dirección y productos frecuentes', () => {
       })
       .expect(201);
     await empleado
-      .post('/api/comercios/1/ventas')
+      .post(`/api/comercios/${COMERCIO}/ventas`)
       .send({ tipo: 'CONTADO', items: [{ productoId: alfajor, cantidad: 1 }] })
       .expect(201);
     await empleado
-      .post(`/api/comercios/1/clientes/${lucia}/pagos`)
+      .post(`/api/comercios/${COMERCIO}/clientes/${lucia}/pagos`)
       .send({ monto: '5000' })
       .expect(201);
 
-    const { body } = await empleado.get('/api/comercios/1/resumen').expect(200);
+    const { body } = await empleado
+      .get(`/api/comercios/${COMERCIO}/resumen`)
+      .expect(200);
     expect(body).toMatchObject({
       ventasHoy: { total: '3600.00', cantidad: 2 },
       pagosHoy: { total: '5000.00', cantidad: 1 },
@@ -84,13 +88,13 @@ describe('Dashboard, dirección y productos frecuentes', () => {
 
   it('un cliente puede tener dirección (y se puede borrar)', async () => {
     const { body: creado } = await empleado
-      .post('/api/comercios/1/clientes')
+      .post(`/api/comercios/${COMERCIO}/clientes`)
       .send({ nombre: 'Juan Pérez', direccion: 'Av. San Martín 123' })
       .expect(403); // Tomás no tiene "gestionar clientes"
     expect(creado.message).toBe('No tenés permiso para hacer esto');
 
     const { body: juan } = await dueno
-      .post('/api/comercios/1/clientes')
+      .post(`/api/comercios/${COMERCIO}/clientes`)
       .send({
         nombre: 'Juan Pérez',
         telefono: '261 123 4567',
@@ -103,7 +107,7 @@ describe('Dashboard, dirección y productos frecuentes', () => {
     });
 
     const { body: sinDireccion } = await dueno
-      .patch(`/api/comercios/1/clientes/${juan.id}`)
+      .patch(`/api/comercios/${COMERCIO}/clientes/${juan.id}`)
       .send({ direccion: '' })
       .expect(200);
     expect(sinDireccion.direccion).toBeNull();
@@ -112,7 +116,7 @@ describe('Dashboard, dirección y productos frecuentes', () => {
   it('la lista personal de compras sale de lo que más compra', async () => {
     // Carlos: en los datos de ejemplo compró 2 alfajores y 1 gaseosa; hoy, 2 alfajores más.
     const { body } = await empleado
-      .get(`/api/comercios/1/clientes/${carlos}/frecuentes`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${carlos}/frecuentes`)
       .expect(200);
     expect(body).toEqual([
       {
@@ -129,11 +133,11 @@ describe('Dashboard, dirección y productos frecuentes', () => {
 
     // Un producto dado de baja ya no aparece.
     await dueno
-      .patch(`/api/comercios/1/productos/${body[1].productoId}`)
+      .patch(`/api/comercios/${COMERCIO}/productos/${body[1].productoId}`)
       .send({ activo: false })
       .expect(200);
     const { body: despues } = await empleado
-      .get(`/api/comercios/1/clientes/${carlos}/frecuentes`)
+      .get(`/api/comercios/${COMERCIO}/clientes/${carlos}/frecuentes`)
       .expect(200);
     expect(despues.map((p: { nombre: string }) => p.nombre)).toEqual([
       'Alfajor triple',

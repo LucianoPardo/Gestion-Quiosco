@@ -3,11 +3,11 @@ import {
   Controller,
   Get,
   HttpCode,
-  Param,
   Patch,
   Post,
   Put,
 } from '@nestjs/common';
+import { IdComercio, IdEmpleado } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import {
   ApiCookieAuth,
@@ -16,7 +16,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { idSchema } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { Throttle } from '@nestjs/throttler';
 import { LIMITE_INTENTOS } from '../comun/limite-solicitudes.module.js';
@@ -50,9 +49,7 @@ export class EmpleadosController {
     description: 'Incluye los dados de baja. Solo el dueño.',
   })
   @Get()
-  listar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-  ): Promise<EmpleadoRespuesta[]> {
+  listar(@IdComercio() comercioId: number): Promise<EmpleadoRespuesta[]> {
     return this.empleados.listar(comercioId);
   }
 
@@ -63,7 +60,7 @@ export class EmpleadosController {
   })
   @Post()
   crear(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @CurrentUser('id') duenoId: number,
     @Body({ schema: crearEmpleadoSchema }) datos: CrearEmpleado,
   ): Promise<EmpleadoRespuesta> {
@@ -80,7 +77,7 @@ export class EmpleadosController {
   @Post('consultar-codigo')
   @HttpCode(200)
   consultarCodigo(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Body({ schema: consultarCodigoSchema }) datos: ConsultarCodigo,
   ): Promise<{ nombre: string }> {
     return this.empleados.consultarCodigo(comercioId, datos.codigo);
@@ -94,7 +91,7 @@ export class EmpleadosController {
   @Throttle(LIMITE_INTENTOS)
   @Post('con-codigo')
   agregarConCodigo(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @CurrentUser('id') duenoId: number,
     @Body({ schema: agregarConCodigoSchema }) datos: AgregarEmpleadoConCodigo,
   ): Promise<EmpleadoRespuesta> {
@@ -107,8 +104,8 @@ export class EmpleadosController {
   })
   @Patch(':empleadoId')
   modificar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('empleadoId', { schema: idSchema }) empleadoId: number,
+    @IdComercio() comercioId: number,
+    @IdEmpleado() empleadoId: number,
     @CurrentUser('id') duenoId: number,
     @Body({ schema: modificarEmpleadoSchema }) datos: ModificarEmpleado,
   ): Promise<EmpleadoRespuesta> {
@@ -124,8 +121,8 @@ export class EmpleadosController {
   @Put(':empleadoId/password')
   @HttpCode(204)
   restablecerPassword(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('empleadoId', { schema: idSchema }) empleadoId: number,
+    @IdComercio() comercioId: number,
+    @IdEmpleado() empleadoId: number,
     @CurrentUser('id') duenoId: number,
     @Body({ schema: restablecerPasswordSchema }) datos: RestablecerPassword,
   ): Promise<void> {

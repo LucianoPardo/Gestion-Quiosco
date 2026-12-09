@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, History } from 'lucide-react';
 import { api } from '../../api/api';
 import type {
   Cliente,
+  Codigo,
   EstadoOperacion,
   MedioPago,
   Pago,
@@ -215,7 +216,7 @@ function filtroComun(filtros: Filtros, pagina: number) {
 
 function ResultadosVentas({ filtros, pagina, setPagina }: PropsResultados) {
   const { comercio } = useComercio();
-  const [abierta, setAbierta] = useState<number | null>(null);
+  const [abierta, setAbierta] = useState<Codigo | null>(null);
   const filtro = {
     ...filtroComun(filtros, pagina),
     tipo: filtros.tipo === 'TODOS' ? undefined : filtros.tipo,

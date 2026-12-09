@@ -5,7 +5,7 @@ import {
   iniciarSesion,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 /** v2: costo de los productos y ganancia (precio de venta − costo). */
 describe('Costo y ganancia', () => {
@@ -21,17 +21,22 @@ describe('Costo y ganancia', () => {
   afterAll(() => app.close());
 
   const crearProducto = (datos: object) =>
-    dueno.post('/api/comercios/1/productos').send(datos).expect(201);
-  const cambiarProducto = (id: number, datos: object) =>
-    dueno.patch(`/api/comercios/1/productos/${id}`).send(datos).expect(200);
+    dueno.post(`/api/comercios/${COMERCIO}/productos`).send(datos).expect(201);
+  const cambiarProducto = (id: string, datos: object) =>
+    dueno
+      .patch(`/api/comercios/${COMERCIO}/productos/${id}`)
+      .send(datos)
+      .expect(200);
   const vender = (items: object[]) =>
     dueno
-      .post('/api/comercios/1/ventas')
+      .post(`/api/comercios/${COMERCIO}/ventas`)
       .send({ tipo: 'CONTADO', items })
       .expect(201);
   /** La ganancia de hoy del Inicio, como número, y los renglones sin costo. */
   const gananciaHoy = async () => {
-    const { body } = await dueno.get('/api/comercios/1/resumen').expect(200);
+    const { body } = await dueno
+      .get(`/api/comercios/${COMERCIO}/resumen`)
+      .expect(200);
     return {
       total: Number(body.gananciaHoy.total),
       sinCosto: body.gananciaHoy.renglonesSinCosto as number,
@@ -48,7 +53,7 @@ describe('Costo y ganancia', () => {
 
     // Sin costo, no se crea.
     const { body: sinCosto } = await dueno
-      .post('/api/comercios/1/productos')
+      .post(`/api/comercios/${COMERCIO}/productos`)
       .send({ nombre: 'Sin Costo', precio: '500' })
       .expect(400);
     expect(JSON.stringify(sinCosto.message)).toContain('costo');
@@ -58,7 +63,7 @@ describe('Costo y ganancia', () => {
     });
     expect(cambiado.costo).toBe('650.00');
     await dueno
-      .patch(`/api/comercios/1/productos/${conCosto.id}`)
+      .patch(`/api/comercios/${COMERCIO}/productos/${conCosto.id}`)
       .send({ costo: null })
       .expect(400);
   });
@@ -66,10 +71,10 @@ describe('Costo y ganancia', () => {
   it('un producto viejo sin costo se puede dar de baja igual', async () => {
     // Los productos del ejemplo no tienen costo (se cargaron antes).
     const { body: lista } = await dueno
-      .get('/api/comercios/1/productos')
+      .get(`/api/comercios/${COMERCIO}/productos`)
       .expect(200);
     const sinCosto = (
-      lista as Array<{ id: number; costo: string | null }>
+      lista as Array<{ id: string; costo: string | null }>
     ).find((p) => p.costo === null)!;
     const { body } = await cambiarProducto(sinCosto.id, { activo: false });
     expect(body).toMatchObject({ activo: false, costo: null });
@@ -103,7 +108,7 @@ describe('Costo y ganancia', () => {
 
     // Una venta anulada deja de contar.
     await dueno
-      .post(`/api/comercios/1/ventas/${venta.id}/anular`)
+      .post(`/api/comercios/${COMERCIO}/ventas/${venta.id}/anular`)
       .send({ motivo: 'Se cargó dos veces' })
       .expect(200);
     expect((await gananciaHoy()).total).toBe(antes.total);

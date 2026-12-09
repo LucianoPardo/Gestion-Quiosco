@@ -179,7 +179,7 @@ function TarjetaComercio({ enLinea }: { enLinea: boolean }) {
           <select
             className={estilos.selectorComercio}
             value={comercio.id}
-            onChange={(e) => elegir(Number(e.target.value))}
+            onChange={(e) => elegir(e.target.value)}
             aria-label="Comercio"
           >
             {comercios.map((c) => (

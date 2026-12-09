@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { parse } from 'dotenv';
 import { PrismaClient } from '../src/generated/prisma/client.js';
@@ -33,6 +33,13 @@ export function exigirBaseDePrueba(nombre: string): void {
   }
 }
 
+/**
+ * El código del comercio de los datos de ejemplo (Almacén La Esquina) en
+ * la base de prueba. En la API los comercios van por su código, no por el
+ * id de la base.
+ */
+export const COMERCIO = 'a1a1a1a1a1a1';
+
 const TABLAS = [
   'mensajes_whatsapp',
   'auditoria',
@@ -58,22 +65,42 @@ export async function reiniciarBase(): Promise<void> {
   const prisma = new PrismaClient({ adapter: crearAdaptadorMysql(url) });
   try {
     // Todo en la misma conexión: SET FOREIGN_KEY_CHECKS vale por conexión.
-    await prisma.$transaction(async (tx) => {
-      const [{ base }] = await tx.$queryRaw<
-        { base: string }[]
-      >`SELECT DATABASE() AS base`;
-      exigirBaseDePrueba(base);
-      await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
-      for (const tabla of TABLAS) {
-        await tx.$executeRawUnsafe(`TRUNCATE TABLE \`${tabla}\``);
-      }
-      await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1');
-    });
+    // Con la máquina cargada, vaciar las tablas puede pasar de los 5 s que
+    // Prisma le da por defecto a una transacción: se le dan 60.
+    await prisma.$transaction(
+      async (tx) => {
+        const [{ base }] = await tx.$queryRaw<
+          { base: string }[]
+        >`SELECT DATABASE() AS base`;
+        exigirBaseDePrueba(base);
+        await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
+        for (const tabla of TABLAS) {
+          await tx.$executeRawUnsafe(`TRUNCATE TABLE \`${tabla}\``);
+        }
+        await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1');
+      },
+      { timeout: 60_000 },
+    );
   } finally {
     await prisma.$disconnect();
   }
-  execSync('npx tsx prisma/seed.ts', {
-    env: { ...process.env, DATABASE_URL: url },
-    stdio: 'pipe',
-  });
+  // El tsx del proyecto, directo con node: `npx` a veces tarda un minuto
+  // solo en arrancar.
+  execFileSync(
+    process.execPath,
+    ['node_modules/tsx/dist/cli.mjs', 'prisma/seed.ts'],
+    { env: { ...process.env, DATABASE_URL: url }, stdio: 'pipe' },
+  );
+
+  // El seed le da al comercio un código al azar; las pruebas necesitan
+  // saber cuál es para armar las direcciones (/api/comercios/<código>/...).
+  const db = new PrismaClient({ adapter: crearAdaptadorMysql(url) });
+  try {
+    await db.comercio.update({
+      where: { id: 1 },
+      data: { idPublico: COMERCIO },
+    });
+  } finally {
+    await db.$disconnect();
+  }
 }

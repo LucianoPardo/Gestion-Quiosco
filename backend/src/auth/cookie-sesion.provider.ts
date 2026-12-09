@@ -6,6 +6,7 @@ import {
   AuthenticationRegistry,
 } from '@nestjs/authentication';
 import type { Request } from 'express';
+import { idPublicoSchema } from '../comun/id-publico.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { COOKIE_SESION } from './sesion.constants.js';
 import type { UsuarioAutenticado } from './usuario-autenticado.js';
@@ -39,10 +40,13 @@ export class CookieSesionProvider extends AuthenticationProvider<UsuarioAutentic
     const token: unknown = request.cookies?.[COOKIE_SESION];
     if (typeof token !== 'string' || token === '') return null;
 
-    let usuarioId: number;
+    let codigoUsuario: string;
     try {
-      const { sub } = await this.jwt.verifyAsync<{ sub: string }>(token);
-      usuarioId = Number(sub);
+      const { sub } = await this.jwt.verifyAsync<{ sub: unknown }>(token);
+      // El token guarda el código del usuario. Se revisa la forma antes de
+      // buscar: un valor vacío haría que la búsqueda no filtre nada. Un
+      // token viejo (de cuando guardaba el id) cae acá y pide entrar de nuevo.
+      codigoUsuario = idPublicoSchema.parse(sub);
     } catch {
       throw new AuthenticationError(SESION_INVALIDA);
     }
@@ -50,7 +54,7 @@ export class CookieSesionProvider extends AuthenticationProvider<UsuarioAutentic
     // Se consulta la base en cada pedido: si el usuario fue desactivado
     // después de iniciar sesión, pierde el acceso ahora mismo.
     const usuario = await this.prisma.usuario.findFirst({
-      where: { id: usuarioId, activo: true },
+      where: { idPublico: codigoUsuario, activo: true },
       select: {
         id: true,
         nombre: true,

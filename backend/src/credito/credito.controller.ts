@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, Put } from '@nestjs/common';
+import { IdComercio, IdCliente } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { idSchema } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { CreditoService } from './credito.service.js';
 import {
@@ -25,8 +25,8 @@ export class CreditoController {
   @PermisoComercio('ver')
   @Get()
   obtener(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
   ): Promise<CreditoRespuesta> {
     return this.credito.obtener(comercioId, clienteId);
   }
@@ -39,8 +39,8 @@ export class CreditoController {
   @PermisoComercio('administrar')
   @Put()
   fijar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: fijarCreditoSchema }) datos: FijarCredito,
   ): Promise<CreditoRespuesta> {

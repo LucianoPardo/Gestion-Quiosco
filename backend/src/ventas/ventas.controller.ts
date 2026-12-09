@@ -1,17 +1,10 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { IdComercio, IdVenta } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
-import { anularSchema, idSchema, type Anular } from '../comun/esquemas.js';
+import { anularSchema, type Anular } from '../comun/esquemas.js';
 import type { Pagina } from '../comun/paginacion.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { VentasService } from './ventas.service.js';
@@ -40,7 +33,7 @@ export class VentasController {
   @PermisoComercio('vender')
   @Post()
   registrar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: crearVentaSchema }) datos: CrearVenta,
   ): Promise<VentaDetalle> {
@@ -55,7 +48,7 @@ export class VentasController {
   @PermisoComercio('ver')
   @Get()
   listar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Query({ schema: filtroVentasSchema }) filtro: FiltroVentas,
   ): Promise<Pagina<VentaResumen>> {
     return this.ventas.listar(comercioId, filtro);
@@ -65,8 +58,8 @@ export class VentasController {
   @PermisoComercio('ver')
   @Get(':ventaId')
   obtener(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('ventaId', { schema: idSchema }) ventaId: number,
+    @IdComercio() comercioId: number,
+    @IdVenta() ventaId: number,
   ): Promise<VentaDetalle> {
     return this.ventas.obtener(comercioId, ventaId);
   }
@@ -80,8 +73,8 @@ export class VentasController {
   @Post(':ventaId/anular')
   @HttpCode(200)
   anular(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('ventaId', { schema: idSchema }) ventaId: number,
+    @IdComercio() comercioId: number,
+    @IdVenta() ventaId: number,
     @CurrentUser() usuario: UsuarioAutenticado,
     @Body({ schema: anularSchema }) datos: Anular,
   ): Promise<VentaDetalle> {
@@ -96,8 +89,8 @@ export class VentasController {
   @PermisoComercio('corregir')
   @Post(':ventaId/corregir')
   corregir(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('ventaId', { schema: idSchema }) ventaId: number,
+    @IdComercio() comercioId: number,
+    @IdVenta() ventaId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: corregirVentaSchema }) datos: CorregirVenta,
   ): Promise<VentaDetalle> {

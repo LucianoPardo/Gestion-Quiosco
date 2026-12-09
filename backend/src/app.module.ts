@@ -7,6 +7,7 @@ import { esquemaEntorno } from './config/entorno.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { EventosModule } from './comun/eventos.js';
 import { LimiteSolicitudesModule } from './comun/limite-solicitudes.module.js';
+import { CodigosDeLaRutaModule } from './comun/codigos-de-la-ruta.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ComerciosModule } from './comercios/comercios.module.js';
 import { EmpleadosModule } from './empleados/empleados.module.js';
@@ -31,7 +32,10 @@ import { SaludController } from './salud/salud.controller.js';
     AuthenticationModule.forRoot({}),
     // 2. Límite de pedidos por minuto (necesita saber quién es el usuario).
     LimiteSolicitudesModule,
-    // 3. Permisos: cada ruta declara qué permiso exige (@PermisoComercio o
+    // 3. Traduce los códigos de la dirección (:comercioId, :clienteId) a
+    //    los ids de la base, para que los permisos los puedan revisar.
+    CodigosDeLaRutaModule,
+    // 4. Permisos: cada ruta declara qué permiso exige (@PermisoComercio o
     //    @Can.Anyone). Una ruta que no declara nada queda bloqueada.
     AuthorizationModule.forRoot(),
     PrismaModule,

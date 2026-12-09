@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { CuentaCorriente } from '../../api/tipos';
+import type { Codigo, CuentaCorriente } from '../../api/tipos';
 import { Insignia } from '../../componentes/Insignia';
 import { fechaYHora, pesos } from '../../utiles/formato';
 import { armarLibreta } from './armar-libreta';
@@ -18,7 +18,7 @@ export function TablaLibreta({
   cuenta: CuentaCorriente;
   /** Si hay filtro de fechas (cambia el mensaje cuando no hay nada). */
   filtrada: boolean;
-  alAbrirVenta?: (ventaId: number) => void;
+  alAbrirVenta?: (ventaId: Codigo) => void;
 }) {
   const renglones = useMemo(() => armarLibreta(cuenta), [cuenta]);
 

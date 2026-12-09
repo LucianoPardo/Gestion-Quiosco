@@ -43,8 +43,8 @@ export function AvisosWhatsapp({ cliente }: { cliente: Cliente }) {
       )}
       {mensajes.data && mensajes.data.length > 0 && (
         <ul className={estilos.avisos}>
-          {mensajes.data.map((m) => (
-            <li key={m.id} className={estilos.aviso}>
+          {mensajes.data.map((m, indice) => (
+            <li key={indice} className={estilos.aviso}>
               <span className={estilos.fechaAviso}>
                 {fechaYHora(m.creadoEn)}
               </span>

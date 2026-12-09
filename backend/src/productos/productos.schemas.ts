@@ -33,7 +33,8 @@ export type ModificarProducto = z.infer<typeof modificarProductoSchema>;
 
 /** Lo que la API devuelve de un producto. */
 export interface ProductoRespuesta {
-  id: number;
+  /** Código del producto (12 letras y números): el que usa la API. */
+  id: string;
   nombre: string;
   /** Precio actual con dos decimales: "1200.00". */
   precio: string;

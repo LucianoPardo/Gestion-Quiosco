@@ -51,7 +51,8 @@ export class FotosService {
   }
 
   /**
-   * La foto de un usuario, si quien la pide puede verla:
+   * La foto del usuario con ese código (el de la URL), si quien la pide
+   * puede verla:
    *  - la propia, siempre;
    *  - si quien la pide trabaja (activo) en un comercio, las del dueño y
    *    los empleados de ese comercio y las de sus clientes que vincularon
@@ -62,7 +63,7 @@ export class FotosService {
    */
   obtener(
     quienPide: number,
-    usuarioId: number,
+    codigoUsuario: string,
   ): Promise<{ datos: Uint8Array; tipo: string } | null> {
     // Un comercio activo donde quien pide trabaja.
     const dondeTrabaja = {
@@ -71,17 +72,14 @@ export class FotosService {
     };
     return this.prisma.fotoUsuario.findFirst({
       where: {
-        usuarioId,
-        ...(quienPide === usuarioId
-          ? {}
-          : {
-              usuario: {
-                OR: [
-                  { membresias: { some: { comercio: dondeTrabaja } } },
-                  { fichasCliente: { some: { comercio: dondeTrabaja } } },
-                ],
-              },
-            }),
+        usuario: {
+          idPublico: codigoUsuario,
+          OR: [
+            { id: quienPide },
+            { membresias: { some: { comercio: dondeTrabaja } } },
+            { fichasCliente: { some: { comercio: dondeTrabaja } } },
+          ],
+        },
       },
       select: { datos: true, tipo: true },
     });

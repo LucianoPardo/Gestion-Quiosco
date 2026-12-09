@@ -62,14 +62,14 @@ type Ventana =
 
 /** La ficha del cliente elegido, como en el diseño de Figma. */
 export function FichaCliente() {
-  // En la dirección va un código al azar (no el id, que dejaría contar
-  // cuántos clientes hay): se busca el cliente por ese código.
+  // En la dirección va el código al azar del cliente (el id que usa la
+  // API; un número dejaría contar cuántos clientes hay).
   const { clienteRef = '' } = useParams();
   const { comercio } = useComercio();
 
   const cliente = useQuery({
-    queryKey: ['clientes', comercio.id, 'ref', clienteRef],
-    queryFn: () => api.clientes.porIdPublico(comercio.id, clienteRef),
+    queryKey: ['clientes', comercio.id, clienteRef],
+    queryFn: () => api.clientes.obtener(comercio.id, clienteRef),
   });
   if (cliente.isPending) {
     return (
@@ -167,8 +167,8 @@ function Ficha({ cliente }: { cliente: Cliente }) {
     cuenta.data?.movimientos.find(
       (m) => m.tipo === 'SALDO_INICIAL' && m.estado === 'ACTIVA',
     )?.importe ?? null;
-  const rutaLibreta = `/panel/clientes/${cliente.idPublico}/libreta`;
-  const rutaVender = `/panel/vender?cliente=${cliente.idPublico}`;
+  const rutaLibreta = `/panel/clientes/${cliente.id}/libreta`;
+  const rutaVender = `/panel/vender?cliente=${cliente.id}`;
 
   return (
     <article className={`${estilos.tarjeta} ${estilos.ficha}`}>

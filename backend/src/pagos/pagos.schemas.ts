@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { idPublicoSchema } from '../comun/id-publico.js';
 import { importePositivoSchema } from '../comun/dinero.js';
-import { idSchema, textoOpcionalSchema } from '../comun/esquemas.js';
+import { textoOpcionalSchema } from '../comun/esquemas.js';
 import {
   filtroFechasSchema,
   MENSAJE_RANGO_INVALIDO,
@@ -9,6 +10,7 @@ import {
 import { paginacionSchema } from '../comun/paginacion.js';
 import type {
   AnulacionRespuesta,
+  ClienteResumen,
   PersonaResumen,
 } from '../comun/respuestas.js';
 import type { EstadoOperacion, MedioPago } from '../generated/prisma/enums.js';
@@ -39,9 +41,9 @@ export type RegistrarPago = z.infer<typeof registrarPagoSchema>;
 export const filtroPagosSchema = z
   .object({
     ...filtroFechasSchema,
-    clienteId: idSchema
+    clienteId: idPublicoSchema
       .optional()
-      .meta({ description: 'Solo los pagos de este cliente' }),
+      .meta({ description: 'Código del cliente: solo sus pagos' }),
     medio: medioPagoSchema.optional(),
     estado: z
       .enum(['ACTIVA', 'ANULADA'])
@@ -53,11 +55,12 @@ export const filtroPagosSchema = z
 export type FiltroPagos = z.infer<typeof filtroPagosSchema>;
 
 export interface PagoRespuesta {
-  id: number;
+  /** Código del pago (12 letras y números): el que usa la API. */
+  id: string;
   /** Número del pago dentro del comercio (#1, #2...): el que se muestra. */
   numero: number;
   creadoEn: Date;
-  cliente: PersonaResumen;
+  cliente: ClienteResumen;
   monto: string;
   medio: MedioPago;
   nota: string | null;

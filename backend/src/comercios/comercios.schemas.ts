@@ -20,7 +20,8 @@ export type ModificarComercio = z.infer<typeof modificarComercioSchema>;
 
 /** Lo que la API devuelve de un comercio. */
 export interface ComercioRespuesta {
-  id: number;
+  /** Su código (12 letras y números al azar), no el id de la base. */
+  id: string;
   nombre: string;
   direccion: string | null;
   creadoEn: Date;

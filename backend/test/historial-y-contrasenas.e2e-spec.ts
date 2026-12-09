@@ -9,7 +9,7 @@ import {
   PASSWORD_DEMO,
   type Agente,
 } from './app-de-prueba.js';
-import { reiniciarBase } from './base-de-prueba.js';
+import { COMERCIO, reiniciarBase } from './base-de-prueba.js';
 
 /** Lo que sumó el día 7: el detalle en el historial y las contraseñas. */
 describe('Historial y contraseñas', () => {
@@ -34,7 +34,7 @@ describe('Historial y contraseñas', () => {
   it('el historial de ventas dice qué se vendió en cada una', async () => {
     const alfajor = await idDeProducto(dueno, 'Alfajor triple');
     await empleado
-      .post('/api/comercios/1/ventas')
+      .post(`/api/comercios/${COMERCIO}/ventas`)
       .send({
         tipo: 'CONTADO',
         items: [
@@ -45,7 +45,7 @@ describe('Historial y contraseñas', () => {
       .expect(201);
 
     const { body } = await dueno
-      .get('/api/comercios/1/ventas?porPagina=1')
+      .get(`/api/comercios/${COMERCIO}/ventas?porPagina=1`)
       .expect(200);
     expect(body.resultados[0]).toMatchObject({
       descripcion: 'Alfajor triple x2, Varios',
@@ -111,10 +111,10 @@ describe('Historial y contraseñas', () => {
 
   it('el dueño le pone una contraseña nueva a un empleado', async () => {
     const { body: empleados } = await dueno
-      .get('/api/comercios/1/empleados')
+      .get(`/api/comercios/${COMERCIO}/empleados`)
       .expect(200);
-    const tomas = empleados[0].id as number;
-    const ruta = `/api/comercios/1/empleados/${tomas}/password`;
+    const tomas = empleados[0].id as string;
+    const ruta = `/api/comercios/${COMERCIO}/empleados/${tomas}/password`;
 
     // Un empleado no puede, aunque sea para sí mismo.
     await empleado.put(ruta).send({ password: 'Robada2026!' }).expect(403);
@@ -126,7 +126,7 @@ describe('Historial y contraseñas', () => {
     const { body: yo } = await dueno.get('/api/auth/yo').expect(200);
     expect(yo.comercios[0].rol).toBe('DUENO');
     await dueno
-      .put('/api/comercios/1/empleados/999999/password')
+      .put(`/api/comercios/${COMERCIO}/empleados/ffffffffffff/password`)
       .send({ password: 'Olvido2026!' })
       .expect(404);
   });
@@ -143,7 +143,7 @@ describe('Historial y contraseñas', () => {
         nombreComercio: 'Kiosco de Enfrente',
       })
       .expect(201);
-    const otroComercio = perfil.comercios[0].id as number;
+    const otroComercio = perfil.comercios[0].id as string;
     const { body: ficha } = await otroDueno
       .post(`/api/comercios/${otroComercio}/clientes`)
       .send({ nombre: 'Tomás Herrera' })
@@ -168,10 +168,10 @@ describe('Historial y contraseñas', () => {
       .expect(201);
 
     const { body: empleados } = await dueno
-      .get('/api/comercios/1/empleados')
+      .get(`/api/comercios/${COMERCIO}/empleados`)
       .expect(200);
     const { body } = await dueno
-      .put(`/api/comercios/1/empleados/${empleados[0].id}/password`)
+      .put(`/api/comercios/${COMERCIO}/empleados/${empleados[0].id}/password`)
       .send({ password: 'Tomada2026!' })
       .expect(409);
     expect(body.message).toBe(
@@ -182,7 +182,7 @@ describe('Historial y contraseñas', () => {
 
   it('un empleado nuevo, hasta que elige su contraseña, solo puede cambiarla', async () => {
     const { body: creado } = await dueno
-      .post('/api/comercios/1/empleados')
+      .post(`/api/comercios/${COMERCIO}/empleados`)
       .send({
         nombre: 'Paula Nueva',
         email: 'paula.nueva@ejemplo.test',
@@ -202,7 +202,7 @@ describe('Historial y contraseñas', () => {
 
     // Nada más: ni el comercio, ni el panel de cliente, ni su nombre.
     const { body: error } = await paula
-      .get('/api/comercios/1/ventas')
+      .get(`/api/comercios/${COMERCIO}/ventas`)
       .expect(403);
     expect(error.message).toBe('Antes de seguir, elegí tu propia contraseña.');
     await paula.get('/api/mi-cuenta/comercios').expect(403);
@@ -221,6 +221,6 @@ describe('Historial y contraseñas', () => {
 
     const { body: despues } = await paula.get('/api/auth/yo').expect(200);
     expect(despues.debeCambiarPassword).toBe(false);
-    await paula.get('/api/comercios/1/ventas').expect(200);
+    await paula.get(`/api/comercios/${COMERCIO}/ventas`).expect(200);
   });
 });

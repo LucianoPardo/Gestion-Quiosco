@@ -62,9 +62,12 @@ export type RestablecerPassword = z.infer<typeof restablecerPasswordSchema>;
 
 /** Lo que la API devuelve de un empleado. */
 export interface EmpleadoRespuesta {
-  /** Id de la membresía (se usa en la URL para modificarlo). */
-  id: number;
-  usuarioId: number;
+  /**
+   * Código de la membresía (12 letras y números): el que va en la URL para
+   * modificarlo. No es el de su usuario: la misma persona puede trabajar
+   * en otro comercio.
+   */
+  id: string;
   nombre: string;
   email: string;
   /** URL de su foto de perfil, o null si no subió ninguna. */

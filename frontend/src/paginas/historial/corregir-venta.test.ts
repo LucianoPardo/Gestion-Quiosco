@@ -4,14 +4,14 @@ import { avisosDeCorreccion, renglonesDeVenta } from './corregir-venta';
 type Item = VentaDetalle['items'][number];
 
 const alfajor: Producto = {
-  id: 1,
+  id: 'p00000000001',
   nombre: 'Alfajor triple',
   precio: '1300.00',
   costo: null,
   activo: true,
 };
 const chicle: Producto = {
-  id: 2,
+  id: 'p00000000002',
   nombre: 'Chicle',
   precio: '400.00',
   costo: null,
@@ -19,7 +19,7 @@ const chicle: Producto = {
 };
 
 function item(
-  productoId: number | null,
+  productoId: string | null,
   descripcion: string,
   precioUnitario: string,
   cantidad: number,
@@ -37,16 +37,16 @@ describe('renglonesDeVenta', () => {
   it('los productos con el precio de hoy y los libres con el suyo', () => {
     const renglones = renglonesDeVenta(
       [
-        item(1, 'Alfajor triple', '1200.00', 2),
+        item('p00000000001', 'Alfajor triple', '1200.00', 2),
         item(null, 'Varios', '500.00', 1),
       ],
       [alfajor],
     );
     expect(renglones).toEqual([
       {
-        clave: 'producto-1',
+        clave: 'producto-p00000000001',
         tipo: 'producto',
-        productoId: 1,
+        productoId: 'p00000000001',
         nombre: 'Alfajor triple',
         precio: '1300.00',
         cantidad: 2,
@@ -64,8 +64,8 @@ describe('renglonesDeVenta', () => {
   it('junta en un renglón el mismo producto repetido', () => {
     const renglones = renglonesDeVenta(
       [
-        item(1, 'Alfajor triple', '1200.00', 2),
-        item(1, 'Alfajor triple', '1200.00', 1),
+        item('p00000000001', 'Alfajor triple', '1200.00', 2),
+        item('p00000000001', 'Alfajor triple', '1200.00', 1),
       ],
       [alfajor],
     );
@@ -76,8 +76,8 @@ describe('renglonesDeVenta', () => {
 
 describe('avisosDeCorreccion', () => {
   const original = [
-    item(1, 'Alfajor triple', '1200.00', 2),
-    item(2, 'Chicle', '400.00', 1),
+    item('p00000000001', 'Alfajor triple', '1200.00', 2),
+    item('p00000000002', 'Chicle', '400.00', 1),
   ];
 
   it('avisa si un precio cambió o si un producto está dado de baja', () => {
@@ -90,7 +90,7 @@ describe('avisosDeCorreccion', () => {
 
   it('si se quita el producto dado de baja, deja de avisar', () => {
     const renglones = renglonesDeVenta(original, [alfajor, chicle]).filter(
-      (r) => r.clave !== 'producto-2',
+      (r) => r.clave !== 'producto-p00000000002',
     );
     expect(
       avisosDeCorreccion(renglones, [alfajor, chicle], original),

@@ -47,6 +47,7 @@ export class CuentaCorrienteService {
         orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
+          idPublico: true,
           creadoEn: true,
           tipo: true,
           esSaldoInicial: true,
@@ -63,6 +64,7 @@ export class CuentaCorrienteService {
         orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
+          idPublico: true,
           creadoEn: true,
           monto: true,
           medio: true,
@@ -73,7 +75,11 @@ export class CuentaCorrienteService {
       const credito = await leerCredito(tx, comercioId, clienteId);
 
       return {
-        cliente,
+        cliente: {
+          id: cliente.idPublico,
+          nombre: cliente.nombre,
+          activo: cliente.activo,
+        },
         saldo: formatearImporte(credito.saldo),
         credito: aRespuestaCredito(credito),
         desde: filtro.desde ?? null,

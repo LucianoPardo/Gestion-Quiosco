@@ -90,6 +90,7 @@ async function main() {
       for (const [nombre, precio] of nuevos) {
         await tx.producto.create({
           data: {
+            idPublico: nuevoIdPublico(),
             comercioId: comercio.id,
             nombre,
             precio,
@@ -134,6 +135,7 @@ async function main() {
         const total = items.reduce((s, i) => s + aCentavos(i.subtotal), 0);
         await tx.venta.create({
           data: {
+            idPublico: nuevoIdPublico(),
             comercioId: comercio.id,
             numero: ++numeroVenta,
             clienteId: datos.clienteId,
@@ -161,6 +163,7 @@ async function main() {
       ) =>
         tx.pago.create({
           data: {
+            idPublico: nuevoIdPublico(),
             comercioId: comercio.id,
             numero: ++numeroPago,
             clienteId,
@@ -215,7 +218,12 @@ async function main() {
       // --- Ramiro: tiene la cuenta de cliente de la demo ----------------
       // Entra con cliente@quiosco.test y ve sus compras en su celular.
       const cuentaRamiro = await tx.usuario.create({
-        data: { email: EMAIL_CLIENTE, nombre: 'Ramiro Sosa', passwordHash },
+        data: {
+          idPublico: nuevoIdPublico(),
+          email: EMAIL_CLIENTE,
+          nombre: 'Ramiro Sosa',
+          passwordHash,
+        },
       });
       const ramiro = await cliente({
         nombre: 'Ramiro Sosa',
@@ -287,6 +295,7 @@ async function main() {
       });
       await tx.venta.create({
         data: {
+          idPublico: nuevoIdPublico(),
           comercioId: comercio.id,
           clienteId: ana.id,
           tipo: 'CREDITO',

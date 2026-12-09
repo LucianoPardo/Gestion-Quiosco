@@ -4,6 +4,8 @@ import { Prisma } from '../generated/prisma/client.js';
 /** Lo mínimo de un cliente que necesitan ventas, pagos y crédito. */
 export interface ClienteBasico {
   id: number;
+  /** Su código: lo que sale en la API en lugar del id. */
+  idPublico: string;
   nombre: string;
   activo: boolean;
 }
@@ -26,7 +28,7 @@ export async function buscarClienteDelComercio(
 ): Promise<ClienteBasico> {
   const cliente = await db.cliente.findFirst({
     where: { id: clienteId, comercioId },
-    select: { id: true, nombre: true, activo: true },
+    select: { id: true, idPublico: true, nombre: true, activo: true },
   });
   if (!cliente) {
     throw new NotFoundException('No existe ese cliente en este comercio');

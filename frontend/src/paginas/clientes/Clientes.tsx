@@ -103,7 +103,7 @@ function ListaClientes() {
         {visibles.map((c) => (
           <li key={c.id}>
             <NavLink
-              to={`/panel/clientes/${c.idPublico}`}
+              to={`/panel/clientes/${c.id}`}
               className={({ isActive }) =>
                 `${estilos.item} ${isActive ? estilos.itemElegido : ''}`
               }
@@ -143,7 +143,7 @@ function ListaClientes() {
             setCreando(false);
             setFiltro('activos');
             setTexto('');
-            navegar(`/panel/clientes/${nuevo.idPublico}`);
+            navegar(`/panel/clientes/${nuevo.id}`);
           }}
         />
       )}

@@ -1,16 +1,9 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { IdCliente, IdComercio, IdPago } from '../comun/codigos-de-la-ruta.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { anularSchema, idSchema, type Anular } from '../comun/esquemas.js';
+import { anularSchema, type Anular } from '../comun/esquemas.js';
 import type { Pagina } from '../comun/paginacion.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { PagosService } from './pagos.service.js';
@@ -38,8 +31,8 @@ export class PagosController {
   @PermisoComercio('cobrar')
   @Post('clientes/:clienteId/pagos')
   registrar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('clienteId', { schema: idSchema }) clienteId: number,
+    @IdComercio() comercioId: number,
+    @IdCliente() clienteId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: registrarPagoSchema }) datos: RegistrarPago,
   ): Promise<PagoRegistrado> {
@@ -55,8 +48,8 @@ export class PagosController {
   @Post('pagos/:pagoId/anular')
   @HttpCode(200)
   anular(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-    @Param('pagoId', { schema: idSchema }) pagoId: number,
+    @IdComercio() comercioId: number,
+    @IdPago() pagoId: number,
     @CurrentUser('id') usuarioId: number,
     @Body({ schema: anularSchema }) datos: Anular,
   ): Promise<PagoAnulado> {
@@ -71,7 +64,7 @@ export class PagosController {
   @PermisoComercio('ver')
   @Get('pagos')
   listar(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Query({ schema: filtroPagosSchema }) filtro: FiltroPagos,
   ): Promise<Pagina<PagoRespuesta>> {
     return this.pagos.listar(comercioId, filtro);

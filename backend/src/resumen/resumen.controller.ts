@@ -1,7 +1,7 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
+import { IdComercio } from '../comun/codigos-de-la-ruta.js';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { idSchema } from '../comun/esquemas.js';
 import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { ResumenService } from './resumen.service.js';
 import type { Resumen } from './resumen.schemas.js';
@@ -20,9 +20,7 @@ export class ResumenController {
   })
   @PermisoComercio('ver')
   @Get()
-  obtener(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
-  ): Promise<Resumen> {
+  obtener(@IdComercio() comercioId: number): Promise<Resumen> {
     return this.resumen.obtener(comercioId);
   }
 
@@ -34,7 +32,7 @@ export class ResumenController {
   @PermisoComercio('ver')
   @Get('mes')
   delMes(
-    @Param('comercioId', { schema: idSchema }) comercioId: number,
+    @IdComercio() comercioId: number,
     @Query('mes', { schema: mesSchema.optional() }) mes?: string,
   ): Promise<ResumenDelMes> {
     return this.resumen.delMes(comercioId, mes);

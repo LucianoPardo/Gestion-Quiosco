@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/api';
+import type { Codigo } from '../../api/tipos';
 import { Cargando } from '../../componentes/Cargando';
 import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
@@ -13,8 +14,8 @@ export function DetalleCompra({
   ventaId,
   alCerrar,
 }: {
-  comercioId: number;
-  ventaId: number;
+  comercioId: Codigo;
+  ventaId: Codigo;
   alCerrar: () => void;
 }) {
   const compra = useQuery({
