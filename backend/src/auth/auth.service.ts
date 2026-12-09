@@ -27,7 +27,8 @@ export interface ComercioDelUsuario {
 }
 
 export interface PerfilUsuario {
-  id: number;
+  /** El código del usuario (no el id de la base). */
+  id: string;
   nombre: string;
   email: string;
   /**
@@ -67,7 +68,12 @@ export class AuthService {
     try {
       const usuarioId = await this.prisma.$transaction(async (tx) => {
         const usuario = await tx.usuario.create({
-          data: { email: datos.email, nombre: datos.nombre, passwordHash },
+          data: {
+            idPublico: nuevoIdPublico(),
+            email: datos.email,
+            nombre: datos.nombre,
+            passwordHash,
+          },
         });
         const comercio = await tx.comercio.create({
           data: {
@@ -114,7 +120,12 @@ export class AuthService {
     const passwordHash = await this.passwordHasher.hash(datos.password);
     try {
       const usuario = await this.prisma.usuario.create({
-        data: { email: datos.email, nombre: datos.nombre, passwordHash },
+        data: {
+          idPublico: nuevoIdPublico(),
+          email: datos.email,
+          nombre: datos.nombre,
+          passwordHash,
+        },
         select: { id: true },
       });
       return this.perfil(usuario.id);
@@ -209,16 +220,20 @@ export class AuthService {
     return this.perfil(usuarioId);
   }
 
-  /** Firma el token de sesión. Solo guarda el id: el resto se lee de la base. */
-  firmarToken(usuarioId: number): Promise<string> {
-    return this.jwt.signAsync({ sub: String(usuarioId) });
+  /**
+   * Firma el token de sesión. Solo guarda el código del usuario: el resto se
+   * lee de la base. El código y no el id porque el token se puede leer
+   * (está firmado, no cifrado) y el id es un contador.
+   */
+  firmarToken(codigoUsuario: string): Promise<string> {
+    return this.jwt.signAsync({ sub: codigoUsuario });
   }
 
   async perfil(usuarioId: number): Promise<PerfilUsuario> {
     const usuario = await this.prisma.usuario.findUniqueOrThrow({
       where: { id: usuarioId },
       select: {
-        id: true,
+        idPublico: true,
         nombre: true,
         email: true,
         debeCambiarPassword: true,
@@ -247,11 +262,11 @@ export class AuthService {
     });
 
     return {
-      id: usuario.id,
+      id: usuario.idPublico,
       nombre: usuario.nombre,
       email: usuario.email,
       debeCambiarPassword: usuario.debeCambiarPassword,
-      foto: rutaFoto(usuario.id, usuario.foto),
+      foto: rutaFoto(usuario.idPublico, usuario.foto),
       comercios: usuario.membresias.map((m) => ({
         id: m.comercio.idPublico,
         nombre: m.comercio.nombre,

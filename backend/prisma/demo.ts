@@ -218,7 +218,12 @@ async function main() {
       // --- Ramiro: tiene la cuenta de cliente de la demo ----------------
       // Entra con cliente@quiosco.test y ve sus compras en su celular.
       const cuentaRamiro = await tx.usuario.create({
-        data: { email: EMAIL_CLIENTE, nombre: 'Ramiro Sosa', passwordHash },
+        data: {
+          idPublico: nuevoIdPublico(),
+          email: EMAIL_CLIENTE,
+          nombre: 'Ramiro Sosa',
+          passwordHash,
+        },
       });
       const ramiro = await cliente({
         nombre: 'Ramiro Sosa',

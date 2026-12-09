@@ -17,11 +17,12 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
 import type { PerfilUsuario } from '../auth/auth.service.js';
 import { COOKIE_SESION } from '../auth/sesion.constants.js';
-import { idSchema } from '../comun/esquemas.js';
+import { idPublicoSchema } from '../comun/id-publico.js';
 import { subirFotoSchema, type SubirFoto } from './fotos.schemas.js';
 import { FotosService } from './fotos.service.js';
 
@@ -69,6 +70,11 @@ export class FotosController {
   @ApiNotFoundResponse({
     description: 'No tiene foto, o no corresponde que la veas',
   })
+  @ApiParam({
+    name: 'usuarioId',
+    description: 'Código del usuario (12 letras y números).',
+    schema: { type: 'string', example: '7f3a9c2e41b8' },
+  })
   @Can.Anyone()
   // Una lista con muchos clientes pide muchas fotos juntas: límite propio,
   // más alto que el general.
@@ -80,9 +86,9 @@ export class FotosController {
   @Get('usuarios/:usuarioId/foto')
   async ver(
     @CurrentUser('id') quienPide: number,
-    @Param('usuarioId', { schema: idSchema }) usuarioId: number,
+    @Param('usuarioId', { schema: idPublicoSchema }) codigoUsuario: string,
   ): Promise<StreamableFile> {
-    const foto = await this.fotos.obtener(quienPide, usuarioId);
+    const foto = await this.fotos.obtener(quienPide, codigoUsuario);
     if (!foto) throw new NotFoundException('No hay foto');
     return new StreamableFile(foto.datos, {
       type: foto.tipo,

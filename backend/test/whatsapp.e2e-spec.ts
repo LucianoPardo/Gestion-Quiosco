@@ -222,10 +222,9 @@ describe('WhatsApp: aviso de deuda', () => {
     const { body: historial } = await dueno
       .get(`/api/comercios/${COMERCIO}/clientes/${carlos}/whatsapp`)
       .expect(200);
-    expect(historial[0]).toMatchObject({
-      id: body.mensaje.id,
-      estado: 'ENVIADO',
-    });
+    expect(historial[0]).toEqual(body.mensaje);
+    // Sin id: el de la base es un contador y ninguna ruta lo pide.
+    expect(body.mensaje).not.toHaveProperty('id');
   });
 
   it('el empleado con permiso de cobrar también puede', async () => {

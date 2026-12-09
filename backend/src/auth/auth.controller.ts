@@ -102,8 +102,9 @@ export class AuthController {
     if (usuarioId === null) {
       throw new UnauthorizedException('Email o contraseña incorrectos');
     }
-    await this.iniciarSesion(res, usuarioId);
-    return this.auth.perfil(usuarioId);
+    const perfil = await this.auth.perfil(usuarioId);
+    await this.iniciarSesion(res, perfil.id);
+    return perfil;
   }
 
   @ApiOperation({ summary: 'Cerrar sesión' })
@@ -168,8 +169,9 @@ export class AuthController {
     return this.auth.cambiarPassword(usuarioId, datos);
   }
 
-  private async iniciarSesion(res: Response, usuarioId: number) {
-    const token = await this.auth.firmarToken(usuarioId);
+  /** Deja la cookie de sesión; `codigoUsuario` es el id del perfil. */
+  private async iniciarSesion(res: Response, codigoUsuario: string) {
+    const token = await this.auth.firmarToken(codigoUsuario);
     res.cookie(
       COOKIE_SESION,
       token,

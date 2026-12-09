@@ -13,7 +13,6 @@ import type {
 const MENSAJES_EN_HISTORIAL = 10;
 
 const CAMPOS_MENSAJE = {
-  id: true,
   tipo: true,
   estado: true,
   error: true,
@@ -98,7 +97,6 @@ export class AvisosService {
 }
 
 function aRespuesta(fila: {
-  id: number;
   tipo: MensajeWhatsappRespuesta['tipo'];
   estado: MensajeWhatsappRespuesta['estado'];
   error: string | null;
@@ -106,7 +104,6 @@ function aRespuesta(fila: {
   enviadoPor: { nombre: string } | null;
 }): MensajeWhatsappRespuesta {
   return {
-    id: fila.id,
     tipo: fila.tipo,
     estado: fila.estado,
     error: fila.error,

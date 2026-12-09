@@ -8,10 +8,25 @@ export interface ClienteResumen {
   nombre: string;
 }
 
-/** Usuario mencionado en una respuesta (quién vendió, quién anuló). */
+/**
+ * Usuario mencionado en una respuesta (quién vendió, quién anuló): su
+ * código (no el id de la base) y su nombre.
+ */
 export interface PersonaResumen {
-  id: number;
+  id: string;
   nombre: string;
+}
+
+/** Lo que se lee de la base de un usuario mencionado en una respuesta. */
+export const CAMPOS_PERSONA = {
+  select: { idPublico: true, nombre: true },
+} as const;
+
+type FilaPersona = { idPublico: string; nombre: string };
+
+/** Arma la persona de la respuesta a partir de lo leído con CAMPOS_PERSONA. */
+export function aPersona(fila: FilaPersona): PersonaResumen {
+  return { id: fila.idPublico, nombre: fila.nombre };
 }
 
 /** Datos de la anulación de una venta o un pago (regla 8). */
@@ -24,9 +39,9 @@ export interface AnulacionRespuesta {
 /** Arma la anulación a partir de las columnas; null si no está anulada. */
 export function aAnulacion(
   en: Date | null,
-  por: PersonaResumen | null,
+  por: FilaPersona | null,
   motivo: string | null,
 ): AnulacionRespuesta | null {
   if (!en || !por) return null;
-  return { anuladaEn: en, anuladaPor: por, motivo };
+  return { anuladaEn: en, anuladaPor: aPersona(por), motivo };
 }

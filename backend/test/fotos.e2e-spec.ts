@@ -19,7 +19,8 @@ const JPG = Buffer.from([
 const PNG = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
 ]);
-const FORMATO_URL = /^\/api\/usuarios\/\d+\/foto\?v=\d+$/;
+// Va con el código del usuario (no con su id) y la versión de la foto.
+const FORMATO_URL = /^\/api\/usuarios\/[0-9a-f]{12}\/foto\?v=\d+$/;
 
 /** Fotos de perfil: subirlas, quitarlas y quién puede ver cuál. */
 describe('Fotos de perfil', () => {
@@ -230,7 +231,9 @@ describe('Fotos de perfil', () => {
   });
 
   it('una foto que no existe da 404', async () => {
-    await dueno.get('/api/usuarios/9999/foto').expect(404);
+    await dueno.get('/api/usuarios/ffffffffffff/foto').expect(404);
+    // Un código mal escrito (o un id de los de antes) ni se busca.
+    await dueno.get('/api/usuarios/9999/foto').expect(400);
     await dueno.get('/api/usuarios/abc/foto').expect(400);
   });
 });

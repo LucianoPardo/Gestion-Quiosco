@@ -5,14 +5,15 @@ export const CAMPOS_FOTO = { select: { actualizadaEn: true } } as const;
 
 /**
  * URL de la foto de un usuario, o null si no tiene (o si la ficha del
- * cliente no tiene cuenta). Lleva la fecha de la última vez que se cambió
- * (?v=...): cuando cambia la foto cambia la URL, y así el navegador puede
- * guardar cada versión sin volver a pedirla.
+ * cliente no tiene cuenta). Va con el código del usuario, no con su id.
+ * Lleva la fecha de la última vez que se cambió (?v=...): cuando cambia la
+ * foto cambia la URL, y así el navegador puede guardar cada versión sin
+ * volver a pedirla.
  */
 export function rutaFoto(
-  usuarioId: number | null,
+  codigoUsuario: string | null | undefined,
   foto: { actualizadaEn: Date } | null | undefined,
 ): string | null {
-  if (usuarioId === null || !foto) return null;
-  return `/${PREFIJO_API}/usuarios/${usuarioId}/foto?v=${foto.actualizadaEn.getTime()}`;
+  if (!codigoUsuario || !foto) return null;
+  return `/${PREFIJO_API}/usuarios/${codigoUsuario}/foto?v=${foto.actualizadaEn.getTime()}`;
 }

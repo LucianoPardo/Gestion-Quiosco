@@ -47,7 +47,12 @@ async function main() {
   await prisma.$transaction(async (tx) => {
     // --- Dueño, comercio y empleado -----------------------------------
     const dueno = await tx.usuario.create({
-      data: { email: EMAIL_DUENO, nombre: 'Rosa Medina', passwordHash },
+      data: {
+        idPublico: nuevoIdPublico(),
+        email: EMAIL_DUENO,
+        nombre: 'Rosa Medina',
+        passwordHash,
+      },
     });
     const comercio = await tx.comercio.create({
       data: {
@@ -68,7 +73,12 @@ async function main() {
     });
 
     const empleado = await tx.usuario.create({
-      data: { email: EMAIL_EMPLEADO, nombre: 'Tomás Herrera', passwordHash },
+      data: {
+        idPublico: nuevoIdPublico(),
+        email: EMAIL_EMPLEADO,
+        nombre: 'Tomás Herrera',
+        passwordHash,
+      },
     });
     await tx.miembroComercio.create({
       data: {

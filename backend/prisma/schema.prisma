@@ -73,7 +73,11 @@ enum EstadoMensaje {
 /// El rol NO está acá: depende de cada comercio (ver MiembroComercio).
 model Usuario {
   id                    Int       @id @default(autoincrement())
-  email                 String    @unique @db.VarChar(191)
+  /// Lo que la API muestra del usuario (su perfil, quién vendió, la URL de
+  /// su foto) y lo que guarda el token de sesión: al azar, para que el id
+  /// no deje contar cuántas cuentas hay.
+  idPublico             String    @unique @map("id_publico") @db.VarChar(16)
+  email                String    @unique @db.VarChar(191)
   passwordHash          String    @map("password_hash") @db.VarChar(255)
   nombre                String    @db.VarChar(100)
   /// Un usuario inactivo no puede iniciar sesión.

@@ -58,7 +58,7 @@ const CAMPOS_CLIENTE = {
   aceptaWhatsapp: true,
   usuarioId: true,
   creadoEn: true,
-  usuario: { select: { foto: CAMPOS_FOTO } },
+  usuario: { select: { idPublico: true, foto: CAMPOS_FOTO } },
 } as const;
 
 type FilaCliente = Prisma.ClienteGetPayload<{ select: typeof CAMPOS_CLIENTE }>;
@@ -90,7 +90,7 @@ function aRespuesta(
     aceptaWhatsapp: fila.aceptaWhatsapp,
     whatsapp: aNumeroParaEnlace(fila.telefono),
     tieneCuenta: fila.usuarioId !== null,
-    foto: rutaFoto(fila.usuarioId, fila.usuario?.foto),
+    foto: rutaFoto(fila.usuario?.idPublico, fila.usuario?.foto),
     saldo: formatearImporte(saldo),
     creadoEn: fila.creadoEn,
   };

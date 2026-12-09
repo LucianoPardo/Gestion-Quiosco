@@ -14,7 +14,7 @@ import {
   type Pagina,
 } from '../comun/paginacion.js';
 import { siguienteNumeroDePago } from '../comun/numeracion.js';
-import { aAnulacion } from '../comun/respuestas.js';
+import { aAnulacion, aPersona, CAMPOS_PERSONA } from '../comun/respuestas.js';
 import {
   bloquearCliente,
   TX_CON_BLOQUEO,
@@ -30,7 +30,6 @@ import type {
 } from './pagos.schemas.js';
 import { nuevoIdPublico } from '../comun/id-publico.js';
 
-const PERSONA = { select: { id: true, nombre: true } } as const;
 /** Del cliente sale su código, no el id de la base. */
 const CLIENTE = { select: { idPublico: true, nombre: true } } as const;
 
@@ -44,9 +43,9 @@ const CAMPOS_PAGO = {
   medio: true,
   nota: true,
   estado: true,
-  creadoPor: PERSONA,
+  creadoPor: CAMPOS_PERSONA,
   anuladoEn: true,
-  anuladoPor: PERSONA,
+  anuladoPor: CAMPOS_PERSONA,
   motivoAnulacion: true,
 } as const;
 
@@ -63,7 +62,7 @@ function aRespuesta(fila: FilaPago): PagoRespuesta {
     medio: fila.medio,
     nota: fila.nota,
     estado: fila.estado,
-    cobradoPor: fila.creadoPor,
+    cobradoPor: aPersona(fila.creadoPor),
     anulacion: aAnulacion(
       fila.anuladoEn,
       fila.anuladoPor,

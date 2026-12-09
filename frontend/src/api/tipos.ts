@@ -10,10 +10,10 @@ export type EstadoOperacion = 'ACTIVA' | 'ANULADA';
 export type MedioPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'OTRO';
 
 /**
- * Comercios, clientes, productos, ventas, pagos y empleados se identifican
- * con un código al azar de 12 letras y números ("7f3a9c2e41b8"), no con el
- * número de la base: es el `id` que manda la API y el que va en las
- * direcciones. Así nadie puede contar cuántas ventas o clientes hay ni
+ * Comercios, clientes, productos, ventas, pagos, empleados y usuarios se
+ * identifican con un código al azar de 12 letras y números ("7f3a9c2e41b8"),
+ * no con el número de la base: es el `id` que manda la API y el que va en
+ * las direcciones. Así nadie puede contar cuántas ventas o clientes hay ni
  * probar el "siguiente". Lo que se le muestra a la gente es el número de
  * la venta o del pago dentro del comercio (#1, #2...).
  */
@@ -39,7 +39,7 @@ export interface ComercioDelUsuario {
 }
 
 export interface Perfil {
-  id: number;
+  id: Codigo;
   nombre: string;
   email: string;
   /**
@@ -379,7 +379,7 @@ export interface NuevaVenta {
 
 /** Quién vendió, cobró o anuló (un usuario). */
 export interface PersonaResumen {
-  id: number;
+  id: Codigo;
   nombre: string;
 }
 
@@ -492,7 +492,6 @@ export type TipoMensaje =
 
 /** Un WhatsApp que la app intentó mandarle a un cliente. */
 export interface MensajeWhatsapp {
-  id: number;
   tipo: TipoMensaje;
   /** ENVIADO: WhatsApp lo aceptó. FALLIDO: lo rechazó (ver `error`). */
   estado: 'ENVIADO' | 'FALLIDO';

@@ -51,7 +51,6 @@ async function exigirQueNoTrabajeAca(
 const CAMPOS_EMPLEADO = {
   id: true,
   idPublico: true,
-  usuarioId: true,
   rol: true,
   activo: true,
   creadoEn: true,
@@ -60,7 +59,9 @@ const CAMPOS_EMPLEADO = {
   puedeAnular: true,
   puedeGestionarProductos: true,
   puedeGestionarClientes: true,
-  usuario: { select: { nombre: true, email: true, foto: CAMPOS_FOTO } },
+  usuario: {
+    select: { idPublico: true, nombre: true, email: true, foto: CAMPOS_FOTO },
+  },
 } as const;
 
 type FilaEmpleado = Prisma.MiembroComercioGetPayload<{
@@ -72,7 +73,7 @@ function aRespuesta(fila: FilaEmpleado): EmpleadoRespuesta {
     id: fila.idPublico,
     nombre: fila.usuario.nombre,
     email: fila.usuario.email,
-    foto: rutaFoto(fila.usuarioId, fila.usuario.foto),
+    foto: rutaFoto(fila.usuario.idPublico, fila.usuario.foto),
     activo: fila.activo,
     permisos: permisosDe(fila),
     creadoEn: fila.creadoEn,
@@ -116,6 +117,7 @@ export class EmpleadosService {
       return await this.prisma.$transaction(async (tx) => {
         const usuario = await tx.usuario.create({
           data: {
+            idPublico: nuevoIdPublico(),
             email: datos.email,
             nombre: datos.nombre,
             passwordHash,

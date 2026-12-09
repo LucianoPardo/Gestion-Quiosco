@@ -381,6 +381,13 @@ describe('Aislamiento entre comercios', () => {
       .expect(200);
     expect(body.id).toBe(clienteA);
     expect(body).not.toHaveProperty('idPublico');
+    // También las personas: el perfil y quién vendió.
+    const { body: yo } = await duenoA.get('/api/auth/yo').expect(200);
+    expect(yo.id).toMatch(/^[0-9a-f]{12}$/);
+    const { body: venta } = await duenoA
+      .get(`/api/comercios/${COMERCIO}/ventas/${ventaA}`)
+      .expect(200);
+    expect(venta.vendidoPor.id).toMatch(/^[0-9a-f]{12}$/);
 
     // Un código mal escrito se rechaza sin buscar nada.
     await duenoA.get(`/api/comercios/${COMERCIO}/clientes/123`).expect(400);
