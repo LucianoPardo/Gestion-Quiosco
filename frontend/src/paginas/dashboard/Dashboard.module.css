@@ -317,6 +317,44 @@
   color: var(--texto-suave);
 }
 
+/* ----- Para reponer ----- */
+
+.reponer {
+  margin-bottom: 22px;
+}
+
+.listaReponer {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.productoReponer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+}
+
+.nombreReponer {
+  min-width: 0;
+  font-weight: 700;
+  color: var(--cafe);
+  overflow-wrap: break-word;
+}
+
+.masReponer {
+  margin-top: 10px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
 /* ----- Tip del día ----- */
 
 .tip {

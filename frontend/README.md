@@ -49,5 +49,5 @@ src/
   componentes/  Botones, campos, avisos, ...
   paginas/      Una carpeta por pantalla
   estilos/      Colores, letras y estilos generales (tokens.css)
-  utiles/       Formato de importes y fechas
+  utiles/       Formato de importes y fechas, ganancia y stock
 ```

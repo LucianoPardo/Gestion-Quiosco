@@ -136,6 +136,8 @@ export interface Resumen {
   deudaPendiente: { total: string; ayer: string; variacion: number | null };
   clientesConDeuda: { cantidad: number; ayer: number; diferencia: number };
   movimientosRecientes: MovimientoReciente[];
+  /** Productos sin stock o en su mínimo (no entran los "sin contar"). */
+  paraReponer: { productos: ProductoParaReponer[]; total: number };
 }
 
 // ---------------------------------------------------------------------
@@ -148,7 +150,56 @@ export interface Producto {
   precio: string;
   /** Lo que le cuesta al comercio; null si no se cargó. */
   costo: string | null;
+  /**
+   * Unidades que hay; null = "sin contar" (nunca se cargó cuántos hay).
+   * Puede ser negativo: se deja vender aunque figure sin stock.
+   */
+  stock: number | null;
+  /** Avisar "queda poco" desde estas unidades; null = sin aviso. */
+  stockMinimo: number | null;
   activo: boolean;
+}
+
+/** Por qué cambió el stock (cada renglón del libro de movimientos). */
+export type TipoMovimientoStock =
+  | 'VENTA'
+  | 'ANULACION_VENTA'
+  | 'PRIMER_CONTEO'
+  | 'CONTEO'
+  | 'ROTURA'
+  | 'VENCIDO'
+  | 'FALTANTE';
+
+/** Un renglón del libro de movimientos del stock de un producto. */
+export interface MovimientoStock {
+  tipo: TipoMovimientoStock;
+  /** Unidades que entraron (+) o salieron (−). */
+  cantidad: number;
+  /** Cuántas quedaron; null si el producto seguía sin contar. */
+  stockResultante: number | null;
+  nota: string | null;
+  creadoEn: string;
+  creadoPor: PersonaResumen;
+  /** La venta que lo causó, o null. */
+  venta: { id: Codigo; numero: number | null } | null;
+}
+
+/**
+ * Un ajuste a mano. CONTEO: `cantidad` es cuántas hay. ROTURA, VENCIDO y
+ * FALTANTE: `cantidad` es cuántas salieron.
+ */
+export interface AjusteStock {
+  motivo: 'CONTEO' | 'ROTURA' | 'VENCIDO' | 'FALTANTE';
+  cantidad: number;
+  nota?: string;
+}
+
+/** Un producto de la tarjeta "Para reponer" de Inicio. */
+export interface ProductoParaReponer {
+  id: Codigo;
+  nombre: string;
+  stock: number;
+  stockMinimo: number | null;
 }
 
 export interface Cliente {
@@ -254,6 +305,9 @@ export interface NuevoProducto {
   precio: string;
   /** Obligatorio: con el costo se calcula la ganancia. */
   costo: string;
+  /** Cuántos hay ahora; sin esto queda "sin contar". */
+  stock?: number;
+  stockMinimo?: number | null;
 }
 
 export interface CambiosProducto {
@@ -262,6 +316,8 @@ export interface CambiosProducto {
   /** Se puede cambiar, pero no quitar. */
   costo?: string;
   activo?: boolean;
+  /** El stock no se cambia acá: solo con un ajuste (queda anotado). */
+  stockMinimo?: number | null;
 }
 
 /** Condición de crédito completa: reemplaza a la anterior. */

@@ -1,0 +1,136 @@
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* La etiqueta grande del stock y su explicación. */
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.estado > span {
+  font-size: 1.05rem;
+}
+
+.detalleEstado {
+  font-size: 0.92rem;
+  color: var(--texto-suave);
+}
+
+.subtitulo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--cafe);
+}
+
+/* El formulario de ajuste, en un recuadro aparte. */
+.ajuste {
+  padding: 14px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+}
+
+.motivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.error {
+  font-size: 0.88rem;
+  color: var(--error);
+}
+
+.vacio {
+  padding: 8px 0;
+  font-size: 0.92rem;
+  color: var(--texto-suave);
+}
+
+.movimientos {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movimiento {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.movimiento:last-child {
+  border-bottom: none;
+}
+
+.descripcion {
+  min-width: 0;
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.quien,
+.nota {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.nota {
+  font-style: italic;
+  overflow-wrap: break-word;
+}
+
+.cantidad {
+  min-width: 48px;
+  text-align: right;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+}
+
+.entra {
+  color: var(--salvia-oscuro);
+}
+
+.sale {
+  color: var(--terracota-oscuro);
+}
+
+.quedan {
+  min-width: 86px;
+  text-align: right;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.paginador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 600px) {
+  .movimiento {
+    grid-template-columns: 1fr auto;
+  }
+
+  .quedan {
+    grid-column: 2;
+    min-width: 0;
+  }
+}

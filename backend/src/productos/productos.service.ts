@@ -1,8 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { Prisma } from '../generated/prisma/client.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
-import { formatearImporte } from '../comun/dinero.js';
 import type { FiltroListado } from '../comun/esquemas.js';
 import type {
   CrearProducto,
@@ -10,33 +8,17 @@ import type {
   ProductoRespuesta,
 } from './productos.schemas.js';
 import { nuevoIdPublico } from '../comun/id-publico.js';
-
-const CAMPOS_PRODUCTO = {
-  id: true,
-  idPublico: true,
-  nombre: true,
-  precio: true,
-  costo: true,
-  activo: true,
-} as const;
-
-type FilaProducto = Prisma.ProductoGetPayload<{
-  select: typeof CAMPOS_PRODUCTO;
-}>;
-
-function aRespuesta(fila: FilaProducto): ProductoRespuesta {
-  return {
-    id: fila.idPublico,
-    nombre: fila.nombre,
-    precio: formatearImporte(fila.precio),
-    costo: fila.costo === null ? null : formatearImporte(fila.costo),
-    activo: fila.activo,
-  };
-}
+import {
+  aRespuestaProducto as aRespuesta,
+  CAMPOS_PRODUCTO,
+} from './respuesta-producto.js';
 
 /**
- * Lista de precios del comercio (sin stock en esta versión). Los productos
- * no se borran: se dan de baja, porque las ventas viejas los referencian.
+ * Lista de precios del comercio, con el stock de cada producto. Los
+ * productos no se borran: se dan de baja, porque las ventas viejas los
+ * referencian. El stock no se cambia acá (salvo el de un producto
+ * nuevo): lo mueven las ventas y los ajustes, que quedan en el libro de
+ * movimientos (src/stock/).
  */
 @Injectable()
 export class ProductosService {
@@ -71,10 +53,26 @@ export class ProductosService {
           nombre: datos.nombre,
           precio: datos.precio,
           costo: datos.costo,
+          // Sin stock, queda "sin contar" (null) hasta que se cuente.
+          stock: datos.stock,
+          stockMinimo: datos.stockMinimo,
           creadoPorId: usuarioId,
         },
         select: CAMPOS_PRODUCTO,
       });
+      if (datos.stock !== undefined) {
+        // Lo que había al cargarlo también queda en el libro.
+        await tx.movimientoStock.create({
+          data: {
+            comercioId,
+            productoId: fila.id,
+            tipo: 'PRIMER_CONTEO',
+            cantidad: datos.stock,
+            stockResultante: datos.stock,
+            creadoPorId: usuarioId,
+          },
+        });
+      }
       const producto = aRespuesta(fila);
       await registrarAuditoria(tx, {
         comercioId,
@@ -86,6 +84,8 @@ export class ProductosService {
           nombre: producto.nombre,
           precio: producto.precio,
           costo: producto.costo,
+          stock: producto.stock,
+          stockMinimo: producto.stockMinimo,
         },
       });
       return producto;
@@ -119,6 +119,7 @@ export class ProductosService {
           precio: actual.precio,
           costo: actual.costo,
           activo: actual.activo,
+          stockMinimo: actual.stockMinimo,
         },
         datos,
       );

@@ -107,6 +107,8 @@ function Contenido({
         'credito',
         'frecuentes',
         'resumen',
+        'productos',
+        'movimientosStock',
       );
     },
   });

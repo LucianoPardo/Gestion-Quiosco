@@ -8,6 +8,7 @@ import { variacion } from './variacion.js';
 import type {
   ImporteDelDia,
   MovimientoReciente,
+  ProductoParaReponer,
   Resumen,
 } from './resumen.schemas.js';
 import { gananciaDeRenglones } from '../comun/ganancia.js';
@@ -19,6 +20,7 @@ import {
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 const CANTIDAD_MOVIMIENTOS = 6;
+const CANTIDAD_PARA_REPONER = 8;
 const CERO = new Prisma.Decimal(0);
 
 type RangoFechas = { gte: Date; lt?: Date };
@@ -92,6 +94,7 @@ export class ResumenService {
           diferencia: conDeudaHoy - conDeudaAyer,
         },
         movimientosRecientes: await this.movimientosRecientes(tx, comercioId),
+        paraReponer: await this.paraReponer(tx, comercioId),
       };
     });
   }
@@ -201,6 +204,48 @@ export class ResumenService {
       cantidad: deHoy.cantidad,
       ayer: formatearImporte(deAyer.total),
       variacion: variacion(deHoy.total, deAyer.total),
+    };
+  }
+
+  /**
+   * Productos activos sin stock (0 o menos) o en su mínimo. Un stock null
+   * ("sin contar") no cumple ninguna de las dos condiciones en la base,
+   * así que no entra.
+   */
+  private async paraReponer(
+    tx: Prisma.TransactionClient,
+    comercioId: number,
+  ): Promise<{ productos: ProductoParaReponer[]; total: number }> {
+    const donde = {
+      comercioId,
+      activo: true,
+      OR: [
+        { stock: { lte: 0 } },
+        // Compara dos columnas del mismo producto: stock <= stock_minimo.
+        { stock: { lte: this.prisma.producto.fields.stockMinimo } },
+      ],
+    };
+    const filas = await tx.producto.findMany({
+      where: donde,
+      orderBy: [{ stock: 'asc' }, { nombre: 'asc' }],
+      take: CANTIDAD_PARA_REPONER,
+      select: {
+        idPublico: true,
+        nombre: true,
+        stock: true,
+        stockMinimo: true,
+      },
+    });
+    const total = await tx.producto.count({ where: donde });
+    return {
+      productos: filas.map((fila) => ({
+        id: fila.idPublico,
+        nombre: fila.nombre,
+        // El filtro ya dejó afuera los null.
+        stock: fila.stock ?? 0,
+        stockMinimo: fila.stockMinimo,
+      })),
+      total,
     };
   }
 

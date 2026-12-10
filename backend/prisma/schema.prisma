@@ -60,6 +60,22 @@ enum TipoMensaje {
 }
 
 /// Si WhatsApp aceptó el mensaje o lo rechazó.
+/// Por qué cambió el stock de un producto (ver MovimientoStock).
+enum TipoMovimientoStock {
+  /// Salió por una venta.
+  VENTA
+  /// Volvió porque se anuló la venta (o se corrigió: la original se anula).
+  ANULACION_VENTA
+  /// Se cargó cuántos había por primera vez (el producto estaba "sin contar").
+  PRIMER_CONTEO
+  /// Se contó la mercadería y se corrigió la diferencia.
+  CONTEO
+  ROTURA
+  VENCIDO
+  /// Faltante, robo o pérdida.
+  FALTANTE
+}
+
 enum EstadoMensaje {
   ENVIADO
   FALLIDO
@@ -77,7 +93,7 @@ model Usuario {
   /// su foto) y lo que guarda el token de sesión: al azar, para que el id
   /// no deje contar cuántas cuentas hay.
   idPublico             String    @unique @map("id_publico") @db.VarChar(16)
-  email                String    @unique @db.VarChar(191)
+  email                 String    @unique @db.VarChar(191)
   passwordHash          String    @map("password_hash") @db.VarChar(255)
   nombre                String    @db.VarChar(100)
   /// Un usuario inactivo no puede iniciar sesión.
@@ -106,6 +122,7 @@ model Usuario {
   pagosAnulados      Pago[]             @relation("PagoAnuladoPor")
   registrosAuditoria Auditoria[]
   mensajesEnviados   MensajeWhatsapp[]  @relation("MensajeEnviadoPor")
+  movimientosStock   MovimientoStock[]  @relation("MovimientoStockCreadoPor")
   foto               FotoUsuario?
 
   @@map("usuarios")
@@ -144,14 +161,15 @@ model Comercio {
   ultimaVentaNumero Int      @default(0) @map("ultima_venta_numero")
   ultimoPagoNumero  Int      @default(0) @map("ultimo_pago_numero")
 
-  creadoPor Usuario           @relation("ComercioCreadoPor", fields: [creadoPorId], references: [id])
-  miembros  MiembroComercio[]
-  clientes  Cliente[]
-  productos Producto[]
-  ventas    Venta[]
-  pagos     Pago[]
-  auditoria Auditoria[]
-  mensajes  MensajeWhatsapp[]
+  creadoPor        Usuario           @relation("ComercioCreadoPor", fields: [creadoPorId], references: [id])
+  miembros         MiembroComercio[]
+  clientes         Cliente[]
+  productos        Producto[]
+  ventas           Venta[]
+  pagos            Pago[]
+  auditoria        Auditoria[]
+  mensajes         MensajeWhatsapp[]
+  movimientosStock MovimientoStock[]
 
   @@map("comercios")
 }
@@ -278,14 +296,21 @@ model Producto {
   /// Lo que le cuesta al comercio (opcional): sirve para calcular la
   /// ganancia (precio de venta − costo).
   costo         Decimal? @db.Decimal(12, 2)
+  /// Unidades que hay. null = "sin contar": nunca se cargó cuántos hay.
+  /// Nunca se escribe a mano: cambia solo junto con un MovimientoStock.
+  /// Puede quedar en negativo: se deja vender aunque figure sin stock.
+  stock         Int?
+  /// Avisar "queda poco" cuando queden estas unidades o menos (null: sin aviso).
+  stockMinimo   Int?     @map("stock_minimo")
   activo        Boolean  @default(true)
   creadoEn      DateTime @default(now()) @map("creado_en")
   creadoPorId   Int      @map("creado_por_id")
   actualizadoEn DateTime @updatedAt @map("actualizado_en")
 
-  comercio  Comercio    @relation(fields: [comercioId], references: [id])
-  creadoPor Usuario     @relation("ProductoCreadoPor", fields: [creadoPorId], references: [id])
-  items     VentaItem[]
+  comercio         Comercio          @relation(fields: [comercioId], references: [id])
+  creadoPor        Usuario           @relation("ProductoCreadoPor", fields: [creadoPorId], references: [id])
+  items            VentaItem[]
+  movimientosStock MovimientoStock[]
 
   @@index([comercioId, nombre])
   @@map("productos")
@@ -316,13 +341,15 @@ model Venta {
   /// Corregir = anular la original y crear una nueva que la referencia.
   reemplazaAVentaId Int?            @unique @map("reemplaza_a_venta_id")
 
-  comercio        Comercio    @relation(fields: [comercioId], references: [id])
-  cliente         Cliente?    @relation(fields: [clienteId], references: [id])
-  creadoPor       Usuario     @relation("VentaCreadaPor", fields: [creadoPorId], references: [id])
-  anuladaPor      Usuario?    @relation("VentaAnuladaPor", fields: [anuladaPorId], references: [id])
-  reemplazaAVenta Venta?      @relation("CorreccionVenta", fields: [reemplazaAVentaId], references: [id])
-  reemplazadaPor  Venta?      @relation("CorreccionVenta")
-  items           VentaItem[]
+  comercio         Comercio          @relation(fields: [comercioId], references: [id])
+  cliente          Cliente?          @relation(fields: [clienteId], references: [id])
+  creadoPor        Usuario           @relation("VentaCreadaPor", fields: [creadoPorId], references: [id])
+  anuladaPor       Usuario?          @relation("VentaAnuladaPor", fields: [anuladaPorId], references: [id])
+  reemplazaAVenta  Venta?            @relation("CorreccionVenta", fields: [reemplazaAVentaId], references: [id])
+  reemplazadaPor   Venta?            @relation("CorreccionVenta")
+  items            VentaItem[]
+  /// Lo que la venta sacó del stock (y lo que devolvió si se anuló).
+  movimientosStock MovimientoStock[]
 
   /// Un mismo número no se repite dentro de un comercio.
   @@unique([comercioId, numero])
@@ -443,4 +470,34 @@ model MensajeWhatsapp {
   @@index([comercioId, clienteId, creadoEn])
   @@index([clienteId, tipo, referencia])
   @@map("mensajes_whatsapp")
+}
+
+/// Libro de movimientos del stock: cada entrada o salida de mercadería de
+/// un producto, con quién y cuándo (reglas 8 y 9). Como la libreta de un
+/// cliente: nada se borra, y el stock es el resultado de los movimientos.
+model MovimientoStock {
+  id              Int                 @id @default(autoincrement())
+  comercioId      Int                 @map("comercio_id")
+  productoId      Int                 @map("producto_id")
+  tipo            TipoMovimientoStock
+  /// Unidades que entraron (+) o salieron (−).
+  cantidad        Int
+  /// Cuántas quedaron después; null si el producto sigue sin contar.
+  stockResultante Int?                @map("stock_resultante")
+  /// La venta que lo causó (VENTA y ANULACION_VENTA).
+  ventaId         Int?                @map("venta_id")
+  /// Lo que anotó quien hizo el ajuste (opcional).
+  nota            String?             @db.VarChar(200)
+  creadoEn        DateTime            @default(now()) @map("creado_en")
+  creadoPorId     Int                 @map("creado_por_id")
+
+  comercio  Comercio @relation(fields: [comercioId], references: [id])
+  producto  Producto @relation(fields: [productoId], references: [id])
+  venta     Venta?   @relation(fields: [ventaId], references: [id])
+  creadoPor Usuario  @relation("MovimientoStockCreadoPor", fields: [creadoPorId], references: [id])
+
+  @@index([productoId, creadoEn])
+  @@index([comercioId, creadoEn])
+  @@index([ventaId])
+  @@map("movimientos_stock")
 }

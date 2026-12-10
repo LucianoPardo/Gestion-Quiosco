@@ -5,7 +5,8 @@ de barrio. Sirve para anotar las ventas al contado y fiadas, llevar la cuenta de
 cada cliente, registrar los pagos y decidir a quién se le fía y hasta cuánto.
 
 Proyecto académico individual. Versión 2: a la primera (el MVP) le suma avisos
-por WhatsApp y el costo y la ganancia de cada venta.
+por WhatsApp y el costo y la ganancia de cada venta. La versión 3, en curso,
+suma el inventario: ya está el stock de cada producto.
 
 ## Qué se puede hacer
 
@@ -48,6 +49,32 @@ Lo nuevo de la versión 2:
   momento, e Inicio muestra la ganancia del día.
 - **Resumen del mes** en Historial: lo vendido, lo cobrado y la ganancia, con
   un gráfico de las ventas de cada día.
+
+Lo nuevo de la versión 3 (en curso):
+
+- **Stock de cada producto.** Al agregar un producto se carga cuántos hay y
+  desde cuántos avisar que queda poco. Cada venta descuenta lo vendido, y
+  anular o corregir una venta lo devuelve.
+- **Contar y ajustar**, desde el botón "Stock" de cada producto: un conteo, o
+  lo que se rompió, se venció o falta, con una nota. Cada movimiento queda
+  anotado con quién lo hizo y cuándo, como en un libro de caja: el stock nunca
+  se cambia sin dejar rastro.
+- **Avisos de "Queda poco" y "Sin stock"** en la lista de productos y al
+  vender, y en Inicio una tarjeta **"Para reponer"**.
+- Se puede vender aunque figure sin stock, porque el dato del sistema a veces
+  está atrasado (por ejemplo, falta cargar una compra). El stock queda en
+  negativo, en rojo, para revisarlo.
+- Los productos que ya existían arrancan "sin contar", hasta que se cuentan
+  por primera vez.
+
+El descuento del stock va en la misma operación que la venta: o se guardan las
+dos cosas o ninguna. Por eso no usa el patrón Observer, como los avisos por
+WhatsApp: si el WhatsApp falla la venta queda bien, pero si fallara el
+descuento, el stock quedaría mal.
+
+Lo que falta de la versión 3: las compras y los proveedores (con el costo por
+PEPS o por promedio, a elección de cada comercio) y los números para el
+contador.
 
 Funciona en la compu, en la tablet y en el celular.
 
@@ -245,9 +272,9 @@ que esperar un minuto.
 
 | Dónde      | Comando            | Qué prueba |
 |------------|--------------------|------------|
-| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, formato de las fotos… |
-| `backend`  | `npm run test:e2e` | La API completa, como la usa el front, contra la base `gestion_quiosco_test` (la vacía y la recarga en cada corrida; tarda unos 5 minutos) |
-| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, recorte de la foto, mensajes de error… |
+| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, stock, formato de las fotos… |
+| `backend`  | `npm run test:e2e` | La API completa, como la usa el front, contra la base `gestion_quiosco_test` (la vacía y la recarga en cada corrida; tarda unos 10 minutos) |
+| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, stock, recorte de la foto, mensajes de error… |
 
 En las dos carpetas, `npm run lint` revisa el código y `npm run build` arma la
 versión final.
@@ -265,6 +292,5 @@ versión final.
 
 ## Fuera de esta versión
 
-Stock e inventario, compras y proveedores, facturación electrónica,
-integración con bancos o billeteras virtuales, informes contables y grupos
-familiares.
+Facturación electrónica, integración con bancos o billeteras virtuales,
+informes contables y grupos familiares.

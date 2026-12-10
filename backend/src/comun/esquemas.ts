@@ -71,3 +71,13 @@ export function tieneAlgunCampo(datos: Record<string, unknown>): boolean {
 export const MENSAJE_SIN_CAMBIOS = {
   message: 'Enviá al menos un campo para modificar',
 };
+
+/**
+ * Unidades de mercadería (stock, mínimo para avisar, conteos): un número
+ * entero, sin negativos. Las ventas se cargan en unidades enteras también.
+ */
+export const unidadesSchema = z
+  .number()
+  .int('Tiene que ser un número entero de unidades')
+  .min(0, 'No puede ser negativo')
+  .max(99_999, 'Como máximo 99.999 unidades');

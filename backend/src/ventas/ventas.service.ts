@@ -21,6 +21,7 @@ import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { ComercioPolicy } from '../comercios/comercio.policy.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
 import { marcarVentaAnulada } from './anular-venta.js';
+import { descontarPorVenta } from '../stock/movimientos-stock.js';
 import { armarRenglones, describirRenglones } from './renglones.js';
 import type { TipoDeVenta } from './tipos-venta/tipo-de-venta.js';
 import { Eventos } from '../comun/eventos.js';
@@ -375,6 +376,14 @@ export class VentasService {
         items: { create: renglones },
       },
       select: CAMPOS_DETALLE,
+    });
+    // El stock baja en la misma transacción: o se guardan las dos cosas o
+    // ninguna.
+    await descontarPorVenta(tx, {
+      comercioId,
+      ventaId: venta.id,
+      usuarioId,
+      renglones,
     });
     await registrarAuditoria(tx, {
       comercioId,

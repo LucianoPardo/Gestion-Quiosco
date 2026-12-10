@@ -11,6 +11,7 @@ export type Datos =
   | 'credito'
   | 'frecuentes'
   | 'productos'
+  | 'movimientosStock'
   | 'pagos'
   | 'empleados'
   | 'miCuenta'

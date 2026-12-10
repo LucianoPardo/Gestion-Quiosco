@@ -11,6 +11,7 @@ import {
   CreditCard,
   Lightbulb,
   Package,
+  PackageOpen,
   ShoppingCart,
   Store,
   Users,
@@ -18,7 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../../api/api';
-import type { MovimientoReciente } from '../../api/tipos';
+import type { MovimientoReciente, Resumen } from '../../api/tipos';
 import { clasesBoton } from '../../componentes/Boton';
 import { Cargando } from '../../componentes/Cargando';
 import { Insignia } from '../../componentes/Insignia';
@@ -33,6 +34,7 @@ import {
   primerNombre,
   saludo,
 } from '../../utiles/formato';
+import { textoStock, VARIANTE_STOCK, estadoStock } from '../../utiles/stock';
 import { TIPS } from './tips';
 import estilos from './Dashboard.module.css';
 
@@ -160,6 +162,10 @@ export function Dashboard() {
             ))}
         </section>
       </div>
+
+      {resumen.data && resumen.data.paraReponer.total > 0 && (
+        <ParaReponer {...resumen.data.paraReponer} />
+      )}
 
       <TipDelDia />
     </>
@@ -317,6 +323,46 @@ function Movimiento({ movimiento: m }: { movimiento: MovimientoReciente }) {
       <span className={estilos.importe}>{pesos(m.importe)}</span>
       <span className={estilos.cuando}>{cuandoFue(m.fecha)}</span>
     </li>
+  );
+}
+
+/**
+ * Los productos que se acabaron o llegaron a su mínimo, los más urgentes
+ * primero. Solo aparece si hay alguno.
+ */
+function ParaReponer({ productos, total }: Resumen['paraReponer']) {
+  const resto = total - productos.length;
+  return (
+    <section
+      className={`${estilos.tarjeta} ${estilos.reponer}`}
+      aria-labelledby="titulo-reponer"
+    >
+      <div className={estilos.cabeceraTarjeta}>
+        <h2 id="titulo-reponer" className={estilos.tituloTarjeta}>
+          <PackageOpen size={24} className={estilos.iconoTitulo} aria-hidden />
+          Para reponer
+        </h2>
+        <Link to="/panel/productos?ver=reponer" className={estilos.verTodos}>
+          {resto > 0 ? `Ver los ${total}` : 'Ver en productos'}{' '}
+          <ArrowRight size={16} aria-hidden />
+        </Link>
+      </div>
+      <ul className={estilos.listaReponer}>
+        {productos.map((p) => (
+          <li key={p.id} className={estilos.productoReponer}>
+            <span className={estilos.nombreReponer}>{p.nombre}</span>
+            <Insignia variante={VARIANTE_STOCK[estadoStock(p)]}>
+              {textoStock(p)}
+            </Insignia>
+          </li>
+        ))}
+      </ul>
+      {resto > 0 && (
+        <p className={estilos.masReponer}>
+          y {resto} {resto === 1 ? 'producto más' : 'productos más'}
+        </p>
+      )}
+    </section>
   );
 }
 

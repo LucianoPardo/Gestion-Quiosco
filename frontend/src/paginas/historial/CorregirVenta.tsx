@@ -140,6 +140,8 @@ function Formulario({
         'credito',
         'frecuentes',
         'resumen',
+        'productos',
+        'movimientosStock',
       );
       alCorregir(nueva);
     },

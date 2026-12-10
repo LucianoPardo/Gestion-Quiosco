@@ -1,6 +1,7 @@
 import { pedir } from './cliente-http';
 import type {
   AgregarConCodigo,
+  AjusteStock,
   CambiosCliente,
   CambiosComercio,
   CambiosEmpleado,
@@ -22,6 +23,7 @@ import type {
   FiltroPagos,
   FiltroVentas,
   MensajeWhatsapp,
+  MovimientoStock,
   NuevaVenta,
   NuevoCliente,
   NuevoEmpleado,
@@ -59,6 +61,9 @@ import type {
  * Si mañana cambia algo de la API (una ruta, una cabecera), se cambia acá
  * y ninguna pantalla se entera.
  */
+/** Cuántos movimientos del stock trae cada página. */
+export const MOVIMIENTOS_POR_PAGINA = 15;
+
 export const api = {
   auth: {
     yo: () => pedir<Perfil>('GET', '/auth/yo'),
@@ -107,6 +112,24 @@ export const api = {
         'PATCH',
         `/comercios/${comercioId}/productos/${productoId}`,
         { cuerpo: cambios },
+      ),
+    /** El libro de movimientos del stock, del más nuevo al más viejo. */
+    movimientos: (comercioId: Codigo, productoId: Codigo, pagina = 1) =>
+      pedir<Pagina<MovimientoStock>>(
+        'GET',
+        `/comercios/${comercioId}/productos/${productoId}/movimientos`,
+        { consulta: { pagina, porPagina: MOVIMIENTOS_POR_PAGINA } },
+      ),
+    /** Un conteo o una salida (rotura, vencido, faltante). */
+    ajustarStock: (
+      comercioId: Codigo,
+      productoId: Codigo,
+      datos: AjusteStock,
+    ) =>
+      pedir<Producto>(
+        'POST',
+        `/comercios/${comercioId}/productos/${productoId}/ajustes`,
+        { cuerpo: datos },
       ),
   },
 

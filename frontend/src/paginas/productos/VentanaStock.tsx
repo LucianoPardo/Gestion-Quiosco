@@ -1,0 +1,341 @@
+import { useState, type FormEvent } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, Save } from 'lucide-react';
+import { api } from '../../api/api';
+import { ErrorApi } from '../../api/cliente-http';
+import type { AjusteStock, MovimientoStock, Producto } from '../../api/tipos';
+import { useAvisos } from '../../componentes/Avisos';
+import { Boton } from '../../componentes/Boton';
+import { Campo } from '../../componentes/Campo';
+import { Cargando } from '../../componentes/Cargando';
+import { Desplegable } from '../../componentes/Desplegable';
+import { Insignia } from '../../componentes/Insignia';
+import { MensajeError } from '../../componentes/MensajeError';
+import { Modal } from '../../componentes/Modal';
+import { useComercio } from '../../sesion/comercio-actual';
+import { fechaYHora } from '../../utiles/formato';
+import {
+  estadoStock,
+  leerUnidades,
+  textoStock,
+  unidades,
+  VARIANTE_STOCK,
+} from '../../utiles/stock';
+import { useRefrescar } from '../../utiles/useRefrescar';
+import formularios from '../../componentes/Formulario.module.css';
+import estilos from './VentanaStock.module.css';
+
+type Motivo = AjusteStock['motivo'];
+
+/** Cómo se ofrece cada motivo en la lista, y qué se pregunta. */
+const MOTIVOS: Record<Motivo, { opcion: string; pregunta: string }> = {
+  CONTEO: { opcion: 'Conté cuántos hay', pregunta: '¿Cuántos hay?' },
+  ROTURA: { opcion: 'Se rompió', pregunta: '¿Cuántos se rompieron?' },
+  VENCIDO: { opcion: 'Se venció', pregunta: '¿Cuántos se vencieron?' },
+  FALTANTE: {
+    opcion: 'Falta (no aparece)',
+    pregunta: '¿Cuántos faltan?',
+  },
+};
+
+/**
+ * El stock de un producto: cuántos hay, un formulario para contarlo o
+ * sacar lo que se rompió o venció (solo con el permiso "gestionar
+ * productos") y el libro con cada movimiento. El stock nunca se escribe
+ * a mano sin dejar rastro: cada cambio queda anotado con quién y por qué.
+ */
+export function VentanaStock({
+  producto: inicial,
+  alCerrar,
+}: {
+  producto: Producto;
+  alCerrar: () => void;
+}) {
+  const { comercio, puede } = useComercio();
+  // Después de un ajuste, el producto que devolvió la API (la lista de
+  // atrás se refresca sola, pero esta ventana sigue abierta).
+  const [producto, setProducto] = useState(inicial);
+  const [pagina, setPagina] = useState(1);
+  // Cuántos ajustes se guardaron: al cambiar, el formulario vuelve a cero.
+  const [ajustes, setAjustes] = useState(0);
+
+  const movimientos = useQuery({
+    queryKey: ['movimientosStock', comercio.id, producto.id, pagina],
+    queryFn: () => api.productos.movimientos(comercio.id, producto.id, pagina),
+  });
+
+  return (
+    <Modal
+      titulo={`Stock de ${producto.nombre}`}
+      alCerrar={alCerrar}
+      ancho="ancho"
+    >
+      <div className={estilos.contenido}>
+        <div className={estilos.estado}>
+          <Insignia variante={VARIANTE_STOCK[estadoStock(producto)]}>
+            {textoStock(producto)}
+          </Insignia>
+          <p className={estilos.detalleEstado}>{explicacionEstado(producto)}</p>
+        </div>
+
+        {puede('gestionarProductos') && (
+          <FormularioAjuste
+            key={ajustes}
+            producto={producto}
+            alGuardar={(actualizado) => {
+              setProducto(actualizado);
+              setAjustes((n) => n + 1);
+              setPagina(1);
+            }}
+          />
+        )}
+
+        <section aria-labelledby="titulo-movimientos-stock">
+          <h3 id="titulo-movimientos-stock" className={estilos.subtitulo}>
+            Movimientos
+          </h3>
+          {movimientos.isPending && <Cargando />}
+          {movimientos.isError && (
+            <MensajeError
+              error={movimientos.error}
+              reintentar={() => movimientos.refetch()}
+            />
+          )}
+          {movimientos.data &&
+            (movimientos.data.total === 0 ? (
+              <p className={estilos.vacio}>
+                Todavía no hay movimientos: se anotan al contar, al vender y al
+                sacar lo que se rompió o venció.
+              </p>
+            ) : (
+              <>
+                <ul className={estilos.movimientos}>
+                  {movimientos.data.resultados.map((m, i) => (
+                    <Movimiento key={`${m.creadoEn}-${i}`} movimiento={m} />
+                  ))}
+                </ul>
+                {movimientos.data.totalPaginas > 1 && (
+                  <nav className={estilos.paginador} aria-label="Páginas">
+                    <Boton
+                      variante="suave"
+                      tamano="chico"
+                      icono={ChevronLeft}
+                      disabled={pagina <= 1}
+                      onClick={() => setPagina(pagina - 1)}
+                    >
+                      Más nuevos
+                    </Boton>
+                    <span>
+                      Página {pagina} de {movimientos.data.totalPaginas}
+                    </span>
+                    <Boton
+                      variante="suave"
+                      tamano="chico"
+                      iconoDerecha={ChevronRight}
+                      disabled={pagina >= movimientos.data.totalPaginas}
+                      onClick={() => setPagina(pagina + 1)}
+                    >
+                      Más viejos
+                    </Boton>
+                  </nav>
+                )}
+              </>
+            ))}
+        </section>
+      </div>
+    </Modal>
+  );
+}
+
+/** La frase debajo de la etiqueta del stock. */
+function explicacionEstado(producto: Producto): string {
+  if (producto.stock === null) {
+    return 'Todavía no cargaste cuántos hay. Contalos y anotalo acá: desde ahí, cada venta los va descontando.';
+  }
+  const aviso =
+    producto.stockMinimo === null
+      ? 'No tiene aviso de "queda poco" (lo podés poner en Editar).'
+      : `Avisa cuando quedan ${unidades(producto.stockMinimo)} o menos.`;
+  if (producto.stock < 0) {
+    return `Se vendieron más de los que figuraban: seguro falta cargar una compra, o hay que volver a contar. ${aviso}`;
+  }
+  return aviso;
+}
+
+function FormularioAjuste({
+  producto,
+  alGuardar,
+}: {
+  producto: Producto;
+  alGuardar: (producto: Producto) => void;
+}) {
+  const { comercio } = useComercio();
+  const avisar = useAvisos();
+  const refrescar = useRefrescar();
+  const sinContar = producto.stock === null;
+  const [motivo, setMotivo] = useState<Motivo>('CONTEO');
+  const [cantidad, setCantidad] = useState('');
+  const [errorCantidad, setErrorCantidad] = useState<string | null>(null);
+  const [nota, setNota] = useState('');
+
+  const guardar = useMutation({
+    mutationFn: (ajuste: AjusteStock) =>
+      api.productos.ajustarStock(comercio.id, producto.id, ajuste),
+    onSuccess: (actualizado) => {
+      avisar(
+        `${actualizado.nombre}: ${textoStock(actualizado).toLowerCase()}.`,
+      );
+      refrescar('productos', 'movimientosStock', 'resumen');
+      alGuardar(actualizado);
+    },
+  });
+
+  const leida = leerUnidades(cantidad);
+  const enviar = (evento: FormEvent) => {
+    evento.preventDefault();
+    if (leida === null) {
+      setErrorCantidad(
+        cantidad.trim() === ''
+          ? 'Escribí la cantidad.'
+          : 'Escribí unidades enteras, por ejemplo 12.',
+      );
+      return;
+    }
+    if (motivo !== 'CONTEO' && leida === 0) {
+      setErrorCantidad('Tiene que ser al menos 1.');
+      return;
+    }
+    const textoNota = nota.trim();
+    guardar.mutate({
+      motivo,
+      cantidad: leida,
+      ...(textoNota ? { nota: textoNota } : {}),
+    });
+  };
+
+  // Cómo va a quedar, mientras escribe.
+  let vistaPrevia: string | null = null;
+  if (leida !== null && !(motivo !== 'CONTEO' && leida === 0)) {
+    const despues = motivo === 'CONTEO' ? leida : (producto.stock ?? 0) - leida;
+    const diferencia = despues - (producto.stock ?? 0);
+    vistaPrevia =
+      producto.stock === null
+        ? `Va a quedar en ${unidades(despues)}.`
+        : diferencia === 0
+          ? 'Coincide con lo que figuraba: se anota el conteo igual.'
+          : `Va a quedar en ${unidades(despues)} (${diferencia > 0 ? '+' : ''}${unidades(diferencia)}).`;
+  }
+
+  const porCampo =
+    guardar.error instanceof ErrorApi ? guardar.error.porCampo : {};
+  const hayErrorGeneral = guardar.isError && Object.keys(porCampo).length === 0;
+
+  return (
+    <form
+      className={`${formularios.formulario} ${estilos.ajuste}`}
+      onSubmit={enviar}
+      noValidate
+    >
+      {sinContar ? (
+        <p className={estilos.subtitulo}>Contá cuántos hay</p>
+      ) : (
+        <div className={estilos.motivo}>
+          <span className={estilos.subtitulo} aria-hidden>
+            ¿Qué pasó?
+          </span>
+          <Desplegable
+            etiqueta="Qué pasó con el stock"
+            valor={motivo}
+            alCambiar={(nuevo) => {
+              setMotivo(nuevo);
+              setErrorCantidad(null);
+            }}
+            opciones={(Object.keys(MOTIVOS) as Motivo[]).map(
+              (clave) => [clave, MOTIVOS[clave].opcion] as const,
+            )}
+          />
+        </div>
+      )}
+      <Campo
+        etiqueta={MOTIVOS[motivo].pregunta}
+        placeholder="Ej.: 12"
+        inputMode="numeric"
+        autoComplete="off"
+        value={cantidad}
+        onChange={(e) => {
+          setCantidad(e.target.value);
+          setErrorCantidad(null);
+        }}
+        error={errorCantidad ?? porCampo.cantidad}
+        ayuda={vistaPrevia ?? undefined}
+        required
+      />
+      <label className={formularios.areaTexto}>
+        Nota (opcional)
+        <textarea
+          placeholder={
+            motivo === 'CONTEO'
+              ? 'Ej.: Conteo de fin de mes'
+              : 'Ej.: Se cayó la caja al acomodar'
+          }
+          maxLength={200}
+          value={nota}
+          onChange={(e) => setNota(e.target.value)}
+        />
+      </label>
+      {porCampo.nota && <p className={estilos.error}>{porCampo.nota}</p>}
+      {hayErrorGeneral && <MensajeError error={guardar.error} />}
+      <div className={formularios.botones}>
+        <Boton type="submit" icono={Save} cargando={guardar.isPending}>
+          {motivo === 'CONTEO' ? 'Guardar conteo' : 'Sacar del stock'}
+        </Boton>
+      </div>
+    </form>
+  );
+}
+
+/** Qué dice cada renglón del libro. */
+function descripcion(m: MovimientoStock): string {
+  const numero = m.venta?.numero ? ` #${m.venta.numero}` : '';
+  switch (m.tipo) {
+    case 'VENTA':
+      return `Venta${numero}`;
+    case 'ANULACION_VENTA':
+      return `Anulación de la venta${numero}`;
+    case 'PRIMER_CONTEO':
+      return 'Primer conteo';
+    case 'CONTEO':
+      return 'Conteo';
+    case 'ROTURA':
+      return 'Rotura';
+    case 'VENCIDO':
+      return 'Vencido';
+    case 'FALTANTE':
+      return 'Faltante';
+  }
+}
+
+function Movimiento({ movimiento: m }: { movimiento: MovimientoStock }) {
+  const clase =
+    m.cantidad > 0 ? estilos.entra : m.cantidad < 0 ? estilos.sale : '';
+  return (
+    <li className={estilos.movimiento}>
+      <span className={estilos.descripcion}>
+        {descripcion(m)}
+        <small className={estilos.quien}>
+          {fechaYHora(m.creadoEn)} · {m.creadoPor.nombre}
+        </small>
+        {m.nota && <small className={estilos.nota}>“{m.nota}”</small>}
+      </span>
+      <span className={`${estilos.cantidad} ${clase}`}>
+        {m.cantidad > 0 ? '+' : ''}
+        {unidades(m.cantidad)}
+      </span>
+      <span className={estilos.quedan}>
+        {m.stockResultante === null
+          ? 'sin contar'
+          : `quedan ${unidades(m.stockResultante)}`}
+      </span>
+    </li>
+  );
+}

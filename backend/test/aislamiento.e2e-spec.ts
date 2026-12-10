@@ -46,6 +46,7 @@ describe('Aislamiento entre comercios', () => {
       `/api/comercios/${COMERCIO}/pagos`,
       `/api/comercios/${COMERCIO}/empleados`,
       `/api/comercios/${COMERCIO}/clientes/${clienteA}/credito`,
+      `/api/comercios/${COMERCIO}/productos/${productoA}/movimientos`,
     ];
     const partes = [];
     for (const ruta of rutas) {
@@ -182,6 +183,12 @@ describe('Aislamiento entre comercios', () => {
           `/comercios/${COMERCIO}/productos/${productoA}`,
           { precio: '1.00' },
         ],
+        ['get', `/comercios/${COMERCIO}/productos/${productoA}/movimientos`],
+        [
+          'post',
+          `/comercios/${COMERCIO}/productos/${productoA}/ajustes`,
+          { motivo: 'CONTEO', cantidad: 0 },
+        ],
         ['get', `/comercios/${COMERCIO}/ventas`],
         [
           'post',
@@ -255,6 +262,12 @@ describe('Aislamiento entre comercios', () => {
         ['get', `${b}/clientes/${clienteA}/whatsapp`],
         ['post', `${b}/clientes/${clienteA}/whatsapp/aviso-deuda`],
         ['patch', `${b}/productos/${productoA}`, { precio: '1.00' }],
+        ['get', `${b}/productos/${productoA}/movimientos`],
+        [
+          'post',
+          `${b}/productos/${productoA}/ajustes`,
+          { motivo: 'CONTEO', cantidad: 0 },
+        ],
         ['get', `${b}/ventas/${ventaA}`],
         ['post', `${b}/ventas/${ventaA}/anular`, { motivo: MOTIVO }],
         [

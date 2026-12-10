@@ -8,6 +8,8 @@ const alfajor: Producto = {
   nombre: 'Alfajor triple',
   precio: '1300.00',
   costo: null,
+  stock: null,
+  stockMinimo: null,
   activo: true,
 };
 const chicle: Producto = {
@@ -15,6 +17,8 @@ const chicle: Producto = {
   nombre: 'Chicle',
   precio: '400.00',
   costo: null,
+  stock: null,
+  stockMinimo: null,
   activo: false,
 };
 
