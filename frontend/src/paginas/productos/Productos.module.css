@@ -79,6 +79,17 @@
   margin-left: auto;
 }
 
+/* Teléfono y nota de un proveedor, debajo del nombre. */
+.detalleProveedor {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 0.88rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
 @media (max-width: 600px) {
   .lista {
     grid-template-columns: 1fr;

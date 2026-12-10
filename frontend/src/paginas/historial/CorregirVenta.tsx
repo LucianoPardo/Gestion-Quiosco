@@ -140,6 +140,10 @@ function Formulario({
         'credito',
         'frecuentes',
         'resumen',
+        'productos',
+        'movimientosStock',
+        'costos',
+        'inventario',
       );
       alCorregir(nueva);
     },

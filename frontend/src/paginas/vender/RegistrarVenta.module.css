@@ -235,6 +235,20 @@
   padding-right: 26px;
 }
 
+/* "Quedan 2" / "Sin stock": solo avisa, se puede vender igual. */
+.stockProducto {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.stockPoco {
+  color: var(--terracota-oscuro);
+}
+
+.stockAgotado {
+  color: var(--error);
+}
+
 .precioProducto {
   margin-top: auto;
   font-family: var(--fuente-titulos);

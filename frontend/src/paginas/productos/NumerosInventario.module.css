@@ -1,0 +1,327 @@
+/* Productos → Números. Las tarjetas y las flechas del mes son las del
+   Resumen del mes (ResumenDelMes.module.css); acá va lo propio. */
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35rem;
+  color: var(--cafe);
+}
+
+.titulo svg {
+  color: var(--terracota);
+}
+
+.bajada {
+  margin-top: -6px;
+  color: var(--texto-suave);
+}
+
+.vacio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio);
+  color: var(--texto-suave);
+}
+
+/* ----- Tarjetas ----- */
+
+.cifrasHoy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cifrasMes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 16px 10px 32px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+  font-size: 0.92rem;
+  color: var(--texto);
+}
+
+/* ----- El mes: título, flechas y descarga en un renglón ----- */
+
+.cabeceraMes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.descargar {
+  flex-shrink: 0;
+}
+
+/* ----- Tablas ----- */
+
+.desplegable summary {
+  width: fit-content;
+  padding: 6px 2px;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  color: var(--terracota-oscuro);
+  cursor: pointer;
+}
+
+.desplegable[open] summary {
+  margin-bottom: 8px;
+}
+
+.marco {
+  overflow-x: auto;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--blanco);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla th,
+.tabla td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--gris-claro);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabla tbody tr:last-child > * {
+  border-bottom: none;
+}
+
+.tabla thead th {
+  background: var(--durazno);
+  font-family: var(--fuente-titulos);
+  font-size: 0.92rem;
+  color: var(--cafe);
+  white-space: nowrap;
+}
+
+.tabla .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.producto {
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.nota {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+  white-space: normal;
+}
+
+.apagado {
+  color: var(--texto-suave);
+}
+
+.negativo {
+  color: var(--error);
+  font-weight: 700;
+}
+
+/* Alcanza para una semana o menos: conviene reponer. */
+.poco {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radio-pildora);
+  background: var(--error-claro);
+  color: var(--error);
+  font-weight: 700;
+}
+
+.tandas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Solo para lectores de pantalla. */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ----- Mercadería parada ----- */
+
+.parados {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--blanco);
+  list-style: none;
+}
+
+.parados li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gris-claro);
+}
+
+.parados li:last-child {
+  border-bottom: none;
+}
+
+.nombreParado {
+  flex: 1 1 30%;
+  min-width: 0;
+  font-weight: 700;
+  color: var(--cafe);
+  overflow-wrap: break-word;
+}
+
+.datoParado {
+  flex: 1 1 40%;
+  color: var(--texto);
+}
+
+.importeParado {
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--cafe);
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .cifrasMes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* En el celular, cada renglón de las tablas es una tarjetita: el nombre
+   arriba y cada dato con su título al lado. */
+@media (max-width: 700px) {
+  .cifrasHoy,
+  .cifrasMes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cabeceraMes {
+    justify-content: center;
+  }
+
+  .cabeceraMes .titulo {
+    width: 100%;
+  }
+
+  .descargar {
+    width: 100%;
+  }
+
+  .marco {
+    overflow-x: visible;
+    border: none;
+    background: none;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla th,
+  .tabla td {
+    display: block;
+  }
+
+  .tabla tr {
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--blanco);
+  }
+
+  .tabla th,
+  .tabla td,
+  .tabla tbody tr:last-child > * {
+    padding: 4px 0;
+    border-bottom: none;
+  }
+
+  .tabla td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: right;
+  }
+
+  .tabla td::before {
+    content: attr(data-etiqueta);
+    flex-shrink: 0;
+    font-weight: 700;
+    color: var(--texto-suave);
+    text-align: left;
+  }
+
+  .tabla td.numero {
+    white-space: normal;
+  }
+
+  .parados li {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+
+  .nombreParado {
+    flex-basis: calc(100% - 120px);
+  }
+
+  .datoParado {
+    order: 3;
+    flex-basis: 100%;
+  }
+}

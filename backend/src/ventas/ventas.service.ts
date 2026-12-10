@@ -21,6 +21,7 @@ import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { ComercioPolicy } from '../comercios/comercio.policy.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
 import { marcarVentaAnulada } from './anular-venta.js';
+import { descontarPorVenta } from '../stock/movimientos-stock.js';
 import { armarRenglones, describirRenglones } from './renglones.js';
 import type { TipoDeVenta } from './tipos-venta/tipo-de-venta.js';
 import { Eventos } from '../comun/eventos.js';
@@ -376,6 +377,21 @@ export class VentasService {
       },
       select: CAMPOS_DETALLE,
     });
+    // El stock baja en la misma transacción: o se guardan las dos cosas o
+    // ninguna. De ahí sale el costo de cada producto, según el método del
+    // comercio (PEPS o promedio), y queda fijo en sus renglones (regla 6).
+    const costos = await descontarPorVenta(tx, {
+      comercioId,
+      ventaId: venta.id,
+      usuarioId,
+      renglones,
+    });
+    for (const [productoId, costoUnitario] of costos) {
+      await tx.ventaItem.updateMany({
+        where: { ventaId: venta.id, productoId },
+        data: { costoUnitario },
+      });
+    }
     await registrarAuditoria(tx, {
       comercioId,
       usuarioId,

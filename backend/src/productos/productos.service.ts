@@ -1,8 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { Prisma } from '../generated/prisma/client.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
-import { formatearImporte } from '../comun/dinero.js';
 import type { FiltroListado } from '../comun/esquemas.js';
 import type {
   CrearProducto,
@@ -10,33 +8,19 @@ import type {
   ProductoRespuesta,
 } from './productos.schemas.js';
 import { nuevoIdPublico } from '../comun/id-publico.js';
-
-const CAMPOS_PRODUCTO = {
-  id: true,
-  idPublico: true,
-  nombre: true,
-  precio: true,
-  costo: true,
-  activo: true,
-} as const;
-
-type FilaProducto = Prisma.ProductoGetPayload<{
-  select: typeof CAMPOS_PRODUCTO;
-}>;
-
-function aRespuesta(fila: FilaProducto): ProductoRespuesta {
-  return {
-    id: fila.idPublico,
-    nombre: fila.nombre,
-    precio: formatearImporte(fila.precio),
-    costo: fila.costo === null ? null : formatearImporte(fila.costo),
-    activo: fila.activo,
-  };
-}
+import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
+import { registrarAjuste } from '../stock/movimientos-stock.js';
+import {
+  aRespuestaProducto as aRespuesta,
+  CAMPOS_PRODUCTO,
+} from './respuesta-producto.js';
 
 /**
- * Lista de precios del comercio (sin stock en esta versión). Los productos
- * no se borran: se dan de baja, porque las ventas viejas los referencian.
+ * Lista de precios del comercio, con el stock de cada producto. Los
+ * productos no se borran: se dan de baja, porque las ventas viejas los
+ * referencian. El stock no se cambia acá (salvo el de un producto
+ * nuevo): lo mueven las ventas y los ajustes, que quedan en el libro de
+ * movimientos (src/stock/).
  */
 @Injectable()
 export class ProductosService {
@@ -71,11 +55,26 @@ export class ProductosService {
           nombre: datos.nombre,
           precio: datos.precio,
           costo: datos.costo,
+          costoPromedio: datos.costo,
+          // Queda "sin contar" (null) hasta que se cuente.
+          stockMinimo: datos.stockMinimo,
           creadoPorId: usuarioId,
         },
         select: CAMPOS_PRODUCTO,
       });
-      const producto = aRespuesta(fila);
+      if (datos.stock !== undefined) {
+        // Lo que había al cargarlo es su primer conteo: queda en el libro
+        // y es su primera tanda.
+        await registrarAjuste(tx, {
+          comercioId,
+          productoId: fila.id,
+          usuarioId,
+          motivo: 'CONTEO',
+          cantidad: datos.stock,
+          nota: null,
+        });
+      }
+      const producto = aRespuesta({ ...fila, stock: datos.stock ?? null });
       await registrarAuditoria(tx, {
         comercioId,
         usuarioId,
@@ -86,10 +85,12 @@ export class ProductosService {
           nombre: producto.nombre,
           precio: producto.precio,
           costo: producto.costo,
+          stock: producto.stock,
+          stockMinimo: producto.stockMinimo,
         },
       });
       return producto;
-    });
+    }, TX_CON_BLOQUEO);
   }
 
   /**
@@ -119,14 +120,25 @@ export class ProductosService {
           precio: actual.precio,
           costo: actual.costo,
           activo: actual.activo,
+          stockMinimo: actual.stockMinimo,
         },
         datos,
       );
       if (!cambios) return actual;
 
+      // Un costo cargado a mano también es el promedio, mientras el
+      // producto no tenga compras (con compras, el promedio sale de ellas).
+      const conPromedio =
+        cambios.despues.costo !== undefined &&
+        (await tx.compraItem.count({
+          where: { productoId, compra: { estado: 'ACTIVA' } },
+        })) === 0;
       const actualizada = await tx.producto.update({
         where: { id: productoId },
-        data: cambios.despues,
+        data: {
+          ...cambios.despues,
+          ...(conPromedio ? { costoPromedio: cambios.despues.costo } : {}),
+        },
         select: CAMPOS_PRODUCTO,
       });
       await registrarAuditoria(tx, {

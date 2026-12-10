@@ -136,6 +136,8 @@ export interface Resumen {
   deudaPendiente: { total: string; ayer: string; variacion: number | null };
   clientesConDeuda: { cantidad: number; ayer: number; diferencia: number };
   movimientosRecientes: MovimientoReciente[];
+  /** Productos sin stock o en su mínimo (no entran los "sin contar"). */
+  paraReponer: { productos: ProductoParaReponer[]; total: number };
 }
 
 // ---------------------------------------------------------------------
@@ -148,7 +150,87 @@ export interface Producto {
   precio: string;
   /** Lo que le cuesta al comercio; null si no se cargó. */
   costo: string | null;
+  /**
+   * Unidades que hay; null = "sin contar" (nunca se cargó cuántos hay).
+   * Puede ser negativo: se deja vender aunque figure sin stock.
+   */
+  stock: number | null;
+  /** Avisar "queda poco" desde estas unidades; null = sin aviso. */
+  stockMinimo: number | null;
+  /** Cuántas trae la caja con que se compra (lo recuerda de la última). */
+  unidadesPorCaja: number | null;
   activo: boolean;
+}
+
+/** Por qué cambió el stock (cada renglón del libro de movimientos). */
+export type TipoMovimientoStock =
+  | 'VENTA'
+  | 'ANULACION_VENTA'
+  | 'COMPRA'
+  | 'ANULACION_COMPRA'
+  | 'PRIMER_CONTEO'
+  | 'CONTEO'
+  | 'ROTURA'
+  | 'VENCIDO'
+  | 'FALTANTE';
+
+/** Un renglón del libro de movimientos del stock de un producto. */
+export interface MovimientoStock {
+  tipo: TipoMovimientoStock;
+  /** Unidades que entraron (+) o salieron (−). */
+  cantidad: number;
+  /** Cuántas quedaron; null si el producto seguía sin contar. */
+  stockResultante: number | null;
+  nota: string | null;
+  creadoEn: string;
+  creadoPor: PersonaResumen;
+  /** La venta que lo causó, o null. */
+  venta: { id: Codigo; numero: number | null } | null;
+  /** La compra que lo causó, o null. */
+  compra: { id: Codigo; numero: number } | null;
+}
+
+/** Cómo se calcula el costo de lo que se vende (lo elige el dueño). */
+export type MetodoCosto = 'PEPS' | 'PROMEDIO';
+
+/** Una tanda: lo que entró junto y al mismo costo (y cuánto queda). */
+export interface Tanda {
+  origen: 'INICIAL' | 'COMPRA' | 'CONTEO' | 'AJUSTE';
+  cantidad: number;
+  restante: number;
+  costoUnitario: string | null;
+  creadoEn: string;
+  compra: { id: Codigo; numero: number; proveedor: string | null } | null;
+}
+
+/** Los costos de un producto: se llevan los dos métodos siempre. */
+export interface CostosDeProducto {
+  /** El que eligió el comercio para sus ventas. */
+  metodo: MetodoCosto;
+  costoUltimaCompra: string | null;
+  costoPromedio: string | null;
+  /** Lo que cuesta lo próximo que sale por PEPS (la tanda más vieja). */
+  costoProximaSalida: string | null;
+  /** Las tandas con unidades, de la más vieja a la más nueva. */
+  tandas: Tanda[];
+}
+
+/**
+ * Un ajuste a mano. CONTEO: `cantidad` es cuántas hay. ROTURA, VENCIDO y
+ * FALTANTE: `cantidad` es cuántas salieron.
+ */
+export interface AjusteStock {
+  motivo: 'CONTEO' | 'ROTURA' | 'VENCIDO' | 'FALTANTE';
+  cantidad: number;
+  nota?: string;
+}
+
+/** Un producto de la tarjeta "Para reponer" de Inicio. */
+export interface ProductoParaReponer {
+  id: Codigo;
+  nombre: string;
+  stock: number;
+  stockMinimo: number | null;
 }
 
 export interface Cliente {
@@ -254,6 +336,9 @@ export interface NuevoProducto {
   precio: string;
   /** Obligatorio: con el costo se calcula la ganancia. */
   costo: string;
+  /** Cuántos hay ahora; sin esto queda "sin contar". */
+  stock?: number;
+  stockMinimo?: number | null;
 }
 
 export interface CambiosProducto {
@@ -262,6 +347,8 @@ export interface CambiosProducto {
   /** Se puede cambiar, pero no quitar. */
   costo?: string;
   activo?: boolean;
+  /** El stock no se cambia acá: solo con un ajuste (queda anotado). */
+  stockMinimo?: number | null;
 }
 
 /** Condición de crédito completa: reemplaza a la anterior. */
@@ -450,12 +537,117 @@ export interface Comercio {
   id: Codigo;
   nombre: string;
   direccion: string | null;
+  metodoCosto: MetodoCosto;
   creadoEn: string;
 }
 
 export interface CambiosComercio {
   nombre?: string;
   direccion?: string | null;
+  metodoCosto?: MetodoCosto;
+}
+
+// ---------------------------------------------------------------------
+// Compras de mercadería y proveedores
+// ---------------------------------------------------------------------
+
+export interface Proveedor {
+  id: Codigo;
+  nombre: string;
+  telefono: string | null;
+  nota: string | null;
+  activo: boolean;
+}
+
+export interface NuevoProveedor {
+  nombre: string;
+  telefono?: string | null;
+  nota?: string | null;
+}
+
+export interface CambiosProveedor extends Partial<NuevoProveedor> {
+  /** false = dar de baja; true = reactivar. */
+  activo?: boolean;
+}
+
+export type PresentacionCompra = 'UNIDAD' | 'CAJA';
+
+/** Un renglón de la factura: en unidades o en cajas. */
+export interface RenglonCompraNuevo {
+  productoId: Codigo;
+  presentacion: PresentacionCompra;
+  /** Unidades o cajas, según la presentación. */
+  cantidad: number;
+  /** Solo en cajas. */
+  unidadesPorCaja?: number;
+  /** Lo que se pagó por cada unidad o por cada caja. */
+  costo: string;
+  /** Para subir el precio de venta al cargarla. */
+  nuevoPrecio?: string;
+}
+
+export interface NuevaCompra {
+  proveedorId?: Codigo | null;
+  /** "AAAA-MM-DD"; sin indicar, hoy. */
+  fecha?: string;
+  numeroFactura?: string;
+  nota?: string;
+  items: RenglonCompraNuevo[];
+}
+
+/**
+ * Una compra de mercadería a un proveedor, en un listado. (No confundir
+ * con CompraDetalle, que es una venta vista por el cliente.)
+ */
+export interface CompraDeMercaderia {
+  id: Codigo;
+  numero: number;
+  /** Día de la factura: "AAAA-MM-DD". */
+  fecha: string;
+  proveedor: { id: Codigo; nombre: string } | null;
+  numeroFactura: string | null;
+  total: string;
+  estado: EstadoOperacion;
+  /** "Alfajor x24, Chicle x40" */
+  descripcion: string;
+  creadoEn: string;
+  cargadaPor: PersonaResumen;
+}
+
+export interface RenglonCompra {
+  productoId: Codigo;
+  descripcion: string;
+  presentacion: PresentacionCompra;
+  cantidad: number;
+  unidadesPorCaja: number | null;
+  costo: string;
+  /** Unidades que entraron. */
+  unidades: number;
+  /** Lo que costó cada unidad. */
+  costoUnitario: string;
+  subtotal: string;
+  /** Si se subió el precio al cargarla: el de antes y el nuevo. */
+  precioAnterior: string | null;
+  precioNuevo: string | null;
+  /** Cuántas quedan de las que entraron. */
+  quedan: number;
+}
+
+export interface CompraDeMercaderiaDetalle extends CompraDeMercaderia {
+  nota: string | null;
+  items: RenglonCompra[];
+  anulacion: {
+    anuladaEn: string;
+    anuladaPor: PersonaResumen;
+    motivo: string | null;
+  } | null;
+}
+
+export interface FiltroCompras extends FiltroFechas {
+  proveedorId?: Codigo;
+  estado?: EstadoOperacion;
+  pagina?: number;
+  porPagina?: number;
 }
 
 export interface Empleado {
@@ -548,4 +740,102 @@ export interface VentasDelDia {
   contado: string;
   fiado: string;
   cantidad: number;
+}
+
+// ---------------------------------------------------------------------
+// Números del inventario (Productos → Números): solo con el permiso de
+// manejar productos, porque muestran costos.
+// ---------------------------------------------------------------------
+
+/** La mercadería de hoy: cuánto vale, cuánto rota y qué está parado. */
+export interface Inventario {
+  /** Hoy: "AAAA-MM-DD". */
+  fecha: string;
+  /** El método del comercio: con él se calcula `valor`. */
+  metodo: MetodoCosto;
+  valor: string;
+  /** Lo mismo con el otro método, para comparar. */
+  valorConOtroMetodo: string;
+  unidades: number;
+  /** Productos sin contar: no se sabe cuántos hay, no suman. */
+  sinContar: number;
+  /** Productos con unidades sin costo (no suman). */
+  conValorParcial: number;
+  /** Con stock y sin ventas hace 30 días o más. */
+  parada: { productos: number; valor: string };
+  /** Cuántos días se miran para "vendidas" y "parada" (30). */
+  diasDeVentas: number;
+  productos: ProductoDelInventario[];
+}
+
+export interface ProductoDelInventario {
+  id: Codigo;
+  nombre: string;
+  /** null: sin contar. Puede ser negativo. */
+  stock: number | null;
+  valor: string;
+  unidadesSinCosto: number;
+  /** Vendidas en los últimos 30 días. */
+  vendidas: number;
+  /** Días que alcanza lo que hay; 0 sin stock; null si no se sabe. */
+  alcanzaPara: number | null;
+  /** "AAAA-MM-DD", o null si nunca se vendió. */
+  ultimaVenta: string | null;
+  /** Días que lleva sin moverse lo que hay; null sin stock. */
+  diasSinVender: number | null;
+  parada: boolean;
+  /** Las últimas tandas que se vendieron todas (la más nueva primero). */
+  tandasTerminadas: TandaTerminada[];
+}
+
+export interface TandaTerminada {
+  /** "AAAA-MM-DD". */
+  entro: string;
+  termino: string;
+  /** Días que tardó en venderse (0: en el día). */
+  dias: number;
+  unidades: number;
+  costoUnitario: string | null;
+  /** Número de la compra que la trajo, o null. */
+  compra: number | null;
+}
+
+/** Por qué salió mercadería sin venderse. CONTEO: faltó al contar. */
+export type MotivoDePerdida = 'ROTURA' | 'VENCIDO' | 'FALTANTE' | 'CONTEO';
+
+/** Un mes: compras contra ventas, ganancia y pérdidas. */
+export interface InventarioDelMes {
+  /** "AAAA-MM". */
+  mes: string;
+  compras: { total: string; cantidad: number };
+  ventas: { total: string; cantidad: number };
+  costoDeLoVendido: string;
+  ganancia: string;
+  renglonesSinCosto: number;
+  perdidas: {
+    total: string;
+    porMotivo: Array<{
+      motivo: MotivoDePerdida;
+      unidades: number;
+      importe: string;
+    }>;
+  };
+  /** Unidades que aparecieron al contar. */
+  sobrante: { unidades: number; importe: string };
+  productos: ProductoDelMesDelInventario[];
+}
+
+export interface ProductoDelMesDelInventario {
+  id: Codigo;
+  nombre: string;
+  compradas: number;
+  comprado: string;
+  vendidas: number;
+  vendido: string;
+  costoDeLoVendido: string;
+  ganancia: string;
+  /** Alguna venta no tenía costo: la ganancia es parcial. */
+  sinCosto: boolean;
+  perdidas: number;
+  importePerdido: string;
 }

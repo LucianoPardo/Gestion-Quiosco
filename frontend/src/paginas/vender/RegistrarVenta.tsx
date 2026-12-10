@@ -9,7 +9,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { api } from '../../api/api';
-import type { Cliente, TipoVenta } from '../../api/tipos';
+import type { Cliente, Producto, TipoVenta } from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
 import { Boton } from '../../componentes/Boton';
 import { Buscador } from '../../componentes/Buscador';
@@ -18,6 +18,7 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { aCentavos, deCentavos, normalizar, pesos } from '../../utiles/formato';
+import { estadoStock, textoStock } from '../../utiles/stock';
 import { AQuienLeVendes, type FormaDeVenta } from './AQuienLeVendes';
 import { aItemsDeVenta, carritoReducer, totalEnCentavos } from './carrito';
 import { ListaRenglones } from './ListaRenglones';
@@ -128,13 +129,17 @@ export function RegistrarVenta() {
       setForma(null);
       setCliente(null);
       setTipo('CONTADO');
-      // Lo que cambia con una venta: el dashboard, saldos y crédito.
+      // Lo que cambia con una venta: el dashboard, saldos, crédito y stock.
       for (const clave of [
         'resumen',
         'clientes',
         'credito',
         'frecuentes',
         'ventas',
+        'productos',
+        'movimientosStock',
+        'costos',
+        'inventario',
       ]) {
         void consultas.invalidateQueries({ queryKey: [clave] });
       }
@@ -255,6 +260,7 @@ export function RegistrarVenta() {
                   }
                 >
                   <span className={estilos.nombreProducto}>{p.nombre}</span>
+                  <AvisoStock producto={p} />
                   <span className={estilos.precioProducto}>
                     {pesos(p.precio)}
                   </span>
@@ -411,5 +417,21 @@ export function RegistrarVenta() {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * "Quedan 2" o "Sin stock" en la tarjeta del producto. Solo avisa: se
+ * puede vender igual (el stock queda en negativo, para revisarlo).
+ */
+function AvisoStock({ producto }: { producto: Producto }) {
+  const estado = estadoStock(producto);
+  if (estado !== 'poco' && estado !== 'sin-stock') return null;
+  return (
+    <span
+      className={`${estilos.stockProducto} ${estado === 'poco' ? estilos.stockPoco : estilos.stockAgotado}`}
+    >
+      {textoStock(producto)}
+    </span>
   );
 }

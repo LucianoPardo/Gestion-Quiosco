@@ -1,0 +1,22 @@
+.paginador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 700px) {
+  .paginador span {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+
+  .paginador button {
+    flex: 1;
+  }
+}

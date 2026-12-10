@@ -23,11 +23,12 @@ import { idPublicoSchema } from './id-publico.js';
  * ningún orden (ver id-publico.ts).
  *
  * Este guard traduce los códigos de la dirección (:comercioId, :clienteId,
- * :productoId, :ventaId, :pagoId, :empleadoId) a los ids de la base apenas
- * llega el pedido, ANTES de revisar los permisos, y los deja en el pedido.
- * Los permisos (ComercioPolicy) y los servicios siguen trabajando con los
- * ids de siempre; los controladores los leen con @IdComercio(),
- * @IdCliente(), @IdProducto(), @IdVenta(), @IdPago() e @IdEmpleado().
+ * :productoId, :ventaId, :pagoId, :empleadoId, :proveedorId, :compraId) a
+ * los ids de la base apenas llega el pedido, ANTES de revisar los
+ * permisos, y los deja en el pedido. Los permisos (ComercioPolicy) y los
+ * servicios siguen trabajando con los ids de siempre; los controladores
+ * los leen con @IdComercio(), @IdCliente(), @IdProducto(), @IdVenta(),
+ * @IdPago(), @IdEmpleado(), @IdProveedor() e @IdCompra().
  *
  * Todo lo que no es el comercio se busca DENTRO del comercio de la
  * dirección: el código de una venta de otro comercio no se encuentra.
@@ -83,6 +84,22 @@ const DEL_COMERCIO = {
     nombre: 'del empleado',
     buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
       db.miembroComercio.findFirst({
+        where: { idPublico, comercioId },
+        select: { id: true },
+      }),
+  },
+  proveedorId: {
+    nombre: 'del proveedor',
+    buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
+      db.proveedor.findFirst({
+        where: { idPublico, comercioId },
+        select: { id: true },
+      }),
+  },
+  compraId: {
+    nombre: 'de la compra',
+    buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
+      db.compra.findFirst({
         where: { idPublico, comercioId },
         select: { id: true },
       }),
@@ -226,6 +243,18 @@ export const IdPago = createParamDecorator(
 export const IdEmpleado = createParamDecorator(
   (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'empleadoId'),
   [documentar('empleadoId', 'Código del empleado (12 letras y números).')],
+);
+
+/** El id de la base del proveedor de la dirección (:proveedorId). */
+export const IdProveedor = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'proveedorId'),
+  [documentar('proveedorId', 'Código del proveedor (12 letras y números).')],
+);
+
+/** El id de la base de la compra de la dirección (:compraId). */
+export const IdCompra = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'compraId'),
+  [documentar('compraId', 'Código de la compra (12 letras y números).')],
 );
 
 /**

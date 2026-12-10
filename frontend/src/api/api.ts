@@ -1,32 +1,43 @@
 import { pedir } from './cliente-http';
 import type {
   AgregarConCodigo,
+  AjusteStock,
   CambiosCliente,
   CambiosComercio,
   CambiosEmpleado,
   CambiosProducto,
+  CambiosProveedor,
   Cliente,
   Codigo,
   CodigoPersonal,
   Comercio,
   ComercioDelCliente,
+  CompraDeMercaderia,
+  CompraDeMercaderiaDetalle,
   CompraDetalle,
   CorregirVenta,
+  CostosDeProducto,
   Credito,
   CuentaCorriente,
   CuentaPorCodigo,
   Empleado,
   FijarCredito,
+  FiltroCompras,
   FiltroFechas,
   FiltroListado,
   FiltroPagos,
   FiltroVentas,
+  Inventario,
+  InventarioDelMes,
   MensajeWhatsapp,
+  MovimientoStock,
+  NuevaCompra,
   NuevaVenta,
   NuevoCliente,
   NuevoEmpleado,
   NuevoPago,
   NuevoProducto,
+  NuevoProveedor,
   Pagina,
   Pago,
   PagoAnulado,
@@ -35,6 +46,7 @@ import type {
   Perfil,
   Producto,
   ProductoFrecuente,
+  Proveedor,
   RegistroCliente,
   RegistroDueno,
   Resumen,
@@ -59,6 +71,9 @@ import type {
  * Si mañana cambia algo de la API (una ruta, una cabecera), se cambia acá
  * y ninguna pantalla se entera.
  */
+/** Cuántos movimientos del stock trae cada página. */
+export const MOVIMIENTOS_POR_PAGINA = 15;
+
 export const api = {
   auth: {
     yo: () => pedir<Perfil>('GET', '/auth/yo'),
@@ -107,6 +122,98 @@ export const api = {
         'PATCH',
         `/comercios/${comercioId}/productos/${productoId}`,
         { cuerpo: cambios },
+      ),
+    /** El libro de movimientos del stock, del más nuevo al más viejo. */
+    movimientos: (comercioId: Codigo, productoId: Codigo, pagina = 1) =>
+      pedir<Pagina<MovimientoStock>>(
+        'GET',
+        `/comercios/${comercioId}/productos/${productoId}/movimientos`,
+        { consulta: { pagina, porPagina: MOVIMIENTOS_POR_PAGINA } },
+      ),
+    /** Un conteo o una salida (rotura, vencido, faltante). */
+    ajustarStock: (
+      comercioId: Codigo,
+      productoId: Codigo,
+      datos: AjusteStock,
+    ) =>
+      pedir<Producto>(
+        'POST',
+        `/comercios/${comercioId}/productos/${productoId}/ajustes`,
+        { cuerpo: datos },
+      ),
+    /** Costo de la última compra, promedio, próximo PEPS y las tandas. */
+    costos: (comercioId: Codigo, productoId: Codigo) =>
+      pedir<CostosDeProducto>(
+        'GET',
+        `/comercios/${comercioId}/productos/${productoId}/costos`,
+      ),
+  },
+
+  /** Los números del inventario, para el contador. */
+  inventario: {
+    obtener: (comercioId: Codigo) =>
+      pedir<Inventario>('GET', `/comercios/${comercioId}/inventario`),
+    /** Compras contra ventas de un mes ("AAAA-MM"). */
+    delMes: (comercioId: Codigo, mes: string) =>
+      pedir<InventarioDelMes>(
+        'GET',
+        `/comercios/${comercioId}/inventario/mes`,
+        {
+          consulta: { mes },
+        },
+      ),
+    /**
+     * La dirección de la planilla de Excel, para un enlace de descarga: el
+     * navegador la baja solo, con la cookie de la sesión.
+     */
+    urlPlanilla: (comercioId: Codigo, mes: string) =>
+      `/api/comercios/${comercioId}/inventario/planilla?mes=${encodeURIComponent(mes)}`,
+  },
+
+  proveedores: {
+    listar: (comercioId: Codigo, filtro: FiltroListado = {}) =>
+      pedir<Proveedor[]>('GET', `/comercios/${comercioId}/proveedores`, {
+        consulta: { ...filtro },
+      }),
+    crear: (comercioId: Codigo, datos: NuevoProveedor) =>
+      pedir<Proveedor>('POST', `/comercios/${comercioId}/proveedores`, {
+        cuerpo: datos,
+      }),
+    modificar: (
+      comercioId: Codigo,
+      proveedorId: Codigo,
+      cambios: CambiosProveedor,
+    ) =>
+      pedir<Proveedor>(
+        'PATCH',
+        `/comercios/${comercioId}/proveedores/${proveedorId}`,
+        { cuerpo: cambios },
+      ),
+  },
+
+  compras: {
+    listar: (comercioId: Codigo, filtro: FiltroCompras = {}) =>
+      pedir<Pagina<CompraDeMercaderia>>(
+        'GET',
+        `/comercios/${comercioId}/compras`,
+        { consulta: { ...filtro } },
+      ),
+    obtener: (comercioId: Codigo, compraId: Codigo) =>
+      pedir<CompraDeMercaderiaDetalle>(
+        'GET',
+        `/comercios/${comercioId}/compras/${compraId}`,
+      ),
+    registrar: (comercioId: Codigo, compra: NuevaCompra) =>
+      pedir<CompraDeMercaderiaDetalle>(
+        'POST',
+        `/comercios/${comercioId}/compras`,
+        { cuerpo: compra },
+      ),
+    anular: (comercioId: Codigo, compraId: Codigo, motivo: string) =>
+      pedir<CompraDeMercaderiaDetalle>(
+        'POST',
+        `/comercios/${comercioId}/compras/${compraId}/anular`,
+        { cuerpo: { motivo } },
       ),
   },
 

@@ -48,6 +48,26 @@ export interface Resumen {
   };
   /** Últimas ventas y pagos, del más nuevo al más viejo. */
   movimientosRecientes: MovimientoReciente[];
+  /**
+   * Productos activos que hay que reponer: sin stock (0 o menos) o con
+   * lo justo (en su mínimo o por debajo). Los que faltan primero. No
+   * entran los "sin contar": no se sabe cuántos hay.
+   */
+  paraReponer: {
+    /** Los primeros (hasta 8). */
+    productos: ProductoParaReponer[];
+    /** Cuántos son en total. */
+    total: number;
+  };
+}
+
+export interface ProductoParaReponer {
+  /** Código del producto. */
+  id: string;
+  nombre: string;
+  /** Puede ser negativo: se vendió más de lo que figuraba. */
+  stock: number;
+  stockMinimo: number | null;
 }
 
 export interface MovimientoReciente {

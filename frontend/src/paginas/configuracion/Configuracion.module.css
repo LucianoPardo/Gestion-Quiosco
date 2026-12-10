@@ -210,3 +210,55 @@
   padding-left: 20px;
   color: var(--texto);
 }
+
+/* ----- Método de costo ----- */
+
+.metodos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.metodo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--blanco);
+  cursor: pointer;
+}
+
+.metodo input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--terracota);
+}
+
+.metodo span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metodo strong {
+  color: var(--cafe);
+}
+
+.metodo small {
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.metodoElegido {
+  border-color: var(--terracota);
+  background: var(--durazno-claro);
+}
+
+.notaMetodo {
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}

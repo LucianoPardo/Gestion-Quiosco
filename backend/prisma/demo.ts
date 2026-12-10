@@ -1,8 +1,11 @@
 // =====================================================================
 // Datos de DEMOSTRACIÓN: se suman a los de prueba (npm run db:seed) para
 // que la app se vea con vida al mostrarla: más productos, clientes con
-// tres semanas de compras, fiados y pagos, ventas de hoy y de ayer, y una
-// cuenta de cliente lista para ver su panel.
+// tres semanas de compras, fiados y pagos, ventas de hoy y de ayer, una
+// cuenta de cliente lista para ver su panel, y dos proveedores con sus
+// compras de mercadería (que dejan stock, costos y tandas): con eso, los
+// Números del inventario muestran mercadería parada, una tanda que ya se
+// vendió toda y una pérdida por vencimiento.
 //
 // Ejecutar (después del seed):  npm run db:demo
 //
@@ -13,10 +16,15 @@
 import 'reflect-metadata';
 import 'dotenv/config';
 import { PasswordHasher } from '@nestjs/authentication';
-import { PrismaClient, type Prisma } from '../src/generated/prisma/client.js';
+import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
 import type { MedioPago, TipoVenta } from '../src/generated/prisma/enums.js';
 import { crearAdaptadorMysql } from '../src/prisma/adaptador-mysql.js';
 import { nuevoIdPublico } from '../src/comun/id-publico.js';
+import {
+  descontarPorVenta,
+  entrarPorCompra,
+  registrarAjuste,
+} from '../src/stock/movimientos-stock.js';
 
 const EMAIL_DUENO = 'dueno@quiosco.test';
 const EMAIL_EMPLEADO = 'empleado@quiosco.test';
@@ -26,8 +34,6 @@ const PASSWORD_DEMO = 'Demo1234!';
 const prisma = new PrismaClient({
   adapter: crearAdaptadorMysql(process.env.DATABASE_URL ?? ''),
 });
-
-type Tx = Prisma.TransactionClient;
 
 /** Hace `dias` días, a esa hora (hora de esta compu). */
 function fecha(dias: number, hora = 10, minuto = 0): Date {
@@ -86,6 +92,9 @@ async function main() {
         ['Pilas AA x2', '2500.00'],
         ['Jabón en polvo 800 g', '3800.00'],
         ['Helado palito', '900.00'],
+        // Nadie los compra: en los Números quedan como mercadería parada.
+        ['Repelente 120 ml', '4200.00'],
+        ['Encendedor', '1200.00'],
       ];
       for (const [nombre, precio] of nuevos) {
         await tx.producto.create({
@@ -472,6 +481,251 @@ async function main() {
         await venta({ cuando: hoyHace(minutos), renglones: combos[combo] });
       }
 
+      // --- Proveedores y compras de mercadería (v3) ----------------------
+      // Entran al stock con la misma función que usa la app: cada renglón
+      // queda como una tanda, y el costo del producto es el de su compra.
+      const proveedor = (nombre: string, telefono: string, nota?: string) =>
+        tx.proveedor.create({
+          data: {
+            idPublico: nuevoIdPublico(),
+            comercioId: comercio.id,
+            nombre,
+            telefono,
+            nota,
+            creadoPorId: dueno.id,
+            creadoEn: fecha(30),
+          },
+        });
+      const golosinas = await proveedor(
+        'Golosinas del Sur',
+        '11 4555-0101',
+        'Pasa los martes a la mañana',
+      );
+      const bebidas = await proveedor('Bebidas Norte', '11 4555-0202');
+
+      let numeroCompra = 0;
+      const compra = async (datos: {
+        dias: number;
+        proveedorId?: number;
+        numeroFactura?: string;
+        nota?: string;
+        /** [producto, cantidad, costo de cada una o de cada caja, por caja] */
+        renglones: Array<[string, number, string, number?]>;
+      }) => {
+        const cuando = fecha(datos.dias, 9, 30);
+        const items = [];
+        for (const [nombre, cantidad, costo, porCaja] of datos.renglones) {
+          const p = productos.get(nombre);
+          if (!p) throw new Error(`Falta el producto ${nombre}`);
+          const { costo: costoAnterior } = await tx.producto.findUniqueOrThrow({
+            where: { id: p.id },
+            select: { costo: true },
+          });
+          const unidades = cantidad * (porCaja ?? 1);
+          const subtotal = aCentavos(costo) * cantidad;
+          items.push({
+            productoId: p.id,
+            presentacion: porCaja ? ('CAJA' as const) : ('UNIDAD' as const),
+            cantidad,
+            unidadesPorCaja: porCaja,
+            costo,
+            unidades,
+            costoUnitario: new Prisma.Decimal(subtotal)
+              .dividedBy(100 * unidades)
+              .toDecimalPlaces(4),
+            subtotal: aImporte(subtotal),
+            costoAnterior,
+          });
+        }
+        const total = items.reduce((s, i) => s + aCentavos(i.subtotal), 0);
+        const creada = await tx.compra.create({
+          data: {
+            idPublico: nuevoIdPublico(),
+            comercioId: comercio.id,
+            numero: ++numeroCompra,
+            proveedorId: datos.proveedorId,
+            fecha: soloFecha(cuando),
+            numeroFactura: datos.numeroFactura,
+            nota: datos.nota,
+            total: aImporte(total),
+            creadoPorId: dueno.id,
+            creadoEn: cuando,
+            items: { create: items },
+          },
+          select: {
+            id: true,
+            items: {
+              select: {
+                id: true,
+                productoId: true,
+                unidades: true,
+                costoUnitario: true,
+                unidadesPorCaja: true,
+              },
+            },
+          },
+        });
+        await entrarPorCompra(tx, {
+          comercioId: comercio.id,
+          compraId: creada.id,
+          usuarioId: dueno.id,
+          renglones: creada.items.map((i) => ({
+            compraItemId: i.id,
+            productoId: i.productoId,
+            unidades: i.unidades,
+            costoUnitario: i.costoUnitario,
+          })),
+        });
+        // Lo que anotó la compra, con su fecha (y no la de hoy).
+        await tx.tanda.updateMany({
+          where: { compraItem: { compraId: creada.id } },
+          data: { creadoEn: cuando },
+        });
+        await tx.movimientoStock.updateMany({
+          where: { compraId: creada.id },
+          data: { creadoEn: cuando },
+        });
+        for (const item of creada.items) {
+          if (item.unidadesPorCaja) {
+            await tx.producto.update({
+              where: { id: item.productoId },
+              data: { unidadesPorCaja: item.unidadesPorCaja },
+            });
+          }
+        }
+      };
+
+      // Lo que cuesta cada producto (más o menos el 62 % del precio), y el
+      // costo de lo que ya se vendió: así la ganancia se puede calcular.
+      // Las compras de abajo después lo cambian por el de cada factura.
+      await tx.$executeRaw`UPDATE productos SET costo = ROUND(precio * 0.62, 2) WHERE comercio_id = ${comercio.id} AND costo IS NULL`;
+      await tx.$executeRaw`UPDATE venta_items vi JOIN ventas v ON v.id = vi.venta_id SET vi.costo_unitario = ROUND(vi.precio_unitario * 0.62, 2) WHERE v.comercio_id = ${comercio.id} AND vi.producto_id IS NOT NULL AND vi.costo_unitario IS NULL`;
+
+      // Mercadería que no se vende: en los Números queda como "parada".
+      await compra({
+        dias: 40,
+        nota: 'En el mayorista',
+        renglones: [['Repelente 120 ml', 8, '2600.00']],
+      });
+      await compra({
+        dias: 35,
+        nota: 'En el mayorista',
+        renglones: [['Encendedor', 1, '12000.00', 20]],
+      });
+      // Las papas: una tanda que se termina de vender (más abajo) y otra
+      // que se está vendiendo.
+      await compra({
+        dias: 22,
+        proveedorId: golosinas.id,
+        numeroFactura: '0003-00012201',
+        renglones: [['Papas fritas 80 g', 6, '800.00']],
+      });
+      await compra({
+        dias: 12,
+        proveedorId: golosinas.id,
+        numeroFactura: '0003-00012345',
+        renglones: [
+          ['Alfajor triple', 2, '8400.00', 12],
+          ['Chicle', 1, '10000.00', 50],
+          ['Caramelos (bolsita)', 20, '300.00'],
+        ],
+      });
+      await compra({
+        dias: 8,
+        proveedorId: golosinas.id,
+        numeroFactura: '0003-00012377',
+        renglones: [['Papas fritas 80 g', 1, '10200.00', 12]],
+      });
+      await compra({
+        dias: 5,
+        proveedorId: bebidas.id,
+        numeroFactura: 'A-0001-00004567',
+        renglones: [
+          ['Gaseosa 500 ml', 2, '9000.00', 6],
+          ['Agua mineral 500 ml', 1, '9600.00', 12],
+          ['Coca-Cola 500 ml', 1, '6600.00', 6],
+        ],
+      });
+      await compra({
+        dias: 3,
+        nota: 'De urgencia, en el súper',
+        renglones: [
+          ['Yerba 1 kg', 6, '4800.00'],
+          ['Leche 1 L', 12, '1100.00'],
+        ],
+      });
+      // El alfajor llega más caro: dos tandas a distinto costo (PEPS y
+      // promedio dan distinto).
+      await compra({
+        dias: 1,
+        proveedorId: golosinas.id,
+        numeroFactura: '0003-00012399',
+        renglones: [['Alfajor triple', 1, '9600.00', 12]],
+      });
+      // Las ventas de papas salen del stock como en la app (de la tanda más
+      // vieja), con su fecha: así se ve cuánto tardó en venderse la primera.
+      const papas = productos.get('Papas fritas 80 g')!;
+      const ventasDePapas = await tx.venta.findMany({
+        where: {
+          comercioId: comercio.id,
+          estado: 'ACTIVA',
+          items: { some: { productoId: papas.id } },
+        },
+        orderBy: { creadoEn: 'asc' },
+        select: {
+          id: true,
+          creadoEn: true,
+          items: {
+            where: { productoId: papas.id },
+            select: { id: true, cantidad: true },
+          },
+        },
+      });
+      for (const v of ventasDePapas) {
+        const costos = await descontarPorVenta(tx, {
+          comercioId: comercio.id,
+          ventaId: v.id,
+          usuarioId: dueno.id,
+          renglones: v.items.map((i) => ({
+            productoId: papas.id,
+            cantidad: i.cantidad,
+          })),
+        });
+        await tx.ventaItem.updateMany({
+          where: { id: { in: v.items.map((i) => i.id) } },
+          data: { costoUnitario: costos.get(papas.id) ?? null },
+        });
+        await tx.movimientoStock.updateMany({
+          where: { ventaId: v.id },
+          data: { creadoEn: v.creadoEn },
+        });
+      }
+      // Dos leches vencidas: una pérdida en los Números del mes.
+      const leche = productos.get('Leche 1 L')!;
+      await registrarAjuste(tx, {
+        comercioId: comercio.id,
+        productoId: leche.id,
+        usuarioId: empleado.id,
+        motivo: 'VENCIDO',
+        cantidad: 2,
+        nota: 'Vencieron el fin de semana',
+      });
+      await tx.movimientoStock.updateMany({
+        where: { productoId: leche.id, tipo: 'VENCIDO' },
+        data: { creadoEn: hoyHace(60) },
+      });
+
+      // Avisos de "queda poco", para ver la tarjeta Para reponer.
+      for (const [nombre, stockMinimo] of [
+        ['Leche 1 L', 15],
+        ['Yerba 1 kg', 6],
+      ] as const) {
+        await tx.producto.update({
+          where: { id: productos.get(nombre)!.id },
+          data: { stockMinimo },
+        });
+      }
+
       // --- Numeración por fecha, como el talonario ----------------------
       // (Primero se corren todos lejos, para no chocar con el índice único.)
       await tx.$executeRaw`UPDATE ventas SET numero = numero + 1000000 WHERE comercio_id = ${comercio.id} AND numero IS NOT NULL`;
@@ -486,6 +740,7 @@ async function main() {
         data: {
           ultimaVentaNumero: Number(ventas),
           ultimoPagoNumero: Number(pagos),
+          ultimaCompraNumero: numeroCompra,
         },
       });
 

@@ -107,6 +107,10 @@ function Contenido({
         'credito',
         'frecuentes',
         'resumen',
+        'productos',
+        'movimientosStock',
+        'costos',
+        'inventario',
       );
     },
   });

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, Package, Pencil, Plus } from 'lucide-react';
+import { Archive, ArchiveRestore, Boxes, Pencil, Plus } from 'lucide-react';
 import { api } from '../../api/api';
 import type { Producto } from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
@@ -11,29 +12,54 @@ import { Confirmar } from '../../componentes/Confirmar';
 import { Desplegable } from '../../componentes/Desplegable';
 import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
-import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { normalizar, pesos } from '../../utiles/formato';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { FormularioProducto } from './FormularioProducto';
+import { EncabezadoProductos } from './PestanasProductos';
 import { textoGanancia } from '../../utiles/ganancia';
+import { estadoStock, textoStock, VARIANTE_STOCK } from '../../utiles/stock';
+import { VentanaStock } from './VentanaStock';
 import estilos from './Productos.module.css';
 
-type FiltroProductos = 'activos' | 'baja';
+type FiltroProductos = 'activos' | 'reponer' | 'sin-contar' | 'baja';
+
+/** Qué productos entran en cada filtro. */
+function entraEnFiltro(p: Producto, filtro: FiltroProductos): boolean {
+  if (filtro === 'baja') return !p.activo;
+  if (!p.activo) return false;
+  const estado = estadoStock(p);
+  if (filtro === 'reponer') return estado === 'sin-stock' || estado === 'poco';
+  if (filtro === 'sin-contar') return estado === 'sin-contar';
+  return true;
+}
+
+const SIN_RESULTADOS: Record<FiltroProductos, string> = {
+  activos: 'Todavía no cargaste productos.',
+  reponer:
+    'No hay nada para reponer: ningún producto se acabó ni llegó a su mínimo.',
+  'sin-contar': 'Todos los productos tienen el stock contado.',
+  baja: 'No hay productos dados de baja.',
+};
 
 /**
- * La lista de precios. Todos la ven; agregar, cambiar precios y dar de
- * baja requiere el permiso "gestionar productos". Un producto no se borra
- * (las ventas viejas lo nombran): se da de baja y deja de aparecer al
- * vender.
+ * La lista de precios y el stock. Todos la ven; agregar, cambiar precios,
+ * ajustar el stock y dar de baja requiere el permiso "gestionar
+ * productos". Un producto no se borra (las ventas viejas lo nombran): se
+ * da de baja y deja de aparecer al vender.
  */
 export function Productos() {
   const { comercio, puede } = useComercio();
   const avisar = useAvisos();
   const refrescar = useRefrescar();
   const [texto, setTexto] = useState('');
-  const [filtro, setFiltro] = useState<FiltroProductos>('activos');
+  // "Para reponer" de Inicio trae ?ver=reponer.
+  const [parametros] = useSearchParams();
+  const [filtro, setFiltro] = useState<FiltroProductos>(() =>
+    parametros.get('ver') === 'reponer' ? 'reponer' : 'activos',
+  );
   const [editando, setEditando] = useState<Producto | 'nuevo' | null>(null);
+  const [viendoStock, setViendoStock] = useState<Producto | null>(null);
   const [dandoDeBaja, setDandoDeBaja] = useState<Producto | null>(null);
   const puedeGestionar = puede('gestionarProductos');
 
@@ -45,11 +71,13 @@ export function Productos() {
 
   const visibles = useMemo(() => {
     const buscado = normalizar(texto);
-    return (productos.data ?? []).filter(
-      (p) =>
-        p.activo === (filtro === 'activos') &&
-        normalizar(p.nombre).includes(buscado),
+    const filtrados = (productos.data ?? []).filter(
+      (p) => entraEnFiltro(p, filtro) && normalizar(p.nombre).includes(buscado),
     );
+    // Para reponer: los que menos tienen, primero.
+    return filtro === 'reponer'
+      ? filtrados.toSorted((a, b) => (a.stock ?? 0) - (b.stock ?? 0))
+      : filtrados;
   }, [productos.data, filtro, texto]);
 
   const cambiarEstado = useMutation({
@@ -64,17 +92,13 @@ export function Productos() {
           : `${producto.nombre} se dio de baja.`,
       );
       setDandoDeBaja(null);
-      refrescar('productos', 'frecuentes');
+      refrescar('productos', 'frecuentes', 'inventario');
     },
   });
 
   return (
     <>
-      <Encabezado
-        icono={Package}
-        titulo="Productos"
-        bajada="Tu lista de precios"
-      />
+      <EncabezadoProductos />
 
       <section className={estilos.tarjeta} aria-label="Lista de productos">
         <div className={estilos.barra}>
@@ -91,6 +115,8 @@ export function Productos() {
             alCambiar={setFiltro}
             opciones={[
               ['activos', 'Activos'],
+              ['reponer', 'Para reponer'],
+              ['sin-contar', 'Sin contar'],
               ['baja', 'Dados de baja'],
             ]}
           />
@@ -115,11 +141,9 @@ export function Productos() {
         {productos.data && (
           <p className={estilos.cuenta}>
             {visibles.length === 0
-              ? filtro === 'baja'
-                ? 'No hay productos dados de baja.'
-                : texto
-                  ? 'No hay productos con ese nombre.'
-                  : 'Todavía no cargaste productos.'
+              ? texto
+                ? 'No hay productos con ese nombre.'
+                : SIN_RESULTADOS[filtro]
               : `${visibles.length} ${visibles.length === 1 ? 'producto' : 'productos'}`}
           </p>
         )}
@@ -140,10 +164,25 @@ export function Productos() {
               {puedeGestionar && p.activo && p.costo === null && (
                 <Insignia variante="atencion">Falta el costo</Insignia>
               )}
-              {!p.activo && <Insignia variante="neutra">Dado de baja</Insignia>}
+              {p.activo ? (
+                <Insignia variante={VARIANTE_STOCK[estadoStock(p)]}>
+                  {textoStock(p)}
+                </Insignia>
+              ) : (
+                <Insignia variante="neutra">Dado de baja</Insignia>
+              )}
               <span className={estilos.precio}>{pesos(p.precio)}</span>
-              {puedeGestionar && (
-                <span className={estilos.acciones}>
+              <span className={estilos.acciones}>
+                <Boton
+                  variante="fantasma"
+                  tamano="chico"
+                  icono={Boxes}
+                  onClick={() => setViendoStock(p)}
+                  aria-label={`Stock de ${p.nombre}`}
+                >
+                  <span className={estilos.textoAccion}>Stock</span>
+                </Boton>
+                {puedeGestionar && (
                   <Boton
                     variante="fantasma"
                     tamano="chico"
@@ -153,7 +192,9 @@ export function Productos() {
                   >
                     <span className={estilos.textoAccion}>Editar</span>
                   </Boton>
-                  {p.activo ? (
+                )}
+                {puedeGestionar &&
+                  (p.activo ? (
                     <Boton
                       variante="fantasma"
                       tamano="chico"
@@ -179,9 +220,8 @@ export function Productos() {
                     >
                       Reactivar
                     </Boton>
-                  )}
-                </span>
-              )}
+                  ))}
+              </span>
             </li>
           ))}
         </ul>
@@ -191,6 +231,13 @@ export function Productos() {
         <FormularioProducto
           producto={editando === 'nuevo' ? undefined : editando}
           alCerrar={() => setEditando(null)}
+        />
+      )}
+
+      {viendoStock && (
+        <VentanaStock
+          producto={viendoStock}
+          alCerrar={() => setViendoStock(null)}
         />
       )}
 
