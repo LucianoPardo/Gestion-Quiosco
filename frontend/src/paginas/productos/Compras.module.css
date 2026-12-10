@@ -1,0 +1,34 @@
+/* "Cargar compra" y su explicación, arriba de los filtros. */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+
+.ayuda {
+  flex: 1 1 260px;
+  font-size: 0.92rem;
+  color: var(--texto-suave);
+}
+
+/* ----- Detalle ----- */
+
+.cambioPrecio {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--salvia-oscuro);
+}
+
+.quedan {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 600px) {
+  .acciones > a {
+    width: 100%;
+  }
+}

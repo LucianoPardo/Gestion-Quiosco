@@ -153,17 +153,6 @@
   color: var(--terracota);
 }
 
-.paginador {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 6px;
-  font-size: 0.9rem;
-  color: var(--texto-suave);
-}
-
 /* ----- Detalle ----- */
 
 .datosVenta {
@@ -368,16 +357,6 @@
 
   .pestanas {
     display: flex;
-  }
-
-  .paginador span {
-    order: -1;
-    width: 100%;
-    text-align: center;
-  }
-
-  .paginador button {
-    flex: 1;
   }
 
   .pestana {

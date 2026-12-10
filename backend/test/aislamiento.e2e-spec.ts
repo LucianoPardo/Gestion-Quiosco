@@ -33,6 +33,8 @@ describe('Aislamiento entre comercios', () => {
   let ventaA: string;
   let pagoA: string;
   let empleadoA: string;
+  let proveedorA: string;
+  let compraA: string;
   let antesDeA: string;
   const nombresDeA: string[] = [];
 
@@ -47,6 +49,10 @@ describe('Aislamiento entre comercios', () => {
       `/api/comercios/${COMERCIO}/empleados`,
       `/api/comercios/${COMERCIO}/clientes/${clienteA}/credito`,
       `/api/comercios/${COMERCIO}/productos/${productoA}/movimientos`,
+      `/api/comercios/${COMERCIO}/productos/${productoA}/costos`,
+      `/api/comercios/${COMERCIO}/proveedores?incluirInactivos=true`,
+      `/api/comercios/${COMERCIO}/compras`,
+      `/api/comercios/${COMERCIO}/compras/${compraA}`,
     ];
     const partes = [];
     for (const ruta of rutas) {
@@ -114,6 +120,27 @@ describe('Aislamiento entre comercios', () => {
     empleadoA = (
       await lista<{ id: string }[]>(`/api/comercios/${COMERCIO}/empleados`)
     )[0].id;
+    // Una compra de A, con su proveedor.
+    proveedorA = (
+      (
+        await duenoA
+          .post(`/api/comercios/${COMERCIO}/proveedores`)
+          .send({ nombre: 'Distribuidora de Rosa' })
+          .expect(201)
+      ).body as { id: string }
+    ).id;
+    compraA = (
+      (
+        await duenoA
+          .post(`/api/comercios/${COMERCIO}/compras`)
+          .send({
+            proveedorId: proveedorA,
+            items: [{ productoId: productoA, cantidad: 6, costo: '500.00' }],
+          })
+          .expect(201)
+      ).body as { id: string }
+    ).id;
+    nombresDeA.push('Distribuidora de Rosa');
     nombresDeA.push(...clientes.map((c) => c.nombre));
     nombresDeA.push(...productos.map((p) => p.nombre));
     antesDeA = await fotoDeA();
@@ -184,10 +211,30 @@ describe('Aislamiento entre comercios', () => {
           { precio: '1.00' },
         ],
         ['get', `/comercios/${COMERCIO}/productos/${productoA}/movimientos`],
+        ['get', `/comercios/${COMERCIO}/productos/${productoA}/costos`],
         [
           'post',
           `/comercios/${COMERCIO}/productos/${productoA}/ajustes`,
           { motivo: 'CONTEO', cantidad: 0 },
+        ],
+        ['get', `/comercios/${COMERCIO}/proveedores`],
+        ['post', `/comercios/${COMERCIO}/proveedores`, { nombre: 'Intruso' }],
+        [
+          'patch',
+          `/comercios/${COMERCIO}/proveedores/${proveedorA}`,
+          { activo: false },
+        ],
+        ['get', `/comercios/${COMERCIO}/compras`],
+        ['get', `/comercios/${COMERCIO}/compras/${compraA}`],
+        [
+          'post',
+          `/comercios/${COMERCIO}/compras`,
+          { items: [{ productoId: productoA, cantidad: 1, costo: '1.00' }] },
+        ],
+        [
+          'post',
+          `/comercios/${COMERCIO}/compras/${compraA}/anular`,
+          { motivo: MOTIVO },
         ],
         ['get', `/comercios/${COMERCIO}/ventas`],
         [
@@ -263,10 +310,28 @@ describe('Aislamiento entre comercios', () => {
         ['post', `${b}/clientes/${clienteA}/whatsapp/aviso-deuda`],
         ['patch', `${b}/productos/${productoA}`, { precio: '1.00' }],
         ['get', `${b}/productos/${productoA}/movimientos`],
+        ['get', `${b}/productos/${productoA}/costos`],
         [
           'post',
           `${b}/productos/${productoA}/ajustes`,
           { motivo: 'CONTEO', cantidad: 0 },
+        ],
+        ['patch', `${b}/proveedores/${proveedorA}`, { activo: false }],
+        ['get', `${b}/compras/${compraA}`],
+        ['post', `${b}/compras/${compraA}/anular`, { motivo: MOTIVO }],
+        // Cargar una compra con un producto o un proveedor de A.
+        [
+          'post',
+          `${b}/compras`,
+          { items: [{ productoId: productoA, cantidad: 1, costo: '1.00' }] },
+        ],
+        [
+          'post',
+          `${b}/compras`,
+          {
+            proveedorId: proveedorA,
+            items: [{ productoId: productoB, cantidad: 1, costo: '1.00' }],
+          },
         ],
         ['get', `${b}/ventas/${ventaA}`],
         ['post', `${b}/ventas/${ventaA}/anular`, { motivo: MOTIVO }],
@@ -326,6 +391,9 @@ describe('Aislamiento entre comercios', () => {
       `${b}/pagos?clienteId=${clienteA}`,
       `${b}/empleados`,
       `${b}/resumen`,
+      `${b}/proveedores?incluirInactivos=true`,
+      `${b}/compras`,
+      `${b}/compras?proveedorId=${proveedorA}`,
       '/api/auth/yo',
       '/api/mi-cuenta/comercios',
     ]) {
@@ -382,6 +450,8 @@ describe('Aislamiento entre comercios', () => {
       ventaA,
       pagoA,
       empleadoA,
+      proveedorA,
+      compraA,
     ]) {
       expect(codigo).toMatch(/^[0-9a-f]{12}$/);
     }

@@ -109,6 +109,7 @@ function Contenido({
         'resumen',
         'productos',
         'movimientosStock',
+        'costos',
       );
     },
   });

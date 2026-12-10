@@ -11,6 +11,7 @@ const CAMPOS_COMERCIO = {
   idPublico: true,
   nombre: true,
   direccion: true,
+  metodoCosto: true,
   creadoEn: true,
 } as const;
 
@@ -48,7 +49,11 @@ export class ComerciosService {
         select: CAMPOS_COMERCIO,
       });
       const cambios = diferencias(
-        { nombre: actual.nombre, direccion: actual.direccion },
+        {
+          nombre: actual.nombre,
+          direccion: actual.direccion,
+          metodoCosto: actual.metodoCosto,
+        },
         datos,
       );
       if (!cambios) return aRespuesta(actual);

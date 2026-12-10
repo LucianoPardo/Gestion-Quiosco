@@ -206,7 +206,9 @@ export function FormularioProducto({
               ganancia ??
               (producto && producto.costo === null && costo === ''
                 ? 'Este producto todavía no tiene costo: cargalo.'
-                : 'Lo que te cuesta a vos: con eso se calcula la ganancia.')
+                : producto
+                  ? 'Lo que te cuesta a vos. Se actualiza solo con cada compra que cargás.'
+                  : 'Lo que te cuesta a vos: con eso se calcula la ganancia.')
             }
             required
           />

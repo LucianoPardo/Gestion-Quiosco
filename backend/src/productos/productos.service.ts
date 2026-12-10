@@ -8,6 +8,8 @@ import type {
   ProductoRespuesta,
 } from './productos.schemas.js';
 import { nuevoIdPublico } from '../comun/id-publico.js';
+import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
+import { registrarAjuste } from '../stock/movimientos-stock.js';
 import {
   aRespuestaProducto as aRespuesta,
   CAMPOS_PRODUCTO,
@@ -53,27 +55,26 @@ export class ProductosService {
           nombre: datos.nombre,
           precio: datos.precio,
           costo: datos.costo,
-          // Sin stock, queda "sin contar" (null) hasta que se cuente.
-          stock: datos.stock,
+          costoPromedio: datos.costo,
+          // Queda "sin contar" (null) hasta que se cuente.
           stockMinimo: datos.stockMinimo,
           creadoPorId: usuarioId,
         },
         select: CAMPOS_PRODUCTO,
       });
       if (datos.stock !== undefined) {
-        // Lo que había al cargarlo también queda en el libro.
-        await tx.movimientoStock.create({
-          data: {
-            comercioId,
-            productoId: fila.id,
-            tipo: 'PRIMER_CONTEO',
-            cantidad: datos.stock,
-            stockResultante: datos.stock,
-            creadoPorId: usuarioId,
-          },
+        // Lo que había al cargarlo es su primer conteo: queda en el libro
+        // y es su primera tanda.
+        await registrarAjuste(tx, {
+          comercioId,
+          productoId: fila.id,
+          usuarioId,
+          motivo: 'CONTEO',
+          cantidad: datos.stock,
+          nota: null,
         });
       }
-      const producto = aRespuesta(fila);
+      const producto = aRespuesta({ ...fila, stock: datos.stock ?? null });
       await registrarAuditoria(tx, {
         comercioId,
         usuarioId,
@@ -89,7 +90,7 @@ export class ProductosService {
         },
       });
       return producto;
-    });
+    }, TX_CON_BLOQUEO);
   }
 
   /**
@@ -125,9 +126,19 @@ export class ProductosService {
       );
       if (!cambios) return actual;
 
+      // Un costo cargado a mano también es el promedio, mientras el
+      // producto no tenga compras (con compras, el promedio sale de ellas).
+      const conPromedio =
+        cambios.despues.costo !== undefined &&
+        (await tx.compraItem.count({
+          where: { productoId, compra: { estado: 'ACTIVA' } },
+        })) === 0;
       const actualizada = await tx.producto.update({
         where: { id: productoId },
-        data: cambios.despues,
+        data: {
+          ...cambios.despues,
+          ...(conPromedio ? { costoPromedio: cambios.despues.costo } : {}),
+        },
         select: CAMPOS_PRODUCTO,
       });
       await registrarAuditoria(tx, {

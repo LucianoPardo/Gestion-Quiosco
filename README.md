@@ -6,7 +6,8 @@ cada cliente, registrar los pagos y decidir a quién se le fía y hasta cuánto.
 
 Proyecto académico individual. Versión 2: a la primera (el MVP) le suma avisos
 por WhatsApp y el costo y la ganancia de cada venta. La versión 3, en curso,
-suma el inventario: ya está el stock de cada producto.
+suma el inventario: ya están el stock de cada producto y las compras a los
+proveedores.
 
 ## Qué se puede hacer
 
@@ -66,15 +67,44 @@ Lo nuevo de la versión 3 (en curso):
   negativo, en rojo, para revisarlo.
 - Los productos que ya existían arrancan "sin contar", hasta que se cuentan
   por primera vez.
+- **Compras de mercadería**, en Productos → Compras: se carga cada factura con
+  su proveedor (o "sin proveedor", para el súper o el mayorista), y cada
+  producto en unidades o en cajas ("2 cajas de 12 a $6.000" son 24 a $500). La
+  app recuerda cuántas trae la caja de cada producto. Al guardar, suma al
+  stock y el costo del producto pasa a ser el de esa compra.
+- **Aviso de ganancia** al cargar la compra: si un producto llega más caro,
+  muestra cuánto se gana ahora con el mismo precio ("antes 60%, ahora 14%") y
+  ofrece subir el precio para seguir ganando lo mismo.
+- **Proveedores**, en Productos → Proveedores: nombre, teléfono y una nota. No
+  se borran: se dan de baja.
+- **Anular una compra** si se cargó mal: el stock baja todo lo que había
+  entrado (aunque ya se haya vendido parte, y puede quedar en negativo) y las
+  ventas ya hechas no cambian.
+- **Cómo se calcula el costo de lo vendido**, a elección del dueño en
+  Configuración. Si tenías 10 alfajores que costaron $500 y comprás 10 más a
+  $700:
+  - **PEPS** (lo primero que entra es lo primero que sale, el que viene
+    elegido): los primeros 10 que vendas cuestan $500 y los siguientes $700.
+  - **Promedio ponderado:** todos cuestan $600.
+
+  La app lleva siempre las dos cuentas, así que cambiar de método es
+  inmediato. Cada venta guarda su costo: las ya hechas no cambian.
+- **Tandas**: cada renglón de una compra es una tanda, y las ventas sacan
+  siempre de la más vieja (con cualquiera de los dos métodos). En la ventana
+  "Stock" se ve lo que queda de cada tanda y los tres costos: el de la última
+  compra (lo que sale reponerlo), el promedio y el de lo próximo que sale.
+- Compras, proveedores y costos los ve solo quien tiene el permiso de manejar
+  productos.
 
 El descuento del stock va en la misma operación que la venta: o se guardan las
 dos cosas o ninguna. Por eso no usa el patrón Observer, como los avisos por
 WhatsApp: si el WhatsApp falla la venta queda bien, pero si fallara el
 descuento, el stock quedaría mal.
 
-Lo que falta de la versión 3: las compras y los proveedores (con el costo por
-PEPS o por promedio, a elección de cada comercio) y los números para el
-contador.
+Lo que falta de la versión 3: los números para el contador (cuánta plata hay
+en mercadería, compras contra ventas del mes, cuánto tarda en venderse cada
+producto y la mercadería parada). Llevar lo que se le debe a cada proveedor
+queda para más adelante.
 
 Funciona en la compu, en la tablet y en el celular.
 
@@ -162,7 +192,8 @@ npm run start:dev
 
 `db:seed` carga lo mínimo (lo que usan las pruebas). `db:demo` suma datos para
 mostrar la app con vida: más productos, clientes con tres semanas de compras,
-fiados y pagos, y una cuenta de cliente lista para usar.
+fiados y pagos, una cuenta de cliente lista para usar, y dos proveedores con
+cuatro compras (que dejan productos con stock, costo y tandas).
 
 La API queda en <http://localhost:3000/api>, y su documentación interactiva
 (Swagger) en <http://localhost:3000/api/docs>.
@@ -272,9 +303,9 @@ que esperar un minuto.
 
 | Dónde      | Comando            | Qué prueba |
 |------------|--------------------|------------|
-| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, stock, formato de las fotos… |
+| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, stock, tandas, PEPS y promedio, formato de las fotos… |
 | `backend`  | `npm run test:e2e` | La API completa, como la usa el front, contra la base `gestion_quiosco_test` (la vacía y la recarga en cada corrida; tarda unos 10 minutos) |
-| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, stock, recorte de la foto, mensajes de error… |
+| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, stock, compras en cajas y aviso de ganancia, recorte de la foto, mensajes de error… |
 
 En las dos carpetas, `npm run lint` revisa el código y `npm run build` arma la
 versión final.
@@ -286,7 +317,7 @@ versión final.
 | Singleton | Creacional | [backend/src/prisma/prisma.service.ts](backend/src/prisma/prisma.service.ts) | Una sola conexión a la base, compartida por toda la API (Nest crea una única instancia y se la pasa a quien la necesite). |
 | Adapter | Estructural | [backend/src/prisma/adaptador-mysql.ts](backend/src/prisma/adaptador-mysql.ts), [backend/src/comun/permisos.ts](backend/src/comun/permisos.ts) y [backend/src/whatsapp/whatsapp-cloud-api.ts](backend/src/whatsapp/whatsapp-cloud-api.ts) | Traducir entre dos formas distintas de lo mismo: la dirección de la base al formato del conector de MySQL, las columnas de permisos de la tabla a los permisos que usa la API, y el pedido "mandale esta plantilla a este número" al formato de la API de WhatsApp de Meta. |
 | Facade | Estructural | [frontend/src/api/api.ts](frontend/src/api/api.ts) | Todas las llamadas a la API en un solo lugar: las pantallas piden "los clientes" o "registrar una venta" sin saber direcciones ni detalles de la conexión. |
-| Strategy | De comportamiento | [backend/src/ventas/tipos-venta/](backend/src/ventas/tipos-venta/) | Cada tipo de venta (al contado o fiada) tiene sus propias reglas para registrarse y para anularse. El servicio de ventas usa la que corresponde sin llenarse de "si es fiado…". |
+| Strategy | De comportamiento | [backend/src/ventas/tipos-venta/](backend/src/ventas/tipos-venta/) y [backend/src/stock/costeo/](backend/src/stock/costeo/) | Cada tipo de venta (al contado o fiada) tiene sus propias reglas para registrarse y para anularse. El servicio de ventas usa la que corresponde sin llenarse de "si es fiado…". Lo mismo con el costo de lo vendido: PEPS y promedio son dos estrategias, y la venta usa la que eligió el comercio sin saber cuál es (como el GPS, que calcula "la más rápida" o "sin peajes" y el viaje es el mismo). |
 | Observer | De comportamiento | [backend/src/comun/eventos.ts](backend/src/comun/eventos.ts) y [backend/src/whatsapp/comprobantes-whatsapp.ts](backend/src/whatsapp/comprobantes-whatsapp.ts) | Ventas y pagos anuncian "se registró una venta" o "se registró un pago" sin saber quién escucha. El comprobante por WhatsApp está suscripto y sale solo. Se puede sumar otro aviso sin tocar ventas ni pagos, y si WhatsApp falla, la venta queda guardada igual. |
 | Carga diferida (Lazy Load) | De rendimiento | [frontend/src/App.tsx](frontend/src/App.tsx) | Cada pantalla se baja recién la primera vez que alguien entra a ella, en lugar de bajar toda la app junta al abrirla. |
 

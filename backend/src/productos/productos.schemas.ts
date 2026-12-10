@@ -65,5 +65,7 @@ export interface ProductoRespuesta {
   stock: number | null;
   /** Avisar "queda poco" desde estas unidades; null = sin aviso. */
   stockMinimo: number | null;
+  /** Cuántas trae su caja (de la última compra en cajas), o null. */
+  unidadesPorCaja: number | null;
   activo: boolean;
 }

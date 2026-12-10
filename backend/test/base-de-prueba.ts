@@ -42,7 +42,12 @@ export const COMERCIO = 'a1a1a1a1a1a1';
 
 const TABLAS = [
   'mensajes_whatsapp',
+  'consumos_tanda',
+  'tandas',
   'movimientos_stock',
+  'compra_items',
+  'compras',
+  'proveedores',
   'auditoria',
   'venta_items',
   'pagos',

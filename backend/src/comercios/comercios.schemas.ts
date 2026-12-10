@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MetodoCosto } from '../generated/prisma/enums.js';
 import {
   MENSAJE_SIN_CAMBIOS,
   textoOpcionalSchema,
@@ -14,6 +15,11 @@ export const modificarComercioSchema = z
     direccion: textoOpcionalSchema(200)
       .optional()
       .meta({ example: 'Av. Siempre Viva 742' }),
+    metodoCosto: z.enum(['PEPS', 'PROMEDIO']).optional().meta({
+      description:
+        'Qué costo se anota en cada venta: PEPS (el de la tanda de donde sale) o PROMEDIO. Las ventas ya hechas no cambian.',
+      example: 'PEPS',
+    }),
   })
   .refine(tieneAlgunCampo, MENSAJE_SIN_CAMBIOS);
 export type ModificarComercio = z.infer<typeof modificarComercioSchema>;
@@ -24,5 +30,7 @@ export interface ComercioRespuesta {
   id: string;
   nombre: string;
   direccion: string | null;
+  /** Qué costo se anota en cada venta: PEPS o PROMEDIO. */
+  metodoCosto: MetodoCosto;
   creadoEn: Date;
 }

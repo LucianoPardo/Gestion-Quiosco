@@ -1,6 +1,6 @@
 # Gestión Quiosco — Backend
 
-API de Gestión Quiosco: ventas, clientes, cuentas corrientes y stock para pequeños comercios.
+API de Gestión Quiosco: ventas, clientes, cuentas corrientes, stock y compras a proveedores para pequeños comercios.
 
 **Tecnologías:** NestJS 12 · Prisma 7 · MySQL 9 · TypeScript · Zod
 

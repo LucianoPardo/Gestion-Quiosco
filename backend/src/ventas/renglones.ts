@@ -15,6 +15,8 @@ export interface RenglonNuevo {
   /**
    * El costo del producto en este momento, para la ganancia (como el
    * precio, queda fijo). null o ausente: renglón libre o sin costo cargado.
+   * Al guardar la venta se reemplaza por el del método del comercio (PEPS
+   * o promedio): ver descontarPorVenta en src/stock/movimientos-stock.ts.
    */
   costoUnitario?: Prisma.Decimal | null;
   cantidad: number;

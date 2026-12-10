@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, History } from 'lucide-react';
+import { ChevronRight, History } from 'lucide-react';
 import { api } from '../../api/api';
 import type {
   Cliente,
@@ -17,6 +17,7 @@ import { Cargando } from '../../componentes/Cargando';
 import { Desplegable } from '../../componentes/Desplegable';
 import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
+import { Paginador } from '../../componentes/Paginador';
 import { SelectorCliente } from '../../componentes/SelectorCliente';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
@@ -360,45 +361,5 @@ function ResultadosPagos({ filtros, pagina, setPagina }: PropsResultados) {
         <DetallePago pago={abierto} alCerrar={() => setAbierto(null)} />
       )}
     </section>
-  );
-}
-
-function Paginador({
-  pagina,
-  totalPaginas,
-  total,
-  alCambiar,
-}: {
-  pagina: number;
-  totalPaginas: number;
-  total: number;
-  alCambiar: (pagina: number) => void;
-}) {
-  if (total === 0) return null;
-  return (
-    <nav className={estilos.paginador} aria-label="Páginas">
-      <Boton
-        variante="suave"
-        tamano="chico"
-        icono={ChevronLeft}
-        disabled={pagina <= 1}
-        onClick={() => alCambiar(pagina - 1)}
-      >
-        Anterior
-      </Boton>
-      <span>
-        Página {pagina} de {Math.max(totalPaginas, 1)} · {total}{' '}
-        {total === 1 ? 'resultado' : 'resultados'}
-      </span>
-      <Boton
-        variante="suave"
-        tamano="chico"
-        iconoDerecha={ChevronRight}
-        disabled={pagina >= totalPaginas}
-        onClick={() => alCambiar(pagina + 1)}
-      >
-        Siguiente
-      </Boton>
-    </nav>
   );
 }

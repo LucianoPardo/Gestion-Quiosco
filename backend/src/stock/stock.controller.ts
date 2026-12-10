@@ -11,6 +11,7 @@ import {
   ajusteStockSchema,
   filtroMovimientosSchema,
   type AjusteStock,
+  type CostosDeProducto,
   type FiltroMovimientos,
   type MovimientoStockRespuesta,
 } from './stock.schemas.js';
@@ -24,7 +25,7 @@ export class StockController {
   @ApiOperation({
     summary: 'Movimientos del stock de un producto',
     description:
-      'El libro de entradas y salidas, del más nuevo al más viejo: ventas, anulaciones, conteos y ajustes. Cualquier miembro del comercio.',
+      'El libro de entradas y salidas, del más nuevo al más viejo: ventas, compras, anulaciones, conteos y ajustes. Cualquier miembro del comercio.',
   })
   @PermisoComercio('ver')
   @Get('movimientos')
@@ -34,6 +35,20 @@ export class StockController {
     @Query({ schema: filtroMovimientosSchema }) filtro: FiltroMovimientos,
   ): Promise<Pagina<MovimientoStockRespuesta>> {
     return this.stock.movimientos(comercioId, productoId, filtro);
+  }
+
+  @ApiOperation({
+    summary: 'Costos y tandas de un producto',
+    description:
+      'El costo de la última compra, el promedio y lo próximo que sale por PEPS, y las tandas con unidades (de la más vieja a la más nueva). Muestra costos: requiere el permiso "gestionar productos".',
+  })
+  @PermisoComercio('gestionarProductos')
+  @Get('costos')
+  costos(
+    @IdComercio() comercioId: number,
+    @IdProducto() productoId: number,
+  ): Promise<CostosDeProducto> {
+    return this.stock.costos(comercioId, productoId);
   }
 
   @ApiOperation({

@@ -1,14 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  Archive,
-  ArchiveRestore,
-  Boxes,
-  Package,
-  Pencil,
-  Plus,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, Boxes, Pencil, Plus } from 'lucide-react';
 import { api } from '../../api/api';
 import type { Producto } from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
@@ -19,11 +12,11 @@ import { Confirmar } from '../../componentes/Confirmar';
 import { Desplegable } from '../../componentes/Desplegable';
 import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
-import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { normalizar, pesos } from '../../utiles/formato';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { FormularioProducto } from './FormularioProducto';
+import { EncabezadoProductos } from './PestanasProductos';
 import { textoGanancia } from '../../utiles/ganancia';
 import { estadoStock, textoStock, VARIANTE_STOCK } from '../../utiles/stock';
 import { VentanaStock } from './VentanaStock';
@@ -105,11 +98,7 @@ export function Productos() {
 
   return (
     <>
-      <Encabezado
-        icono={Package}
-        titulo="Productos"
-        bajada="Tu lista de precios y el stock"
-      />
+      <EncabezadoProductos />
 
       <section className={estilos.tarjeta} aria-label="Lista de productos">
         <div className={estilos.barra}>

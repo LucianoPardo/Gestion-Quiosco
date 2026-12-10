@@ -10,6 +10,7 @@ const alfajor: Producto = {
   costo: null,
   stock: null,
   stockMinimo: null,
+  unidadesPorCaja: null,
   activo: true,
 };
 const chicle: Producto = {
@@ -19,6 +20,7 @@ const chicle: Producto = {
   costo: null,
   stock: null,
   stockMinimo: null,
+  unidadesPorCaja: null,
   activo: false,
 };
 

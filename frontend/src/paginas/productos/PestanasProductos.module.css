@@ -1,0 +1,50 @@
+/* Como las pestañas del Historial, pero son enlaces (cada una tiene su
+   dirección: se puede volver con "atrás" o guardar el enlace). */
+
+.pestanas {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: var(--radio-pildora);
+  background: var(--durazno);
+}
+
+.pestana {
+  padding: 9px 26px;
+  border-radius: var(--radio-pildora);
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: 1.02rem;
+  color: var(--cafe);
+  text-decoration: none;
+}
+
+.pestana:hover {
+  background: var(--durazno-claro);
+}
+
+.pestanaActiva,
+.pestanaActiva:hover {
+  background: var(--terracota);
+  color: var(--blanco);
+}
+
+@media (max-width: 700px) {
+  .pestanas {
+    display: flex;
+  }
+
+  .pestana {
+    flex: 1;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .pestana {
+    flex: 1 1 auto;
+    padding: 9px 12px;
+    white-space: nowrap;
+  }
+}

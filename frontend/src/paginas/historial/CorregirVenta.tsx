@@ -142,6 +142,7 @@ function Formulario({
         'resumen',
         'productos',
         'movimientosStock',
+        'costos',
       );
       alCorregir(nueva);
     },

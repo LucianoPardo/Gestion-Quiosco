@@ -6,29 +6,36 @@ import type {
   CambiosComercio,
   CambiosEmpleado,
   CambiosProducto,
+  CambiosProveedor,
   Cliente,
   Codigo,
   CodigoPersonal,
   Comercio,
   ComercioDelCliente,
+  CompraDeMercaderia,
+  CompraDeMercaderiaDetalle,
   CompraDetalle,
   CorregirVenta,
+  CostosDeProducto,
   Credito,
   CuentaCorriente,
   CuentaPorCodigo,
   Empleado,
   FijarCredito,
+  FiltroCompras,
   FiltroFechas,
   FiltroListado,
   FiltroPagos,
   FiltroVentas,
   MensajeWhatsapp,
   MovimientoStock,
+  NuevaCompra,
   NuevaVenta,
   NuevoCliente,
   NuevoEmpleado,
   NuevoPago,
   NuevoProducto,
+  NuevoProveedor,
   Pagina,
   Pago,
   PagoAnulado,
@@ -37,6 +44,7 @@ import type {
   Perfil,
   Producto,
   ProductoFrecuente,
+  Proveedor,
   RegistroCliente,
   RegistroDueno,
   Resumen,
@@ -130,6 +138,59 @@ export const api = {
         'POST',
         `/comercios/${comercioId}/productos/${productoId}/ajustes`,
         { cuerpo: datos },
+      ),
+    /** Costo de la última compra, promedio, próximo PEPS y las tandas. */
+    costos: (comercioId: Codigo, productoId: Codigo) =>
+      pedir<CostosDeProducto>(
+        'GET',
+        `/comercios/${comercioId}/productos/${productoId}/costos`,
+      ),
+  },
+
+  proveedores: {
+    listar: (comercioId: Codigo, filtro: FiltroListado = {}) =>
+      pedir<Proveedor[]>('GET', `/comercios/${comercioId}/proveedores`, {
+        consulta: { ...filtro },
+      }),
+    crear: (comercioId: Codigo, datos: NuevoProveedor) =>
+      pedir<Proveedor>('POST', `/comercios/${comercioId}/proveedores`, {
+        cuerpo: datos,
+      }),
+    modificar: (
+      comercioId: Codigo,
+      proveedorId: Codigo,
+      cambios: CambiosProveedor,
+    ) =>
+      pedir<Proveedor>(
+        'PATCH',
+        `/comercios/${comercioId}/proveedores/${proveedorId}`,
+        { cuerpo: cambios },
+      ),
+  },
+
+  compras: {
+    listar: (comercioId: Codigo, filtro: FiltroCompras = {}) =>
+      pedir<Pagina<CompraDeMercaderia>>(
+        'GET',
+        `/comercios/${comercioId}/compras`,
+        { consulta: { ...filtro } },
+      ),
+    obtener: (comercioId: Codigo, compraId: Codigo) =>
+      pedir<CompraDeMercaderiaDetalle>(
+        'GET',
+        `/comercios/${comercioId}/compras/${compraId}`,
+      ),
+    registrar: (comercioId: Codigo, compra: NuevaCompra) =>
+      pedir<CompraDeMercaderiaDetalle>(
+        'POST',
+        `/comercios/${comercioId}/compras`,
+        { cuerpo: compra },
+      ),
+    anular: (comercioId: Codigo, compraId: Codigo, motivo: string) =>
+      pedir<CompraDeMercaderiaDetalle>(
+        'POST',
+        `/comercios/${comercioId}/compras/${compraId}/anular`,
+        { cuerpo: { motivo } },
       ),
   },
 

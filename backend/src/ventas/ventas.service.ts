@@ -378,13 +378,20 @@ export class VentasService {
       select: CAMPOS_DETALLE,
     });
     // El stock baja en la misma transacción: o se guardan las dos cosas o
-    // ninguna.
-    await descontarPorVenta(tx, {
+    // ninguna. De ahí sale el costo de cada producto, según el método del
+    // comercio (PEPS o promedio), y queda fijo en sus renglones (regla 6).
+    const costos = await descontarPorVenta(tx, {
       comercioId,
       ventaId: venta.id,
       usuarioId,
       renglones,
     });
+    for (const [productoId, costoUnitario] of costos) {
+      await tx.ventaItem.updateMany({
+        where: { ventaId: venta.id, productoId },
+        data: { costoUnitario },
+      });
+    }
     await registrarAuditoria(tx, {
       comercioId,
       usuarioId,

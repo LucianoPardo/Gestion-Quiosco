@@ -157,6 +157,8 @@ export interface Producto {
   stock: number | null;
   /** Avisar "queda poco" desde estas unidades; null = sin aviso. */
   stockMinimo: number | null;
+  /** Cuántas trae la caja con que se compra (lo recuerda de la última). */
+  unidadesPorCaja: number | null;
   activo: boolean;
 }
 
@@ -164,6 +166,8 @@ export interface Producto {
 export type TipoMovimientoStock =
   | 'VENTA'
   | 'ANULACION_VENTA'
+  | 'COMPRA'
+  | 'ANULACION_COMPRA'
   | 'PRIMER_CONTEO'
   | 'CONTEO'
   | 'ROTURA'
@@ -182,6 +186,33 @@ export interface MovimientoStock {
   creadoPor: PersonaResumen;
   /** La venta que lo causó, o null. */
   venta: { id: Codigo; numero: number | null } | null;
+  /** La compra que lo causó, o null. */
+  compra: { id: Codigo; numero: number } | null;
+}
+
+/** Cómo se calcula el costo de lo que se vende (lo elige el dueño). */
+export type MetodoCosto = 'PEPS' | 'PROMEDIO';
+
+/** Una tanda: lo que entró junto y al mismo costo (y cuánto queda). */
+export interface Tanda {
+  origen: 'INICIAL' | 'COMPRA' | 'CONTEO' | 'AJUSTE';
+  cantidad: number;
+  restante: number;
+  costoUnitario: string | null;
+  creadoEn: string;
+  compra: { id: Codigo; numero: number; proveedor: string | null } | null;
+}
+
+/** Los costos de un producto: se llevan los dos métodos siempre. */
+export interface CostosDeProducto {
+  /** El que eligió el comercio para sus ventas. */
+  metodo: MetodoCosto;
+  costoUltimaCompra: string | null;
+  costoPromedio: string | null;
+  /** Lo que cuesta lo próximo que sale por PEPS (la tanda más vieja). */
+  costoProximaSalida: string | null;
+  /** Las tandas con unidades, de la más vieja a la más nueva. */
+  tandas: Tanda[];
 }
 
 /**
@@ -506,12 +537,117 @@ export interface Comercio {
   id: Codigo;
   nombre: string;
   direccion: string | null;
+  metodoCosto: MetodoCosto;
   creadoEn: string;
 }
 
 export interface CambiosComercio {
   nombre?: string;
   direccion?: string | null;
+  metodoCosto?: MetodoCosto;
+}
+
+// ---------------------------------------------------------------------
+// Compras de mercadería y proveedores
+// ---------------------------------------------------------------------
+
+export interface Proveedor {
+  id: Codigo;
+  nombre: string;
+  telefono: string | null;
+  nota: string | null;
+  activo: boolean;
+}
+
+export interface NuevoProveedor {
+  nombre: string;
+  telefono?: string | null;
+  nota?: string | null;
+}
+
+export interface CambiosProveedor extends Partial<NuevoProveedor> {
+  /** false = dar de baja; true = reactivar. */
+  activo?: boolean;
+}
+
+export type PresentacionCompra = 'UNIDAD' | 'CAJA';
+
+/** Un renglón de la factura: en unidades o en cajas. */
+export interface RenglonCompraNuevo {
+  productoId: Codigo;
+  presentacion: PresentacionCompra;
+  /** Unidades o cajas, según la presentación. */
+  cantidad: number;
+  /** Solo en cajas. */
+  unidadesPorCaja?: number;
+  /** Lo que se pagó por cada unidad o por cada caja. */
+  costo: string;
+  /** Para subir el precio de venta al cargarla. */
+  nuevoPrecio?: string;
+}
+
+export interface NuevaCompra {
+  proveedorId?: Codigo | null;
+  /** "AAAA-MM-DD"; sin indicar, hoy. */
+  fecha?: string;
+  numeroFactura?: string;
+  nota?: string;
+  items: RenglonCompraNuevo[];
+}
+
+/**
+ * Una compra de mercadería a un proveedor, en un listado. (No confundir
+ * con CompraDetalle, que es una venta vista por el cliente.)
+ */
+export interface CompraDeMercaderia {
+  id: Codigo;
+  numero: number;
+  /** Día de la factura: "AAAA-MM-DD". */
+  fecha: string;
+  proveedor: { id: Codigo; nombre: string } | null;
+  numeroFactura: string | null;
+  total: string;
+  estado: EstadoOperacion;
+  /** "Alfajor x24, Chicle x40" */
+  descripcion: string;
+  creadoEn: string;
+  cargadaPor: PersonaResumen;
+}
+
+export interface RenglonCompra {
+  productoId: Codigo;
+  descripcion: string;
+  presentacion: PresentacionCompra;
+  cantidad: number;
+  unidadesPorCaja: number | null;
+  costo: string;
+  /** Unidades que entraron. */
+  unidades: number;
+  /** Lo que costó cada unidad. */
+  costoUnitario: string;
+  subtotal: string;
+  /** Si se subió el precio al cargarla: el de antes y el nuevo. */
+  precioAnterior: string | null;
+  precioNuevo: string | null;
+  /** Cuántas quedan de las que entraron. */
+  quedan: number;
+}
+
+export interface CompraDeMercaderiaDetalle extends CompraDeMercaderia {
+  nota: string | null;
+  items: RenglonCompra[];
+  anulacion: {
+    anuladaEn: string;
+    anuladaPor: PersonaResumen;
+    motivo: string | null;
+  } | null;
+}
+
+export interface FiltroCompras extends FiltroFechas {
+  proveedorId?: Codigo;
+  estado?: EstadoOperacion;
+  pagina?: number;
+  porPagina?: number;
 }
 
 export interface Empleado {

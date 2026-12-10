@@ -141,6 +141,34 @@ const rutas = createBrowserRouter([
                     ),
                   },
                   {
+                    // Compras y proveedores muestran costos: solo quien
+                    // maneja los productos.
+                    element: <ConPermiso permiso="gestionarProductos" />,
+                    children: [
+                      {
+                        path: 'productos/compras',
+                        ...pantalla(
+                          'Compras',
+                          () => import('./paginas/productos/Compras'),
+                        ),
+                      },
+                      {
+                        path: 'productos/compras/nueva',
+                        ...pantalla(
+                          'CargarCompra',
+                          () => import('./paginas/productos/CargarCompra'),
+                        ),
+                      },
+                      {
+                        path: 'productos/proveedores',
+                        ...pantalla(
+                          'Proveedores',
+                          () => import('./paginas/productos/Proveedores'),
+                        ),
+                      },
+                    ],
+                  },
+                  {
                     path: 'pagos',
                     ...pantalla(
                       'PagosYCuentas',

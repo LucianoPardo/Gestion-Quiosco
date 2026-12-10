@@ -3,7 +3,13 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Save } from 'lucide-react';
 import { api } from '../../api/api';
 import { ErrorApi } from '../../api/cliente-http';
-import type { AjusteStock, MovimientoStock, Producto } from '../../api/tipos';
+import type {
+  AjusteStock,
+  CostosDeProducto,
+  MovimientoStock,
+  Producto,
+  Tanda,
+} from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
 import { Boton } from '../../componentes/Boton';
 import { Campo } from '../../componentes/Campo';
@@ -13,7 +19,7 @@ import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
-import { fechaYHora } from '../../utiles/formato';
+import { fechaYHora, pesos } from '../../utiles/formato';
 import {
   estadoStock,
   leerUnidades,
@@ -43,6 +49,9 @@ const MOTIVOS: Record<Motivo, { opcion: string; pregunta: string }> = {
  * sacar lo que se rompió o venció (solo con el permiso "gestionar
  * productos") y el libro con cada movimiento. El stock nunca se escribe
  * a mano sin dejar rastro: cada cambio queda anotado con quién y por qué.
+ *
+ * Quien maneja los productos ve además lo que cuesta: el de la última
+ * compra, el promedio y el de lo próximo que sale (las tandas).
  */
 export function VentanaStock({
   producto: inicial,
@@ -78,6 +87,8 @@ export function VentanaStock({
           <p className={estilos.detalleEstado}>{explicacionEstado(producto)}</p>
         </div>
 
+        {puede('gestionarProductos') && <Costos productoId={producto.id} />}
+
         {puede('gestionarProductos') && (
           <FormularioAjuste
             key={ajustes}
@@ -104,8 +115,8 @@ export function VentanaStock({
           {movimientos.data &&
             (movimientos.data.total === 0 ? (
               <p className={estilos.vacio}>
-                Todavía no hay movimientos: se anotan al contar, al vender y al
-                sacar lo que se rompió o venció.
+                Todavía no hay movimientos: se anotan al contar, al vender, al
+                cargar una compra y al sacar lo que se rompió o venció.
               </p>
             ) : (
               <>
@@ -185,7 +196,7 @@ function FormularioAjuste({
       avisar(
         `${actualizado.nombre}: ${textoStock(actualizado).toLowerCase()}.`,
       );
-      refrescar('productos', 'movimientosStock', 'resumen');
+      refrescar('productos', 'movimientosStock', 'costos', 'resumen');
       alGuardar(actualizado);
     },
   });
@@ -297,11 +308,16 @@ function FormularioAjuste({
 /** Qué dice cada renglón del libro. */
 function descripcion(m: MovimientoStock): string {
   const numero = m.venta?.numero ? ` #${m.venta.numero}` : '';
+  const compra = m.compra ? ` #${m.compra.numero}` : '';
   switch (m.tipo) {
     case 'VENTA':
       return `Venta${numero}`;
     case 'ANULACION_VENTA':
       return `Anulación de la venta${numero}`;
+    case 'COMPRA':
+      return `Compra${compra}`;
+    case 'ANULACION_COMPRA':
+      return `Anulación de la compra${compra}`;
     case 'PRIMER_CONTEO':
       return 'Primer conteo';
     case 'CONTEO':
@@ -338,4 +354,102 @@ function Movimiento({ movimiento: m }: { movimiento: MovimientoStock }) {
       </span>
     </li>
   );
+}
+
+/** Cómo se llama cada método, para la ventana. */
+const NOMBRE_METODO = {
+  PEPS: 'PEPS (lo primero que entra es lo primero que sale)',
+  PROMEDIO: 'promedio ponderado',
+} as const;
+
+/**
+ * Los tres costos del producto y sus tandas. El que usa el comercio para
+ * sus ventas va marcado.
+ */
+function Costos({ productoId }: { productoId: Producto['id'] }) {
+  const { comercio } = useComercio();
+  const costos = useQuery({
+    queryKey: ['costos', comercio.id, productoId],
+    queryFn: () => api.productos.costos(comercio.id, productoId),
+  });
+
+  if (costos.isPending) return <Cargando />;
+  if (costos.isError) {
+    return (
+      <MensajeError error={costos.error} reintentar={() => costos.refetch()} />
+    );
+  }
+  const datos: CostosDeProducto = costos.data;
+  const valores = [
+    ['Última compra', datos.costoUltimaCompra, false],
+    ['Promedio', datos.costoPromedio, datos.metodo === 'PROMEDIO'],
+    ['Lo próximo que sale', datos.costoProximaSalida, datos.metodo === 'PEPS'],
+  ] as const;
+
+  return (
+    <section aria-labelledby="titulo-costos" className={estilos.costos}>
+      <h3 id="titulo-costos" className={estilos.subtitulo}>
+        Lo que te cuesta cada uno
+      </h3>
+      <dl className={estilos.valoresCosto}>
+        {valores.map(([nombre, valor, usado]) => (
+          <div
+            key={nombre}
+            className={`${estilos.valorCosto} ${usado ? estilos.usado : ''}`}
+          >
+            <dt>{nombre}</dt>
+            <dd>{valor === null ? '—' : pesos(valor)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className={estilos.detalleEstado}>
+        Tus ventas usan el {NOMBRE_METODO[datos.metodo]}: es el marcado. El de
+        la última compra es lo que te sale reponerlo (sirve para poner el
+        precio). El método se cambia en Configuración.
+      </p>
+      {datos.tandas.length > 0 && (
+        <>
+          <p className={estilos.subtituloChico}>
+            Lo que hay, de lo más viejo a lo más nuevo
+          </p>
+          <ul className={estilos.tandas}>
+            {datos.tandas.map((tanda, i) => (
+              <li key={`${tanda.creadoEn}-${i}`} className={estilos.tanda}>
+                <span>
+                  {origenDeTanda(tanda)}
+                  <small className={estilos.quien}>
+                    {fechaYHora(tanda.creadoEn)}
+                  </small>
+                </span>
+                <span className={estilos.quedanTanda}>
+                  quedan {unidades(tanda.restante)} de{' '}
+                  {unidades(tanda.cantidad)}
+                </span>
+                <span className={estilos.costoTanda}>
+                  {tanda.costoUnitario === null
+                    ? 'sin costo'
+                    : `${pesos(tanda.costoUnitario)} c/u`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** De dónde vino cada tanda. */
+function origenDeTanda(tanda: Tanda): string {
+  if (tanda.compra) {
+    return `Compra #${tanda.compra.numero}${tanda.compra.proveedor ? ` · ${tanda.compra.proveedor}` : ''}`;
+  }
+  switch (tanda.origen) {
+    case 'INICIAL':
+      return 'Lo que había al empezar';
+    case 'CONTEO':
+      return 'Encontrado al contar';
+    default:
+      return 'Acomodo del stock';
+  }
 }

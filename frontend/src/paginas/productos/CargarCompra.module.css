@@ -1,0 +1,203 @@
+/* La pantalla usa las tarjetas, la grilla de productos y el total de
+   "Registrar venta" (RegistrarVenta.module.css); acá va lo propio. */
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--terracota-oscuro);
+}
+
+/* ----- 1. La factura ----- */
+
+.factura {
+  margin-bottom: 20px;
+}
+
+/* El proveedor, más ancho (lleva al lado el botón "Nuevo"). */
+.camposFactura {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* La lista de proveedores, con el mismo aspecto que un Campo. */
+.selector {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.selector label {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--cafe);
+}
+
+.conBoton {
+  display: flex;
+  gap: 8px;
+}
+
+.conBoton select {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--blanco);
+  font: inherit;
+  color: var(--texto);
+}
+
+.conBoton select:focus {
+  border-color: var(--terracota);
+  outline: none;
+}
+
+/* ----- 3. Los renglones ----- */
+
+.renglones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.renglon {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--blanco);
+}
+
+.cabeceraRenglon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--cafe);
+  overflow-wrap: anywhere;
+}
+
+.presentacion {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radio-pildora);
+  background: var(--durazno-claro);
+}
+
+.presentacion button {
+  padding: 6px;
+  font-size: 0.92rem;
+}
+
+.camposRenglon {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* En cajas: cajas y unidades por caja arriba, el costo abajo. */
+.tresCampos > :last-child {
+  grid-column: 1 / -1;
+}
+
+.cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  font-size: 0.95rem;
+  color: var(--cafe);
+}
+
+.cuenta small {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* El aviso de ganancia: si baja (sube el costo) o si sube. */
+.avisoBaja,
+.avisoSube {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radio-chico);
+  font-size: 0.92rem;
+}
+
+.avisoBaja p,
+.avisoSube p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.avisoBaja svg,
+.avisoSube svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.avisoBaja {
+  background: var(--durazno);
+  color: var(--terracota-oscuro);
+}
+
+.avisoSube {
+  background: var(--salvia-claro);
+  color: var(--salvia-oscuro);
+}
+
+.subirPrecio {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radio-chico);
+  background: var(--blanco);
+  color: var(--cafe);
+  cursor: pointer;
+}
+
+.subirPrecio input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--terracota);
+}
+
+@media (max-width: 1100px) {
+  .camposFactura {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .camposFactura {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* El botón "Nuevo" queda solo con el ícono. */
+  .textoBoton {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

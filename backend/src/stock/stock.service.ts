@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { registrarAuditoria } from '../comun/auditoria.js';
+import { formatearImporte } from '../comun/dinero.js';
 import {
   armarPagina,
   limitesDePagina,
@@ -16,6 +18,7 @@ import type { ProductoRespuesta } from '../productos/productos.schemas.js';
 import { registrarAjuste } from './movimientos-stock.js';
 import type {
   AjusteStock,
+  CostosDeProducto,
   FiltroMovimientos,
   MovimientoStockRespuesta,
 } from './stock.schemas.js';
@@ -50,6 +53,7 @@ export class StockService {
           creadoEn: true,
           creadoPor: CAMPOS_PERSONA,
           venta: { select: { idPublico: true, numero: true } },
+          compra: { select: { idPublico: true, numero: true } },
         },
       }),
       this.prisma.movimientoStock.count({ where: donde }),
@@ -65,10 +69,84 @@ export class StockService {
         venta: fila.venta
           ? { id: fila.venta.idPublico, numero: fila.venta.numero }
           : null,
+        compra: fila.compra
+          ? { id: fila.compra.idPublico, numero: fila.compra.numero }
+          : null,
       })),
       total,
       filtro,
     );
+  }
+
+  /**
+   * Los costos del producto (última compra, promedio y lo próximo que sale
+   * por PEPS) y sus tandas con unidades.
+   */
+  async costos(
+    comercioId: number,
+    productoId: number,
+  ): Promise<CostosDeProducto> {
+    const producto = await this.prisma.producto.findFirst({
+      where: { id: productoId, comercioId },
+      select: {
+        costo: true,
+        costoPromedio: true,
+        comercio: { select: { metodoCosto: true } },
+        tandas: {
+          where: { anulada: false, restante: { gt: 0 } },
+          orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }],
+          select: {
+            origen: true,
+            cantidad: true,
+            restante: true,
+            costoUnitario: true,
+            creadoEn: true,
+            compraItem: {
+              select: {
+                compra: {
+                  select: {
+                    idPublico: true,
+                    numero: true,
+                    proveedor: { select: { nombre: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!producto) {
+      throw new NotFoundException('No existe ese producto en este comercio');
+    }
+    const importe = (valor: Prisma.Decimal | null) =>
+      valor === null ? null : formatearImporte(valor);
+    const primera = producto.tandas.at(0);
+    return {
+      metodo: producto.comercio.metodoCosto,
+      costoUltimaCompra: importe(producto.costo),
+      costoPromedio: importe(producto.costoPromedio),
+      costoProximaSalida: importe(
+        primera ? (primera.costoUnitario ?? producto.costo) : producto.costo,
+      ),
+      tandas: producto.tandas.map((tanda) => {
+        const compra = tanda.compraItem?.compra;
+        return {
+          origen: tanda.origen,
+          cantidad: tanda.cantidad,
+          restante: tanda.restante,
+          costoUnitario: importe(tanda.costoUnitario),
+          creadoEn: tanda.creadoEn,
+          compra: compra
+            ? {
+                id: compra.idPublico,
+                numero: compra.numero,
+                proveedor: compra.proveedor?.nombre ?? null,
+              }
+            : null,
+        };
+      }),
+    };
   }
 
   /** Registra un ajuste a mano y devuelve el producto como queda. */

@@ -59,7 +59,6 @@ enum TipoMensaje {
   RECORDATORIO_PLAZO
 }
 
-/// Si WhatsApp aceptó el mensaje o lo rechazó.
 /// Por qué cambió el stock de un producto (ver MovimientoStock).
 enum TipoMovimientoStock {
   /// Salió por una venta.
@@ -74,8 +73,38 @@ enum TipoMovimientoStock {
   VENCIDO
   /// Faltante, robo o pérdida.
   FALTANTE
+  /// Entró con una compra.
+  COMPRA
+  /// Salió porque se anuló la compra que lo había traído.
+  ANULACION_COMPRA
 }
 
+/// Qué costo se anota en cada venta (cada comercio elige el suyo).
+enum MetodoCosto {
+  /// Primero entrado, primero salido: el de la tanda de donde sale.
+  PEPS
+  /// Promedio ponderado: el costo promedio del producto.
+  PROMEDIO
+}
+
+/// De dónde salió una tanda de mercadería.
+enum OrigenTanda {
+  /// Lo que ya había contado cuando empezaron las compras.
+  INICIAL
+  COMPRA
+  /// Un conteo encontró más de lo que figuraba.
+  CONTEO
+  /// Acomodo automático para que las tandas sumen el stock (ver tandas.ts).
+  AJUSTE
+}
+
+/// Cómo se cargó un renglón de una compra.
+enum PresentacionCompra {
+  UNIDAD
+  CAJA
+}
+
+/// Si WhatsApp aceptó el mensaje o lo rechazó.
 enum EstadoMensaje {
   ENVIADO
   FALLIDO
@@ -123,6 +152,9 @@ model Usuario {
   registrosAuditoria Auditoria[]
   mensajesEnviados   MensajeWhatsapp[]  @relation("MensajeEnviadoPor")
   movimientosStock   MovimientoStock[]  @relation("MovimientoStockCreadoPor")
+  proveedoresCreados Proveedor[]        @relation("ProveedorCreadoPor")
+  comprasCreadas     Compra[]           @relation("CompraCreadaPor")
+  comprasAnuladas    Compra[]           @relation("CompraAnuladaPor")
   foto               FotoUsuario?
 
   @@map("usuarios")
@@ -146,20 +178,25 @@ model FotoUsuario {
 
 /// Un negocio. Cada comercio administra solo sus propios datos (reglas 1 y 3).
 model Comercio {
-  id                Int      @id @default(autoincrement())
+  id                 Int         @id @default(autoincrement())
   /// Lo que se ve en las direcciones (/mi-cuenta/comercios/7f3a9c2e41b8):
   /// al azar, para que el id no deje contar cuántos comercios hay.
-  idPublico         String   @unique @map("id_publico") @db.VarChar(16)
-  nombre            String   @db.VarChar(120)
-  direccion         String?  @db.VarChar(200)
-  activo            Boolean  @default(true)
-  creadoEn          DateTime @default(now()) @map("creado_en")
-  creadoPorId       Int      @map("creado_por_id")
-  actualizadoEn     DateTime @updatedAt @map("actualizado_en")
+  idPublico          String      @unique @map("id_publico") @db.VarChar(16)
+  nombre             String      @db.VarChar(120)
+  direccion          String?     @db.VarChar(200)
+  activo             Boolean     @default(true)
+  creadoEn           DateTime    @default(now()) @map("creado_en")
+  creadoPorId        Int         @map("creado_por_id")
+  actualizadoEn      DateTime    @updatedAt @map("actualizado_en")
   /// Último número de venta y de pago que usó ESTE comercio: cada comercio
   /// numera los suyos desde el 1, como un talonario (src/comun/numeracion.ts).
-  ultimaVentaNumero Int      @default(0) @map("ultima_venta_numero")
-  ultimoPagoNumero  Int      @default(0) @map("ultimo_pago_numero")
+  ultimaVentaNumero  Int         @default(0) @map("ultima_venta_numero")
+  ultimoPagoNumero   Int         @default(0) @map("ultimo_pago_numero")
+  /// Lo mismo con las compras.
+  ultimaCompraNumero Int         @default(0) @map("ultima_compra_numero")
+  /// Qué costo se anota en cada venta: PEPS (el de la tanda de donde sale)
+  /// o PROMEDIO. Se calculan los dos siempre; esto solo elige cuál se usa.
+  metodoCosto        MetodoCosto @default(PEPS) @map("metodo_costo")
 
   creadoPor        Usuario           @relation("ComercioCreadoPor", fields: [creadoPorId], references: [id])
   miembros         MiembroComercio[]
@@ -170,6 +207,9 @@ model Comercio {
   auditoria        Auditoria[]
   mensajes         MensajeWhatsapp[]
   movimientosStock MovimientoStock[]
+  proveedores      Proveedor[]
+  compras          Compra[]
+  tandas           Tanda[]
 
   @@map("comercios")
 }
@@ -287,30 +327,39 @@ model CondicionCredito {
 
 /// Lista de precios del comercio (sin control de stock en esta versión).
 model Producto {
-  id            Int      @id @default(autoincrement())
+  id              Int      @id @default(autoincrement())
   /// Lo que usa la API para el producto: al azar (ver Cliente.idPublico).
-  idPublico     String   @unique @map("id_publico") @db.VarChar(16)
-  comercioId    Int      @map("comercio_id")
-  nombre        String   @db.VarChar(120)
-  precio        Decimal  @db.Decimal(12, 2)
-  /// Lo que le cuesta al comercio (opcional): sirve para calcular la
-  /// ganancia (precio de venta − costo).
-  costo         Decimal? @db.Decimal(12, 2)
+  idPublico       String   @unique @map("id_publico") @db.VarChar(16)
+  comercioId      Int      @map("comercio_id")
+  nombre          String   @db.VarChar(120)
+  precio          Decimal  @db.Decimal(12, 2)
+  /// Lo que le cuesta al comercio: el de la última compra (lo que sale
+  /// reponerlo), o el que se cargó a mano. Sirve para poner el precio, y
+  /// es el que se usa en una venta cuando no hay tanda de donde sacar.
+  costo           Decimal? @db.Decimal(12, 2)
+  /// Costo promedio ponderado: se recalcula con cada compra (método
+  /// PROMEDIO). Con 4 decimales, para no perder centavos en las cuentas.
+  costoPromedio   Decimal? @map("costo_promedio") @db.Decimal(14, 4)
+  /// Cuántas unidades trae su caja (la última compra en cajas), para la
+  /// próxima compra.
+  unidadesPorCaja Int?     @map("unidades_por_caja")
   /// Unidades que hay. null = "sin contar": nunca se cargó cuántos hay.
   /// Nunca se escribe a mano: cambia solo junto con un MovimientoStock.
   /// Puede quedar en negativo: se deja vender aunque figure sin stock.
-  stock         Int?
+  stock           Int?
   /// Avisar "queda poco" cuando queden estas unidades o menos (null: sin aviso).
-  stockMinimo   Int?     @map("stock_minimo")
-  activo        Boolean  @default(true)
-  creadoEn      DateTime @default(now()) @map("creado_en")
-  creadoPorId   Int      @map("creado_por_id")
-  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+  stockMinimo     Int?     @map("stock_minimo")
+  activo          Boolean  @default(true)
+  creadoEn        DateTime @default(now()) @map("creado_en")
+  creadoPorId     Int      @map("creado_por_id")
+  actualizadoEn   DateTime @updatedAt @map("actualizado_en")
 
   comercio         Comercio          @relation(fields: [comercioId], references: [id])
   creadoPor        Usuario           @relation("ProductoCreadoPor", fields: [creadoPorId], references: [id])
   items            VentaItem[]
   movimientosStock MovimientoStock[]
+  tandas           Tanda[]
+  compraItems      CompraItem[]
 
   @@index([comercioId, nombre])
   @@map("productos")
@@ -486,18 +535,167 @@ model MovimientoStock {
   stockResultante Int?                @map("stock_resultante")
   /// La venta que lo causó (VENTA y ANULACION_VENTA).
   ventaId         Int?                @map("venta_id")
+  /// La compra que lo causó (COMPRA y ANULACION_COMPRA).
+  compraId        Int?                @map("compra_id")
   /// Lo que anotó quien hizo el ajuste (opcional).
   nota            String?             @db.VarChar(200)
   creadoEn        DateTime            @default(now()) @map("creado_en")
   creadoPorId     Int                 @map("creado_por_id")
 
-  comercio  Comercio @relation(fields: [comercioId], references: [id])
-  producto  Producto @relation(fields: [productoId], references: [id])
-  venta     Venta?   @relation(fields: [ventaId], references: [id])
-  creadoPor Usuario  @relation("MovimientoStockCreadoPor", fields: [creadoPorId], references: [id])
+  comercio  Comercio       @relation(fields: [comercioId], references: [id])
+  producto  Producto       @relation(fields: [productoId], references: [id])
+  venta     Venta?         @relation(fields: [ventaId], references: [id])
+  compra    Compra?        @relation(fields: [compraId], references: [id])
+  creadoPor Usuario        @relation("MovimientoStockCreadoPor", fields: [creadoPorId], references: [id])
+  /// De qué tandas salió (solo en las salidas).
+  consumos  ConsumoTanda[]
 
   @@index([productoId, creadoEn])
   @@index([comercioId, creadoEn])
   @@index([ventaId])
+  @@index([compraId])
   @@map("movimientos_stock")
+}
+
+// ---------------------------------------------------------------------
+// Compras, proveedores y tandas
+// ---------------------------------------------------------------------
+
+/// A quién le compra el comercio. No se borra: se da de baja.
+model Proveedor {
+  id            Int      @id @default(autoincrement())
+  /// Lo que usa la API para el proveedor: al azar (ver Cliente.idPublico).
+  idPublico     String   @unique @map("id_publico") @db.VarChar(16)
+  comercioId    Int      @map("comercio_id")
+  nombre        String   @db.VarChar(120)
+  telefono      String?  @db.VarChar(30)
+  nota          String?  @db.VarChar(200)
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  creadoPorId   Int      @map("creado_por_id")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  comercio  Comercio @relation(fields: [comercioId], references: [id])
+  creadoPor Usuario  @relation("ProveedorCreadoPor", fields: [creadoPorId], references: [id])
+  compras   Compra[]
+
+  @@index([comercioId, nombre])
+  @@map("proveedores")
+}
+
+/// Una compra de mercadería (una factura). Como las ventas, no se borra:
+/// se anula y queda en el historial (regla 8).
+model Compra {
+  id              Int             @id @default(autoincrement())
+  idPublico       String          @unique @map("id_publico") @db.VarChar(16)
+  comercioId      Int             @map("comercio_id")
+  /// Número dentro del comercio (#1, #2...), como las ventas.
+  numero          Int
+  /// null = sin proveedor (el súper, el mayorista).
+  proveedorId     Int?            @map("proveedor_id")
+  /// El día de la factura (puede ser anterior al día en que se cargó).
+  fecha           DateTime        @db.Date
+  numeroFactura   String?         @map("numero_factura") @db.VarChar(40)
+  nota            String?         @db.VarChar(200)
+  total           Decimal         @db.Decimal(12, 2)
+  estado          EstadoOperacion @default(ACTIVA)
+  creadoEn        DateTime        @default(now()) @map("creado_en")
+  creadoPorId     Int             @map("creado_por_id")
+  anuladaEn       DateTime?       @map("anulada_en")
+  anuladaPorId    Int?            @map("anulada_por_id")
+  motivoAnulacion String?         @map("motivo_anulacion") @db.VarChar(255)
+
+  comercio         Comercio          @relation(fields: [comercioId], references: [id])
+  proveedor        Proveedor?        @relation(fields: [proveedorId], references: [id])
+  creadoPor        Usuario           @relation("CompraCreadaPor", fields: [creadoPorId], references: [id])
+  anuladaPor       Usuario?          @relation("CompraAnuladaPor", fields: [anuladaPorId], references: [id])
+  items            CompraItem[]
+  movimientosStock MovimientoStock[]
+
+  @@unique([comercioId, numero])
+  @@index([comercioId, fecha])
+  @@index([proveedorId])
+  @@map("compras")
+}
+
+/// Un renglón de una compra: un producto, en unidades o en cajas.
+model CompraItem {
+  id              Int                @id @default(autoincrement())
+  compraId        Int                @map("compra_id")
+  productoId      Int                @map("producto_id")
+  presentacion    PresentacionCompra
+  /// Unidades o cajas, según la presentación (lo que dice la factura).
+  cantidad        Int
+  /// Solo en cajas: cuántas unidades trae cada una.
+  unidadesPorCaja Int?               @map("unidades_por_caja")
+  /// Lo que se pagó por cada unidad o por cada caja.
+  costo           Decimal            @db.Decimal(12, 2)
+  /// Unidades que entraron al stock.
+  unidades        Int
+  /// Lo que costó cada unidad. Con 4 decimales: una caja de $1.000 con 12
+  /// unidades da $83,3333 cada una.
+  costoUnitario   Decimal            @map("costo_unitario") @db.Decimal(14, 4)
+  subtotal        Decimal            @db.Decimal(12, 2)
+  /// El costo que tenía el producto antes de esta compra: si se anula,
+  /// vuelve a ese (mientras siga siendo el de esta compra).
+  costoAnterior   Decimal?           @map("costo_anterior") @db.Decimal(12, 2)
+  /// Si al cargar la compra se subió el precio de venta: el de antes y el
+  /// nuevo (para saber después por qué cambió).
+  precioAnterior  Decimal?           @map("precio_anterior") @db.Decimal(12, 2)
+  precioNuevo     Decimal?           @map("precio_nuevo") @db.Decimal(12, 2)
+
+  compra   Compra   @relation(fields: [compraId], references: [id])
+  producto Producto @relation(fields: [productoId], references: [id])
+  tanda    Tanda?
+
+  @@index([compraId])
+  @@index([productoId])
+  @@map("compra_items")
+}
+
+/// Una tanda de mercadería: lo que entró junto y al mismo costo (por
+/// ejemplo, un renglón de una compra). Las ventas sacan primero de la
+/// tanda más vieja. Lo que queda en las tandas de un producto suma su
+/// stock (si es positivo): ver src/stock/tandas.ts.
+model Tanda {
+  id            Int         @id @default(autoincrement())
+  comercioId    Int         @map("comercio_id")
+  productoId    Int         @map("producto_id")
+  origen        OrigenTanda
+  compraItemId  Int?        @unique @map("compra_item_id")
+  /// Unidades que entraron con esta tanda.
+  cantidad      Int
+  /// Las que quedan.
+  restante      Int
+  /// Lo que costó cada unidad; null si el producto no tenía costo.
+  costoUnitario Decimal?    @map("costo_unitario") @db.Decimal(14, 4)
+  /// Su compra se anuló: no le queda nada y no recibe devoluciones.
+  anulada       Boolean     @default(false)
+  creadoEn      DateTime    @default(now()) @map("creado_en")
+
+  comercio   Comercio       @relation(fields: [comercioId], references: [id])
+  producto   Producto       @relation(fields: [productoId], references: [id])
+  compraItem CompraItem?    @relation(fields: [compraItemId], references: [id])
+  consumos   ConsumoTanda[]
+
+  @@index([productoId, creadoEn])
+  @@index([comercioId])
+  @@map("tandas")
+}
+
+/// Cuántas unidades sacó un movimiento (una venta, una rotura...) de una
+/// tanda. Sirve para devolverlas a la misma tanda si se anula la venta, y
+/// para saber cuánto costó lo que se perdió.
+model ConsumoTanda {
+  id           Int @id @default(autoincrement())
+  tandaId      Int @map("tanda_id")
+  movimientoId Int @map("movimiento_id")
+  cantidad     Int
+
+  tanda      Tanda           @relation(fields: [tandaId], references: [id])
+  movimiento MovimientoStock @relation(fields: [movimientoId], references: [id])
+
+  @@index([tandaId])
+  @@index([movimientoId])
+  @@map("consumos_tanda")
 }

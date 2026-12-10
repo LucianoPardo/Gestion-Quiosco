@@ -2,7 +2,11 @@ import { z } from 'zod';
 import { textoOpcionalSchema, unidadesSchema } from '../comun/esquemas.js';
 import { paginacionSchema } from '../comun/paginacion.js';
 import type { PersonaResumen } from '../comun/respuestas.js';
-import type { TipoMovimientoStock } from '../generated/prisma/enums.js';
+import type {
+  MetodoCosto,
+  OrigenTanda,
+  TipoMovimientoStock,
+} from '../generated/prisma/enums.js';
 
 export const ajusteStockSchema = z
   .strictObject({
@@ -37,4 +41,37 @@ export interface MovimientoStockRespuesta {
   creadoPor: PersonaResumen;
   /** La venta que lo causó (su código y su número), o null. */
   venta: { id: string; numero: number | null } | null;
+  /** La compra que lo causó (su código y su número), o null. */
+  compra: { id: string; numero: number } | null;
+}
+
+/** Una tanda con unidades: lo que queda de lo que entró junto. */
+export interface TandaRespuesta {
+  origen: OrigenTanda;
+  /** Unidades que entraron con ella. */
+  cantidad: number;
+  /** Las que quedan. */
+  restante: number;
+  /** Lo que costó cada unidad ("83.33"); null si no se sabe. */
+  costoUnitario: string | null;
+  /** Cuándo entró. */
+  creadoEn: Date;
+  /** La compra que la trajo (con su proveedor), o null. */
+  compra: { id: string; numero: number; proveedor: string | null } | null;
+}
+
+/**
+ * Los costos de un producto y sus tandas. Se llevan los dos métodos
+ * siempre: `metodo` es el que eligió el comercio para sus ventas.
+ */
+export interface CostosDeProducto {
+  metodo: MetodoCosto;
+  /** El de la última compra (o el cargado a mano). */
+  costoUltimaCompra: string | null;
+  /** El promedio ponderado. */
+  costoPromedio: string | null;
+  /** Lo que cuesta lo próximo que sale por PEPS: el de la tanda más vieja. */
+  costoProximaSalida: string | null;
+  /** Las tandas con unidades, de la más vieja a la más nueva. */
+  tandas: TandaRespuesta[];
 }

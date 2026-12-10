@@ -14,6 +14,7 @@ export const CAMPOS_PRODUCTO = {
   costo: true,
   stock: true,
   stockMinimo: true,
+  unidadesPorCaja: true,
   activo: true,
 } as const;
 
@@ -29,6 +30,7 @@ export function aRespuestaProducto(fila: FilaProducto): ProductoRespuesta {
     costo: fila.costo === null ? null : formatearImporte(fila.costo),
     stock: fila.stock,
     stockMinimo: fila.stockMinimo,
+    unidadesPorCaja: fila.unidadesPorCaja,
     activo: fila.activo,
   };
 }

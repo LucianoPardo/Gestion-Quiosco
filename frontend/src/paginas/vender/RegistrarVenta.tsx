@@ -138,6 +138,7 @@ export function RegistrarVenta() {
         'ventas',
         'productos',
         'movimientosStock',
+        'costos',
       ]) {
         void consultas.invalidateQueries({ queryKey: [clave] });
       }
