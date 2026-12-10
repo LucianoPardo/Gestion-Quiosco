@@ -15,6 +15,7 @@ import { ClientesModule } from './clientes/clientes.module.js';
 import { ProductosModule } from './productos/productos.module.js';
 import { StockModule } from './stock/stock.module.js';
 import { ComprasModule } from './compras/compras.module.js';
+import { InventarioModule } from './inventario/inventario.module.js';
 import { CreditoModule } from './credito/credito.module.js';
 import { VentasModule } from './ventas/ventas.module.js';
 import { PagosModule } from './pagos/pagos.module.js';
@@ -50,6 +51,7 @@ import { SaludController } from './salud/salud.controller.js';
     ProductosModule,
     StockModule,
     ComprasModule,
+    InventarioModule,
     CreditoModule,
     VentasModule,
     PagosModule,

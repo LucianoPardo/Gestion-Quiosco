@@ -741,3 +741,101 @@ export interface VentasDelDia {
   fiado: string;
   cantidad: number;
 }
+
+// ---------------------------------------------------------------------
+// Números del inventario (Productos → Números): solo con el permiso de
+// manejar productos, porque muestran costos.
+// ---------------------------------------------------------------------
+
+/** La mercadería de hoy: cuánto vale, cuánto rota y qué está parado. */
+export interface Inventario {
+  /** Hoy: "AAAA-MM-DD". */
+  fecha: string;
+  /** El método del comercio: con él se calcula `valor`. */
+  metodo: MetodoCosto;
+  valor: string;
+  /** Lo mismo con el otro método, para comparar. */
+  valorConOtroMetodo: string;
+  unidades: number;
+  /** Productos sin contar: no se sabe cuántos hay, no suman. */
+  sinContar: number;
+  /** Productos con unidades sin costo (no suman). */
+  conValorParcial: number;
+  /** Con stock y sin ventas hace 30 días o más. */
+  parada: { productos: number; valor: string };
+  /** Cuántos días se miran para "vendidas" y "parada" (30). */
+  diasDeVentas: number;
+  productos: ProductoDelInventario[];
+}
+
+export interface ProductoDelInventario {
+  id: Codigo;
+  nombre: string;
+  /** null: sin contar. Puede ser negativo. */
+  stock: number | null;
+  valor: string;
+  unidadesSinCosto: number;
+  /** Vendidas en los últimos 30 días. */
+  vendidas: number;
+  /** Días que alcanza lo que hay; 0 sin stock; null si no se sabe. */
+  alcanzaPara: number | null;
+  /** "AAAA-MM-DD", o null si nunca se vendió. */
+  ultimaVenta: string | null;
+  /** Días que lleva sin moverse lo que hay; null sin stock. */
+  diasSinVender: number | null;
+  parada: boolean;
+  /** Las últimas tandas que se vendieron todas (la más nueva primero). */
+  tandasTerminadas: TandaTerminada[];
+}
+
+export interface TandaTerminada {
+  /** "AAAA-MM-DD". */
+  entro: string;
+  termino: string;
+  /** Días que tardó en venderse (0: en el día). */
+  dias: number;
+  unidades: number;
+  costoUnitario: string | null;
+  /** Número de la compra que la trajo, o null. */
+  compra: number | null;
+}
+
+/** Por qué salió mercadería sin venderse. CONTEO: faltó al contar. */
+export type MotivoDePerdida = 'ROTURA' | 'VENCIDO' | 'FALTANTE' | 'CONTEO';
+
+/** Un mes: compras contra ventas, ganancia y pérdidas. */
+export interface InventarioDelMes {
+  /** "AAAA-MM". */
+  mes: string;
+  compras: { total: string; cantidad: number };
+  ventas: { total: string; cantidad: number };
+  costoDeLoVendido: string;
+  ganancia: string;
+  renglonesSinCosto: number;
+  perdidas: {
+    total: string;
+    porMotivo: Array<{
+      motivo: MotivoDePerdida;
+      unidades: number;
+      importe: string;
+    }>;
+  };
+  /** Unidades que aparecieron al contar. */
+  sobrante: { unidades: number; importe: string };
+  productos: ProductoDelMesDelInventario[];
+}
+
+export interface ProductoDelMesDelInventario {
+  id: Codigo;
+  nombre: string;
+  compradas: number;
+  comprado: string;
+  vendidas: number;
+  vendido: string;
+  costoDeLoVendido: string;
+  ganancia: string;
+  /** Alguna venta no tenía costo: la ganancia es parcial. */
+  sinCosto: boolean;
+  perdidas: number;
+  importePerdido: string;
+}

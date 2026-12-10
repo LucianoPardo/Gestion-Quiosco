@@ -141,8 +141,8 @@ const rutas = createBrowserRouter([
                     ),
                   },
                   {
-                    // Compras y proveedores muestran costos: solo quien
-                    // maneja los productos.
+                    // Compras, proveedores y números muestran costos: solo
+                    // quien maneja los productos.
                     element: <ConPermiso permiso="gestionarProductos" />,
                     children: [
                       {
@@ -164,6 +164,13 @@ const rutas = createBrowserRouter([
                         ...pantalla(
                           'Proveedores',
                           () => import('./paginas/productos/Proveedores'),
+                        ),
+                      },
+                      {
+                        path: 'productos/numeros',
+                        ...pantalla(
+                          'NumerosInventario',
+                          () => import('./paginas/productos/NumerosInventario'),
                         ),
                       },
                     ],

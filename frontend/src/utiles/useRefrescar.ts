@@ -13,6 +13,7 @@ export type Datos =
   | 'productos'
   | 'movimientosStock'
   | 'costos'
+  | 'inventario'
   | 'compras'
   | 'proveedores'
   | 'pagos'

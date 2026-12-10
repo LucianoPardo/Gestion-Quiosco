@@ -107,7 +107,7 @@ export function FormularioProducto({
             ? `${guardado.nombre} quedó en ${pesos(guardado.precio)}.`
             : `${guardado.nombre} se agregó a la lista.`,
         );
-        refrescar('productos', 'frecuentes', 'resumen');
+        refrescar('productos', 'frecuentes', 'resumen', 'inventario');
       }
       alCerrar();
     },

@@ -226,6 +226,9 @@ describe('Aislamiento entre comercios', () => {
         ],
         ['get', `/comercios/${COMERCIO}/compras`],
         ['get', `/comercios/${COMERCIO}/compras/${compraA}`],
+        ['get', `/comercios/${COMERCIO}/inventario`],
+        ['get', `/comercios/${COMERCIO}/inventario/mes`],
+        ['get', `/comercios/${COMERCIO}/inventario/planilla`],
         [
           'post',
           `/comercios/${COMERCIO}/compras`,
@@ -394,6 +397,8 @@ describe('Aislamiento entre comercios', () => {
       `${b}/proveedores?incluirInactivos=true`,
       `${b}/compras`,
       `${b}/compras?proveedorId=${proveedorA}`,
+      `${b}/inventario`,
+      `${b}/inventario/mes`,
       '/api/auth/yo',
       '/api/mi-cuenta/comercios',
     ]) {

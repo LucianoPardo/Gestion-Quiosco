@@ -1,5 +1,9 @@
 import { Prisma } from '../../generated/prisma/client.js';
-import type { DatosDeSalida, MetodoDeCosto } from './metodo-de-costo.js';
+import type {
+  DatosDelStock,
+  DatosDeSalida,
+  MetodoDeCosto,
+} from './metodo-de-costo.js';
 
 /**
  * PEPS (primero entrado, primero salido): cada unidad cuesta lo que costó
@@ -8,6 +12,9 @@ import type { DatosDeSalida, MetodoDeCosto } from './metodo-de-costo.js';
  *
  * Lo que no salió de ninguna tanda (un producto sin contar, o vendido de
  * más) y las tandas que no saben su costo usan el costo del producto.
+ *
+ * Lo que hay vale lo que costó cada tanda que queda: 4 de la tanda de
+ * $500 y 10 de la de $700 valen 4 × 500 + 10 × 700 = $9.000.
  */
 export const COSTO_PEPS: MetodoDeCosto = {
   costoDeSalida({ cantidad, consumos, costo }: DatosDeSalida) {
@@ -26,5 +33,16 @@ export const COSTO_PEPS: MetodoDeCosto = {
       total = total.plus(costo.times(sinTanda));
     }
     return total.dividedBy(cantidad).toDecimalPlaces(2);
+  },
+
+  valorDelStock({ tandas, costo }: DatosDelStock) {
+    let valor = new Prisma.Decimal(0);
+    let unidadesSinCosto = 0;
+    for (const tanda of tandas) {
+      const unitario = tanda.costoUnitario ?? costo;
+      if (unitario === null) unidadesSinCosto += tanda.restante;
+      else valor = valor.plus(unitario.times(tanda.restante));
+    }
+    return { valor, unidadesSinCosto };
   },
 };

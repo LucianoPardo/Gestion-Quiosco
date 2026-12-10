@@ -1,15 +1,29 @@
 import { Prisma } from '../../generated/prisma/client.js';
-import type { DatosDeSalida, MetodoDeCosto } from './metodo-de-costo.js';
+import type {
+  DatosDelStock,
+  DatosDeSalida,
+  MetodoDeCosto,
+} from './metodo-de-costo.js';
 
 /**
  * Promedio ponderado: todas las unidades cuestan lo mismo, el promedio de
  * lo que se pagó por las que hay. Con 10 a $500 y 10 a $700, cada una
- * cuesta $600, salga de la tanda que salga.
+ * cuesta $600, salga de la tanda que salga. Lo que hay vale las unidades
+ * por el promedio: 14 a $600 valen $8.400.
  */
 export const COSTO_PROMEDIO: MetodoDeCosto = {
   costoDeSalida({ costo, costoPromedio }: DatosDeSalida) {
     const unitario = costoPromedio ?? costo;
     return unitario === null ? null : unitario.toDecimalPlaces(2);
+  },
+
+  valorDelStock({ stock, costo, costoPromedio }: DatosDelStock) {
+    const unidades = Math.max(stock ?? 0, 0);
+    const unitario = costoPromedio ?? costo;
+    if (unitario === null) {
+      return { valor: new Prisma.Decimal(0), unidadesSinCosto: unidades };
+    }
+    return { valor: unitario.times(unidades), unidadesSinCosto: 0 };
   },
 };
 

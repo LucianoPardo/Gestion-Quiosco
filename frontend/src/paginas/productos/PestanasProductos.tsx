@@ -8,13 +8,14 @@ const PESTANAS = [
   ['/panel/productos', 'Productos'],
   ['/panel/productos/compras', 'Compras'],
   ['/panel/productos/proveedores', 'Proveedores'],
+  ['/panel/productos/numeros', 'Números'],
 ] as const;
 
 /**
  * El encabezado de la sección Productos, con sus pestañas: la lista,
- * las compras de mercadería y los proveedores. Compras y proveedores
- * muestran lo que cuesta cada cosa: solo los ve quien maneja los
- * productos (a los demás no les aparecen las pestañas).
+ * las compras de mercadería, los proveedores y los números del
+ * inventario. Esas tres muestran lo que cuesta cada cosa: solo las ve
+ * quien maneja los productos (a los demás no les aparecen las pestañas).
  */
 export function EncabezadoProductos() {
   const { puede } = useComercio();

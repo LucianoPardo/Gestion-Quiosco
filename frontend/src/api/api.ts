@@ -27,6 +27,8 @@ import type {
   FiltroListado,
   FiltroPagos,
   FiltroVentas,
+  Inventario,
+  InventarioDelMes,
   MensajeWhatsapp,
   MovimientoStock,
   NuevaCompra,
@@ -145,6 +147,27 @@ export const api = {
         'GET',
         `/comercios/${comercioId}/productos/${productoId}/costos`,
       ),
+  },
+
+  /** Los números del inventario, para el contador. */
+  inventario: {
+    obtener: (comercioId: Codigo) =>
+      pedir<Inventario>('GET', `/comercios/${comercioId}/inventario`),
+    /** Compras contra ventas de un mes ("AAAA-MM"). */
+    delMes: (comercioId: Codigo, mes: string) =>
+      pedir<InventarioDelMes>(
+        'GET',
+        `/comercios/${comercioId}/inventario/mes`,
+        {
+          consulta: { mes },
+        },
+      ),
+    /**
+     * La dirección de la planilla de Excel, para un enlace de descarga: el
+     * navegador la baja solo, con la cookie de la sesión.
+     */
+    urlPlanilla: (comercioId: Codigo, mes: string) =>
+      `/api/comercios/${comercioId}/inventario/planilla?mes=${encodeURIComponent(mes)}`,
   },
 
   proveedores: {

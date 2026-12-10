@@ -140,6 +140,70 @@ describe('Promedio', () => {
   });
 });
 
+describe('Cuánto vale lo que hay', () => {
+  // El alfajor: quedan 4 de la tanda de $500 y 10 de la de $700.
+  const alfajor = {
+    stock: 14,
+    tandas: [
+      { restante: 4, costoUnitario: $(500) },
+      { restante: 10, costoUnitario: $(700) },
+    ],
+    costo: $(700),
+    costoPromedio: $(600),
+  };
+
+  it('PEPS: cada tanda vale lo que costó', () => {
+    const { valor, unidadesSinCosto } = COSTO_PEPS.valorDelStock(alfajor);
+    expect(valor.toFixed(2)).toBe('9000.00');
+    expect(unidadesSinCosto).toBe(0);
+  });
+
+  it('Promedio: las unidades por el costo promedio', () => {
+    const { valor, unidadesSinCosto } = COSTO_PROMEDIO.valorDelStock(alfajor);
+    expect(valor.toFixed(2)).toBe('8400.00');
+    expect(unidadesSinCosto).toBe(0);
+  });
+
+  it('una tanda sin costo usa el del producto; sin ninguno, no suma', () => {
+    const tandas = [
+      { restante: 2, costoUnitario: null },
+      { restante: 3, costoUnitario: $(100) },
+    ];
+    expect(
+      COSTO_PEPS.valorDelStock({
+        stock: 5,
+        tandas,
+        costo: $(150),
+        costoPromedio: null,
+      }).valor.toFixed(2),
+    ).toBe('600.00');
+    expect(
+      COSTO_PEPS.valorDelStock({
+        stock: 5,
+        tandas,
+        costo: null,
+        costoPromedio: null,
+      }),
+    ).toEqual({ valor: $(300), unidadesSinCosto: 2 });
+    expect(
+      COSTO_PROMEDIO.valorDelStock({
+        stock: 5,
+        tandas,
+        costo: null,
+        costoPromedio: null,
+      }),
+    ).toEqual({ valor: $(0), unidadesSinCosto: 5 });
+  });
+
+  it('el stock en negativo o sin contar vale 0', () => {
+    for (const stock of [-3, null]) {
+      const datos = { stock, tandas: [], costo: $(100), costoPromedio: $(90) };
+      expect(COSTO_PEPS.valorDelStock(datos).valor.toFixed(2)).toBe('0.00');
+      expect(COSTO_PROMEDIO.valorDelStock(datos).valor.toFixed(2)).toBe('0.00');
+    }
+  });
+});
+
 describe('METODOS_DE_COSTO', () => {
   it('tiene una estrategia para cada método', () => {
     expect(METODOS_DE_COSTO.PEPS).toBe(COSTO_PEPS);

@@ -110,6 +110,7 @@ function Contenido({
         'productos',
         'movimientosStock',
         'costos',
+        'inventario',
       );
     },
   });

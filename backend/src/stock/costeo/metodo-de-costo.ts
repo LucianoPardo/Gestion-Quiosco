@@ -21,6 +21,30 @@ export interface MetodoDeCosto {
    * nunca tuvo costo.
    */
   costoDeSalida(salida: DatosDeSalida): Prisma.Decimal | null;
+
+  /**
+   * Cuánto vale la mercadería que hay de un producto (para los números
+   * del inventario). Las unidades que no tienen ningún costo conocido no
+   * suman: se devuelven aparte, para avisar que el valor es parcial.
+   */
+  valorDelStock(stock: DatosDelStock): ValorDelStock;
+}
+
+/** Lo que hay de un producto, para saber cuánto vale. */
+export interface DatosDelStock {
+  /** null: sin contar. Negativo: se vendió de más (vale 0). */
+  stock: number | null;
+  /** Lo que queda en cada tanda. */
+  tandas: Array<{ restante: number; costoUnitario: Prisma.Decimal | null }>;
+  costo: Prisma.Decimal | null;
+  costoPromedio: Prisma.Decimal | null;
+}
+
+export interface ValorDelStock {
+  /** Con todos los decimales: se redondea al mostrarlo. */
+  valor: Prisma.Decimal;
+  /** Unidades que no suman porque no se sabe lo que costaron. */
+  unidadesSinCosto: number;
 }
 
 /** Lo que se sabe de una salida de mercadería (una venta). */

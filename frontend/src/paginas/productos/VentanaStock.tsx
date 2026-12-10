@@ -196,7 +196,13 @@ function FormularioAjuste({
       avisar(
         `${actualizado.nombre}: ${textoStock(actualizado).toLowerCase()}.`,
       );
-      refrescar('productos', 'movimientosStock', 'costos', 'resumen');
+      refrescar(
+        'productos',
+        'movimientosStock',
+        'costos',
+        'inventario',
+        'resumen',
+      );
       alGuardar(actualizado);
     },
   });

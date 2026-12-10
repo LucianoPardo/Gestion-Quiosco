@@ -111,6 +111,7 @@ export function CargarCompra() {
         'productos',
         'movimientosStock',
         'costos',
+        'inventario',
         'resumen',
         'frecuentes',
       );

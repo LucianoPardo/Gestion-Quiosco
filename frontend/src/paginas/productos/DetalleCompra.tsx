@@ -76,6 +76,7 @@ function Contenido({ compra }: { compra: CompraDeMercaderiaDetalle }) {
         'productos',
         'movimientosStock',
         'costos',
+        'inventario',
         'resumen',
       );
     },

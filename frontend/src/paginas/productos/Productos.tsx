@@ -92,7 +92,7 @@ export function Productos() {
           : `${producto.nombre} se dio de baja.`,
       );
       setDandoDeBaja(null);
-      refrescar('productos', 'frecuentes');
+      refrescar('productos', 'frecuentes', 'inventario');
     },
   });
 

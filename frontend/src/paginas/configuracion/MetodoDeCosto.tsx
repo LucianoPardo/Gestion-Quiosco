@@ -44,7 +44,7 @@ export function MetodoDeCosto({ datos }: { datos: Comercio }) {
       api.comercio.modificar(comercio.id, { metodoCosto }),
     onSuccess: (guardado) => {
       consultas.setQueryData(['comercio', comercio.id], guardado);
-      refrescar('costos');
+      refrescar('costos', 'inventario');
       avisar(
         guardado.metodoCosto === 'PEPS'
           ? 'Desde ahora, las ventas usan PEPS.'

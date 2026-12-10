@@ -41,9 +41,16 @@
   }
 }
 
+/* En el celular, las cuatro pestañas no entran en un renglón: van de a
+   dos, en una grilla. */
 @media (max-width: 480px) {
+  .pestanas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: var(--radio);
+  }
+
   .pestana {
-    flex: 1 1 auto;
     padding: 9px 12px;
     white-space: nowrap;
   }

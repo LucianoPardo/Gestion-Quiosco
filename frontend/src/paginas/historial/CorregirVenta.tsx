@@ -143,6 +143,7 @@ function Formulario({
         'productos',
         'movimientosStock',
         'costos',
+        'inventario',
       );
       alCorregir(nueva);
     },
