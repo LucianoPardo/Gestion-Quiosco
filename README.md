@@ -2,7 +2,8 @@
 
 **Sistema web de gestión comercial para quioscos y almacenes de barrio**, pensado
 para reemplazar la libreta de fiado y centralizar las operaciones del comercio:
-ventas, cuentas de clientes, pagos, inventario y compras a proveedores.
+ventas, cuentas de clientes con control de crédito (límite de deuda y fecha
+para pagar), pagos, inventario y compras a proveedores.
 
 Es un proyecto académico individual desarrollado de forma incremental. Comenzó
 como un MVP para administrar ventas al contado y fiadas, y evolucionó hasta
@@ -12,6 +13,36 @@ control de stock, gestión de compras y reportes para el contador.
 La aplicación contempla tres perfiles —dueño, empleado y cliente— y permite
 que una misma persona utilice una cuenta en distintos comercios, manteniendo
 los datos y movimientos de cada negocio aislados.
+
+## Capturas
+
+<p align="center">
+  <img src="docs/capturas/inicio.png" width="900" alt="Inicio del panel del dueño: ventas de hoy con la ganancia, deuda pendiente, clientes con deuda, pagos recibidos, movimientos recientes y productos para reponer">
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/capturas/vender.png" alt="Registrar una venta fiada: el cliente elegido, los productos del carrito y hasta cuánto se le puede fiar">
+      <br><sub>Venta fiada con control de crédito</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/capturas/cliente.png" alt="Ficha de un cliente: saldo pendiente, límite de crédito, historial de compras y aviso por WhatsApp">
+      <br><sub>Ficha del cliente: saldo, límite e historial</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/capturas/numeros.png" alt="Números del inventario: valor de la mercadería, mercadería parada y compras contra ventas del mes, con la planilla para el contador">
+      <br><sub>Números para el contador</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/capturas/celular-inicio.png" width="260" alt="Inicio del dueño en el celular, con el menú en la parte inferior">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/capturas/celular-cliente.png" width="260" alt="Vista del cliente en el celular: cuánto debe en cada comercio y si puede comprar fiado">
+  <br><sub>En el celular: el panel del dueño y lo que ve el cliente</sub>
+</p>
 
 ## Qué se puede hacer
 
@@ -154,20 +185,27 @@ Funciona en la compu, en la tablet y en el celular.
 - **Separación por comercio:** cada negocio administra sus propios clientes,
   ventas, pagos, productos y movimientos; un comercio no puede consultar los
   datos de otro.
-- **Trazabilidad y auditoría:** las ventas, los pagos y los ajustes de stock no
-  se eliminan físicamente; se anulan o corrigen conservando quién realizó la
-  operación y cuándo.
+- **Seguridad:** contraseñas guardadas con scrypt, sesión en una cookie
+  httpOnly y SameSite estricta, límite de intentos en el ingreso, validación
+  con Zod de todo lo que llega a la API y códigos al azar en lugar de
+  identificadores que se puedan contar.
+- **Trazabilidad y auditoría:** las ventas, los pagos y las compras no se
+  eliminan físicamente; se anulan indicando un motivo. El stock se lleva como
+  un libro de movimientos, de modo que cada cambio conserva quién lo realizó,
+  cuándo y por qué.
 - **Consistencia de las operaciones:** el registro de una venta y el descuento
-  correspondiente del inventario se realizan como una misma operación, para
-  evitar que quede guardada solo una parte.
-- **Reglas de negocio desacopladas:** se utilizan estrategias para diferenciar
-  las reglas de ventas al contado y fiadas, y para seleccionar el método de
-  costeo del inventario (PEPS o promedio ponderado).
-- **Notificaciones desacopladas:** los eventos de ventas y pagos permiten
-  disparar comprobantes por WhatsApp sin hacer que el registro de la operación
-  dependa del envío del mensaje.
-- **Calidad y mantenimiento:** el proyecto incluye pruebas unitarias y de
-  integración, además de comandos de lint y build para backend y frontend.
+  correspondiente del inventario se realizan en una misma transacción de base
+  de datos, para evitar que quede guardada solo una parte.
+- **Reglas de negocio desacopladas:** se utiliza el patrón **Strategy** para
+  diferenciar las reglas de ventas al contado y fiadas, y para seleccionar el
+  método de costeo del inventario (PEPS o promedio ponderado).
+- **Notificaciones desacopladas:** con el patrón **Observer**, las ventas y los
+  pagos anuncian lo ocurrido y el comprobante por WhatsApp se envía sin que el
+  registro de la operación dependa del envío del mensaje.
+- **Pruebas automáticas:** 494 pruebas, unitarias en backend y frontend y de
+  punta a punta contra MySQL real. Entre otras cosas, verifican que un comercio
+  no pueda ver los datos de otro y que dos ventas simultáneas del mismo
+  producto no descuadren el stock.
 
 ## Cómo está organizado
 
