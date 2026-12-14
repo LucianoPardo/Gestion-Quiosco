@@ -1,13 +1,17 @@
 # Gestión Quiosco
 
-Aplicación web que reemplaza la **libreta de fiado** de los quioscos y almacenes
-de barrio. Sirve para anotar las ventas al contado y fiadas, llevar la cuenta de
-cada cliente, registrar los pagos y decidir a quién se le fía y hasta cuánto.
+**Sistema web de gestión comercial para quioscos y almacenes de barrio**, pensado
+para reemplazar la libreta de fiado y centralizar las operaciones del comercio:
+ventas, cuentas de clientes, pagos, inventario y compras a proveedores.
 
-Proyecto académico individual. Versión 3: a la primera (el MVP), la versión 2
-le sumó avisos por WhatsApp y el costo y la ganancia de cada venta, y la 3 suma
-el inventario: el stock de cada producto, las compras a los proveedores y los
-números para el contador.
+Es un proyecto académico individual desarrollado de forma incremental. Comenzó
+como un MVP para administrar ventas al contado y fiadas, y evolucionó hasta
+incorporar notificaciones por WhatsApp, seguimiento de costos y ganancias,
+control de stock, gestión de compras y reportes para el contador.
+
+La aplicación contempla tres perfiles —dueño, empleado y cliente— y permite
+que una misma persona utilice una cuenta en distintos comercios, manteniendo
+los datos y movimientos de cada negocio aislados.
 
 ## Qué se puede hacer
 
@@ -144,6 +148,26 @@ Funciona en la compu, en la tablet y en el celular.
 | Backend  | NestJS 12, Prisma 7, MySQL, TypeScript, Zod (validación), Swagger (documentación de la API) |
 | Frontend | React 19, Vite 8, React Router 8, TanStack Query 5, CSS Modules, íconos lucide-react |
 | Pruebas  | Vitest (en las dos partes) |
+
+## Aspectos técnicos destacados
+
+- **Separación por comercio:** cada negocio administra sus propios clientes,
+  ventas, pagos, productos y movimientos; un comercio no puede consultar los
+  datos de otro.
+- **Trazabilidad y auditoría:** las ventas, los pagos y los ajustes de stock no
+  se eliminan físicamente; se anulan o corrigen conservando quién realizó la
+  operación y cuándo.
+- **Consistencia de las operaciones:** el registro de una venta y el descuento
+  correspondiente del inventario se realizan como una misma operación, para
+  evitar que quede guardada solo una parte.
+- **Reglas de negocio desacopladas:** se utilizan estrategias para diferenciar
+  las reglas de ventas al contado y fiadas, y para seleccionar el método de
+  costeo del inventario (PEPS o promedio ponderado).
+- **Notificaciones desacopladas:** los eventos de ventas y pagos permiten
+  disparar comprobantes por WhatsApp sin hacer que el registro de la operación
+  dependa del envío del mensaje.
+- **Calidad y mantenimiento:** el proyecto incluye pruebas unitarias y de
+  integración, además de comandos de lint y build para backend y frontend.
 
 ## Cómo está organizado
 
