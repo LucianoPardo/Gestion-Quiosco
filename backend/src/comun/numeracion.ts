@@ -42,6 +42,19 @@ export async function siguienteNumeroDePago(
   return ultimoPagoNumero;
 }
 
+/** Igual que `siguienteNumeroDeVenta`, para los pedidos de los clientes. */
+export async function siguienteNumeroDePedido(
+  tx: Prisma.TransactionClient,
+  comercioId: number,
+): Promise<number> {
+  const { ultimoPedidoNumero } = await tx.comercio.update({
+    where: { id: comercioId },
+    data: { ultimoPedidoNumero: { increment: 1 } },
+    select: { ultimoPedidoNumero: true },
+  });
+  return ultimoPedidoNumero;
+}
+
 /** Igual que `siguienteNumeroDeVenta`, para las compras. */
 export async function siguienteNumeroDeCompra(
   tx: Prisma.TransactionClient,

@@ -7,6 +7,7 @@ import type {
   CambiosEmpleado,
   CambiosProducto,
   CambiosProveedor,
+  CatalogoParaPedir,
   Cliente,
   Codigo,
   CodigoPersonal,
@@ -26,22 +27,27 @@ import type {
   FiltroFechas,
   FiltroListado,
   FiltroPagos,
+  FiltroPedidos,
   FiltroVentas,
   Inventario,
   InventarioDelMes,
   MensajeWhatsapp,
+  MiPedido,
+  MisPedidos,
   MovimientoStock,
   NuevaCompra,
   NuevaVenta,
   NuevoCliente,
   NuevoEmpleado,
   NuevoPago,
+  NuevoPedido,
   NuevoProducto,
   NuevoProveedor,
   Pagina,
   Pago,
   PagoAnulado,
   PagoRegistrado,
+  PedidoDelComercio,
   Permisos,
   Perfil,
   Producto,
@@ -51,6 +57,7 @@ import type {
   RegistroDueno,
   Resumen,
   ResumenDelMes,
+  ResumenPedidos,
   ResumenRecordatorios,
   ResultadoAviso,
   VentaDetalle,
@@ -369,6 +376,39 @@ export const api = {
       ),
   },
 
+  /**
+   * Los pedidos de los clientes. Entregar uno es registrar la venta:
+   * `ventas.registrar` con `pedidoId`.
+   */
+  pedidos: {
+    resumen: (comercioId: Codigo) =>
+      pedir<ResumenPedidos>('GET', `/comercios/${comercioId}/pedidos/resumen`),
+    listar: (comercioId: Codigo, filtro: FiltroPedidos = {}) =>
+      pedir<Pagina<PedidoDelComercio>>(
+        'GET',
+        `/comercios/${comercioId}/pedidos`,
+        { consulta: { ...filtro } },
+      ),
+    obtener: (comercioId: Codigo, pedidoId: Codigo) =>
+      pedir<PedidoDelComercio>(
+        'GET',
+        `/comercios/${comercioId}/pedidos/${pedidoId}`,
+      ),
+    /** Ya está preparado: el cliente ve que lo puede pasar a buscar. */
+    marcarListo: (comercioId: Codigo, pedidoId: Codigo) =>
+      pedir<PedidoDelComercio>(
+        'POST',
+        `/comercios/${comercioId}/pedidos/${pedidoId}/listo`,
+      ),
+    /** El motivo lo ve el cliente. */
+    rechazar: (comercioId: Codigo, pedidoId: Codigo, motivo: string) =>
+      pedir<PedidoDelComercio>(
+        'POST',
+        `/comercios/${comercioId}/pedidos/${pedidoId}/rechazar`,
+        { cuerpo: { motivo } },
+      ),
+  },
+
   comercio: {
     obtener: (comercioId: Codigo) =>
       pedir<Comercio>('GET', `/comercios/${comercioId}`),
@@ -443,6 +483,23 @@ export const api = {
       pedir<CompraDetalle>(
         'GET',
         `/mi-cuenta/comercios/${comercioId}/ventas/${ventaId}`,
+      ),
+    /** Lo que puede pedir en ESE comercio: nombre, precio y si hay. */
+    productos: (comercioId: Codigo) =>
+      pedir<CatalogoParaPedir>(
+        'GET',
+        `/mi-cuenta/comercios/${comercioId}/productos`,
+      ),
+    pedidos: (comercioId: Codigo) =>
+      pedir<MisPedidos>('GET', `/mi-cuenta/comercios/${comercioId}/pedidos`),
+    hacerPedido: (comercioId: Codigo, pedido: NuevoPedido) =>
+      pedir<MiPedido>('POST', `/mi-cuenta/comercios/${comercioId}/pedidos`, {
+        cuerpo: pedido,
+      }),
+    cancelarPedido: (comercioId: Codigo, pedidoId: Codigo) =>
+      pedir<MiPedido>(
+        'POST',
+        `/mi-cuenta/comercios/${comercioId}/pedidos/${pedidoId}/cancelar`,
       ),
   },
 };

@@ -20,6 +20,25 @@
   top: 20px;
 }
 
+/* Arriba de todo, cuando se está entregando un pedido. */
+.avisoPedido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: var(--radio);
+  background: var(--durazno);
+  color: var(--cafe);
+}
+
+.avisoPedido p {
+  flex: 1 1 260px;
+  overflow-wrap: anywhere;
+}
+
 /* ----- Paso 1: ¿a quién le vendés? ----- */
 
 .pasoCliente {

@@ -44,11 +44,16 @@ export function calcularTotales(renglones: RenglonConPrecio[]): {
  * Convierte los renglones del pedido en renglones para guardar: de cada
  * producto (que llega por su código) toma el nombre y el precio actuales
  * de la base. El producto tiene que ser de este comercio y estar activo.
+ *
+ * `acordados` son los precios de un pedido que se está entregando (por id
+ * de producto): valen esos, aunque la lista haya cambiado o el producto se
+ * haya dado de baja después de que el cliente lo encargó.
  */
 export async function armarRenglones(
   db: Prisma.TransactionClient,
   comercioId: number,
   items: ItemVenta[],
+  acordados: ReadonlyMap<number, Prisma.Decimal> = new Map(),
 ): Promise<{ renglones: RenglonNuevo[]; total: Prisma.Decimal }> {
   const codigos = [
     ...new Set(
@@ -88,7 +93,8 @@ export async function armarRenglones(
         `No existe el producto ${item.productoId} en este comercio`,
       );
     }
-    if (!producto.activo) {
+    const acordado = acordados.get(producto.id);
+    if (!producto.activo && acordado === undefined) {
       throw new ConflictException(
         `El producto "${producto.nombre}" está dado de baja`,
       );
@@ -96,7 +102,7 @@ export async function armarRenglones(
     return {
       productoId: producto.id,
       descripcion: producto.nombre,
-      precioUnitario: producto.precio,
+      precioUnitario: acordado ?? producto.precio,
       costoUnitario: producto.costo,
       cantidad: item.cantidad,
     };

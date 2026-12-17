@@ -125,6 +125,7 @@ describe('Panel del cliente', () => {
         saldo: '12400.00',
         puedeFiar: true,
         motivo: null,
+        recibePedidos: false,
       },
     ]);
   });

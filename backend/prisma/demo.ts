@@ -5,7 +5,8 @@
 // cuenta de cliente lista para ver su panel, y dos proveedores con sus
 // compras de mercadería (que dejan stock, costos y tandas): con eso, los
 // Números del inventario muestran mercadería parada, una tanda que ya se
-// vendió toda y una pérdida por vencimiento.
+// vendió toda y una pérdida por vencimiento. El comercio queda recibiendo
+// pedidos, con uno entregado, uno listo y uno para preparar.
 //
 // Ejecutar (después del seed):  npm run db:demo
 //
@@ -122,15 +123,9 @@ async function main() {
       let numeroVenta = 100_000;
       let numeroPago = 100_000;
 
-      const venta = async (datos: {
-        cuando: Date;
-        clienteId?: number;
-        tipo?: TipoVenta;
-        renglones: Array<[string, number]>;
-        por?: number;
-        anulada?: { motivo: string };
-      }) => {
-        const items = datos.renglones.map(([nombre, cantidad]) => {
+      /** Los renglones de una venta o un pedido, con el precio de hoy. */
+      const renglonesDe = (renglones: Array<[string, number]>) =>
+        renglones.map(([nombre, cantidad]) => {
           const p = productos.get(nombre);
           if (!p) throw new Error(`Falta el producto ${nombre}`);
           return {
@@ -141,7 +136,18 @@ async function main() {
             subtotal: aImporte(aCentavos(p.precio) * cantidad),
           };
         });
-        const total = items.reduce((s, i) => s + aCentavos(i.subtotal), 0);
+      const sumaDe = (items: Array<{ subtotal: string }>) =>
+        aImporte(items.reduce((s, i) => s + aCentavos(i.subtotal), 0));
+
+      const venta = async (datos: {
+        cuando: Date;
+        clienteId?: number;
+        tipo?: TipoVenta;
+        renglones: Array<[string, number]>;
+        por?: number;
+        anulada?: { motivo: string };
+      }) => {
+        const items = renglonesDe(datos.renglones);
         await tx.venta.create({
           data: {
             idPublico: nuevoIdPublico(),
@@ -149,7 +155,7 @@ async function main() {
             numero: ++numeroVenta,
             clienteId: datos.clienteId,
             tipo: datos.tipo ?? 'CONTADO',
-            total: aImporte(total),
+            total: sumaDe(items),
             creadoPorId: datos.por ?? dueno.id,
             creadoEn: datos.cuando,
             ...(datos.anulada && {
@@ -726,6 +732,73 @@ async function main() {
         });
       }
 
+      // --- Pedidos de Ramiro, desde su cuenta ----------------------------
+      // El primero ya lo retiró: es su última compra al contado.
+      const retirada = await tx.venta.findFirstOrThrow({
+        where: { clienteId: ramiro.id, tipo: 'CONTADO', estado: 'ACTIVA' },
+        orderBy: { creadoEn: 'desc' },
+        include: { items: true },
+      });
+      const haceUnRato = (minutos: number) =>
+        new Date(retirada.creadoEn.getTime() - minutos * 60 * 1000);
+      const pedidos: Array<{
+        creadoEn: Date;
+        tipo: TipoVenta;
+        nota?: string;
+        renglones: Array<[string, number]>;
+        resto: Partial<Prisma.PedidoUncheckedCreateInput>;
+      }> = [
+        {
+          creadoEn: haceUnRato(90),
+          tipo: 'CONTADO',
+          renglones: retirada.items.map((i) => [i.descripcion, i.cantidad]),
+          resto: {
+            estado: 'ENTREGADO',
+            listoEn: haceUnRato(60),
+            cerradoEn: retirada.creadoEn,
+            cerradoPorId: retirada.creadoPorId,
+            ventaId: retirada.id,
+          },
+        },
+        {
+          creadoEn: hoyHace(95),
+          tipo: 'CONTADO',
+          renglones: [
+            ['Gaseosa 500 ml', 2],
+            ['Papas fritas 80 g', 1],
+          ],
+          resto: { estado: 'LISTO', listoEn: hoyHace(40) },
+        },
+        {
+          creadoEn: hoyHace(12),
+          tipo: 'CREDITO',
+          nota: 'Paso a las 18',
+          renglones: [
+            ['Alfajor triple', 3],
+            ['Yerba 1 kg', 1],
+          ],
+          resto: {},
+        },
+      ];
+      for (const [indice, pedido] of pedidos.entries()) {
+        const items = renglonesDe(pedido.renglones);
+        await tx.pedido.create({
+          data: {
+            idPublico: nuevoIdPublico(),
+            comercioId: comercio.id,
+            numero: indice + 1,
+            clienteId: ramiro.id,
+            tipo: pedido.tipo,
+            nota: pedido.nota,
+            total: sumaDe(items),
+            creadoEn: pedido.creadoEn,
+            creadoPorId: cuentaRamiro.id,
+            ...pedido.resto,
+            items: { createMany: { data: items } },
+          },
+        });
+      }
+
       // --- Numeración por fecha, como el talonario ----------------------
       // (Primero se corren todos lejos, para no chocar con el índice único.)
       await tx.$executeRaw`UPDATE ventas SET numero = numero + 1000000 WHERE comercio_id = ${comercio.id} AND numero IS NOT NULL`;
@@ -741,6 +814,8 @@ async function main() {
           ultimaVentaNumero: Number(ventas),
           ultimoPagoNumero: Number(pagos),
           ultimaCompraNumero: numeroCompra,
+          recibePedidos: true,
+          ultimoPedidoNumero: pedidos.length,
         },
       });
 

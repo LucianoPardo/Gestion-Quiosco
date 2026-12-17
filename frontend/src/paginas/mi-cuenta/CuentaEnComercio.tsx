@@ -10,14 +10,15 @@ import { usePerfil } from '../../sesion/sesion';
 import { aCentavos, pesos } from '../../utiles/formato';
 import { TablaLibreta } from '../clientes/TablaLibreta';
 import { DetalleCompra } from './DetalleCompra';
+import { TusPedidos } from './TusPedidos';
 import { creditoParaCliente } from './textos-cliente';
 import estilos from './MiCuenta.module.css';
 import type { Codigo } from '../../api/tipos';
 
 /**
  * La cuenta del cliente en un comercio: cuánto debe, si puede comprar
- * fiado (y hasta cuánto) y su libreta. No ve las notas internas de los
- * pagos ni quién lo atendió.
+ * fiado (y hasta cuánto), sus pedidos y su libreta. No ve las notas
+ * internas de los pagos ni quién lo atendió.
  */
 export function CuentaEnComercio() {
   // En la dirección va el código al azar del comercio (el id que usa la
@@ -97,6 +98,8 @@ export function CuentaEnComercio() {
               ))}
             </section>
           </div>
+
+          <TusPedidos comercioId={id} alAbrirCompra={setCompraAbierta} />
 
           <section className={estilos.libreta} aria-labelledby="titulo-libreta">
             <div className={estilos.cabeceraLibreta}>

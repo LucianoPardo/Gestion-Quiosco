@@ -1,0 +1,156 @@
+/* "Tus pedidos", en la cuenta del cliente en un comercio. */
+
+.pedidos,
+.error {
+  margin-bottom: 18px;
+}
+
+.abiertos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedido {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radio);
+  background: var(--durazno-claro);
+}
+
+.listo {
+  background: var(--salvia-claro);
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.cabecera strong {
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  color: var(--cafe);
+}
+
+.cabecera > :last-child {
+  margin-left: auto;
+}
+
+/* Sobre el verde, la etiqueta verde no se distingue. */
+.listo .cabecera > :last-child {
+  background: var(--blanco);
+}
+
+.cuando {
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.queHacer {
+  font-weight: 700;
+  color: var(--cafe);
+}
+
+.listo .queHacer {
+  color: var(--salvia-oscuro);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.items span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nota {
+  font-size: 0.92rem;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+/* Sobre el verde, el gris claro no se lee bien. */
+.listo .cuando,
+.listo .nota {
+  color: var(--texto);
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--terracota-claro);
+}
+
+.listo .pie {
+  border-color: var(--salvia);
+}
+
+.total {
+  font-family: var(--fuente-titulos);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--cafe);
+}
+
+/* ----- Anteriores ----- */
+
+.anteriores summary {
+  padding: 4px 0;
+  font-weight: 700;
+  color: var(--terracota-oscuro);
+  cursor: pointer;
+}
+
+.anteriores ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cerrado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--gris-claro);
+}
+
+.cerrado .cabecera {
+  width: 100%;
+}
+
+.enlace {
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--terracota-oscuro);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

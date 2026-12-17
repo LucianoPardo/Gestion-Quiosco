@@ -99,6 +99,111 @@ export interface ComercioDelCliente {
   puedeFiar: boolean;
   /** Por qué no puede fiar; null si puede. */
   motivo: string | null;
+  /** Si le puede mandar pedidos para pasar a buscar. */
+  recibePedidos: boolean;
+}
+
+// ---------------------------------------------------------------------
+// Pedidos: el cliente encarga desde su panel y lo pasa a buscar. No son
+// ventas: el stock y la deuda se mueven recién al entregarlos.
+// ---------------------------------------------------------------------
+
+/**
+ * PENDIENTE (sin preparar) → LISTO (para retirar) → ENTREGADO. O se corta
+ * antes: CANCELADO por el cliente, RECHAZADO por el comercio.
+ */
+export type EstadoPedido =
+  'PENDIENTE' | 'LISTO' | 'ENTREGADO' | 'CANCELADO' | 'RECHAZADO';
+
+/** Un producto visto por el cliente: sin costos ni cuántas unidades hay. */
+export interface ProductoParaPedir {
+  id: Codigo;
+  nombre: string;
+  precio: string;
+  /** false = figura sin stock, o ya está encargado todo lo que hay. */
+  disponible: boolean;
+}
+
+/** Lo que hace falta para armar un pedido en un comercio. */
+export interface CatalogoParaPedir {
+  productos: ProductoParaPedir[];
+  /** Hasta cuánto puede pedir fiado; `disponible` null = sin límite. */
+  fiado: { puede: boolean; disponible: string | null };
+}
+
+export interface NuevoPedido {
+  tipo: TipoVenta;
+  items: Array<{ productoId: Codigo; cantidad: number }>;
+  /** El total que está viendo: si cambió un precio, la API avisa. */
+  total: string;
+  nota?: string;
+}
+
+export interface RenglonPedido {
+  productoId: Codigo;
+  descripcion: string;
+  /** El precio que vio el cliente al pedir: es el que vale. */
+  precioUnitario: string;
+  cantidad: number;
+  subtotal: string;
+}
+
+/** Un pedido visto por el cliente que lo hizo. */
+export interface MiPedido {
+  id: Codigo;
+  numero: number;
+  estado: EstadoPedido;
+  tipo: TipoVenta;
+  nota: string | null;
+  total: string;
+  creadoEn: string;
+  cerradoEn: string | null;
+  /** Si el comercio no lo tomó, por qué. */
+  motivo: string | null;
+  /** La compra que quedó al retirarlo. */
+  ventaId: Codigo | null;
+  items: RenglonPedido[];
+}
+
+/** Los pedidos del cliente en un comercio. */
+export interface MisPedidos {
+  recibePedidos: boolean;
+  /** Cuántos puede tener sin retirar a la vez. */
+  maximoAbiertos: number;
+  /** Primero los abiertos; después, los últimos que se cerraron. */
+  pedidos: MiPedido[];
+}
+
+/** Un pedido visto por el comercio. */
+export interface PedidoDelComercio extends Omit<MiPedido, 'ventaId' | 'items'> {
+  cliente: {
+    id: Codigo;
+    nombre: string;
+    telefono: string | null;
+    /** Su número para abrir el chat de WhatsApp, o null. */
+    whatsapp: string | null;
+  };
+  listoEn: string | null;
+  cerradoPor: PersonaResumen | null;
+  /** La venta con la que se entregó. */
+  venta: { id: Codigo; numero: number | null } | null;
+  /** `quedan`: unidades en stock; null = sin contar. */
+  items: Array<RenglonPedido & { quedan: number | null }>;
+}
+
+export interface FiltroPedidos {
+  estado?: 'ABIERTOS' | 'CERRADOS';
+  pagina?: number;
+  porPagina?: number;
+}
+
+/** Para el número del menú y la tarjeta de Inicio. */
+export interface ResumenPedidos {
+  recibePedidos: boolean;
+  /** Sin preparar. */
+  pendientes: number;
+  /** Preparados, esperando que los retiren. */
+  listos: number;
 }
 
 // ---------------------------------------------------------------------
@@ -462,6 +567,8 @@ export interface NuevaVenta {
   tipo: TipoVenta;
   clienteId?: Codigo;
   items: ItemVentaNuevo[];
+  /** El pedido que se entrega con esta venta. */
+  pedidoId?: Codigo;
 }
 
 /** Quién vendió, cobró o anuló (un usuario). */
@@ -505,7 +612,7 @@ export interface FiltroVentas extends FiltroFechas {
 }
 
 /** Corregir = anular la venta y registrar la correcta, con un motivo. */
-export interface CorregirVenta extends NuevaVenta {
+export interface CorregirVenta extends Omit<NuevaVenta, 'pedidoId'> {
   motivo: string;
 }
 
@@ -538,6 +645,8 @@ export interface Comercio {
   nombre: string;
   direccion: string | null;
   metodoCosto: MetodoCosto;
+  /** Si los clientes pueden mandar pedidos desde su panel. */
+  recibePedidos: boolean;
   creadoEn: string;
 }
 
@@ -545,6 +654,7 @@ export interface CambiosComercio {
   nombre?: string;
   direccion?: string | null;
   metodoCosto?: MetodoCosto;
+  recibePedidos?: boolean;
 }
 
 // ---------------------------------------------------------------------

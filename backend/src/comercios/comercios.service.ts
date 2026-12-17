@@ -12,6 +12,7 @@ const CAMPOS_COMERCIO = {
   nombre: true,
   direccion: true,
   metodoCosto: true,
+  recibePedidos: true,
   creadoEn: true,
 } as const;
 
@@ -53,6 +54,7 @@ export class ComerciosService {
           nombre: actual.nombre,
           direccion: actual.direccion,
           metodoCosto: actual.metodoCosto,
+          recibePedidos: actual.recibePedidos,
         },
         datos,
       );

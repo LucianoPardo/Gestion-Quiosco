@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Store, TicketCheck } from 'lucide-react';
+import { ChevronRight, ShoppingBasket, Store, TicketCheck } from 'lucide-react';
 import { api } from '../../api/api';
 import { Boton } from '../../componentes/Boton';
 import { Cargando } from '../../componentes/Cargando';
@@ -79,6 +79,12 @@ export function MisComercios() {
                           ? 'Podés comprar fiado'
                           : (c.motivo ?? 'Comprás al contado')}
                       </span>
+                      {c.recibePedidos && (
+                        <span className={estilos.recibePedidos}>
+                          <ShoppingBasket size={16} aria-hidden /> Podés hacer
+                          pedidos
+                        </span>
+                      )}
                     </span>
                     <ChevronRight
                       size={22}

@@ -102,6 +102,19 @@ const rutas = createBrowserRouter([
                     ],
                   },
                   {
+                    // Los pedidos se entregan vendiendo: el mismo permiso.
+                    element: <ConPermiso permiso="vender" />,
+                    children: [
+                      {
+                        path: 'pedidos',
+                        ...pantalla(
+                          'Pedidos',
+                          () => import('./paginas/pedidos/Pedidos'),
+                        ),
+                      },
+                    ],
+                  },
+                  {
                     // Lista + ficha del cliente elegido (ruta hija).
                     path: 'clientes',
                     ...pantalla(
@@ -231,6 +244,13 @@ const rutas = createBrowserRouter([
                 ...pantalla(
                   'CuentaEnComercio',
                   () => import('./paginas/mi-cuenta/CuentaEnComercio'),
+                ),
+              },
+              {
+                path: 'comercios/:comercioRef/pedir',
+                ...pantalla(
+                  'HacerPedido',
+                  () => import('./paginas/mi-cuenta/HacerPedido'),
                 ),
               },
               {

@@ -1,15 +1,22 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CircleCheck,
+  ClipboardList,
   Plus,
   ShoppingCart,
   Star,
   TriangleAlert,
 } from 'lucide-react';
 import { api } from '../../api/api';
-import type { Cliente, Producto, TipoVenta } from '../../api/tipos';
+import type {
+  Cliente,
+  Codigo,
+  PedidoDelComercio,
+  Producto,
+  TipoVenta,
+} from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
 import { Boton } from '../../componentes/Boton';
 import { Buscador } from '../../componentes/Buscador';
@@ -18,6 +25,7 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { aCentavos, deCentavos, normalizar, pesos } from '../../utiles/formato';
+import { ESTADO_PARA_COMERCIO, estaAbierto } from '../../utiles/pedidos';
 import { estadoStock, textoStock } from '../../utiles/stock';
 import { AQuienLeVendes, type FormaDeVenta } from './AQuienLeVendes';
 import { aItemsDeVenta, carritoReducer, totalEnCentavos } from './carrito';
@@ -34,11 +42,15 @@ const MAXIMO_VISIBLES = 60;
  * Registrar una venta: se eligen productos (o renglones libres), el
  * cliente y si es al contado o fiado. Al fiar, muestra si el cliente puede
  * y cuánto; la API vuelve a controlar todo al registrar.
+ *
+ * También se entrega acá un pedido (?pedido=<su código>): llega con el
+ * cliente y los productos ya cargados, y se puede sumar o sacar algo.
  */
 export function RegistrarVenta() {
   const { comercio } = useComercio();
   const consultas = useQueryClient();
   const avisar = useAvisos();
+  const navegar = useNavigate();
 
   const [renglones, despachar] = useReducer(carritoReducer, []);
   // Paso 1: a quién se le vende. Empieza sin nada elegido.
@@ -46,11 +58,29 @@ export function RegistrarVenta() {
   const [cliente, setCliente] = useState<Cliente | null>(null);
   const [tipo, setTipo] = useState<TipoVenta>('CONTADO');
   const [busqueda, setBusqueda] = useState('');
+  // El pedido que se está entregando, si vino de uno.
+  const [pedido, setPedido] = useState<PedidoDelComercio | null>(null);
 
   // "Venderle" desde la ficha de un cliente abre esta pantalla con
   // ?cliente=<su código al azar>: se trae ese cliente y queda elegido.
   const [parametros, setParametros] = useSearchParams();
-  const clienteDeLaUrl = parametros.get('cliente');
+  // "Entregar" un pedido hace lo mismo con ?pedido=: se trae el pedido y
+  // después su cliente.
+  const pedidoDeLaUrl = parametros.get('pedido');
+  const pedidoTraido = useQuery({
+    queryKey: ['pedidos', comercio.id, 'uno', pedidoDeLaUrl],
+    queryFn: () => api.pedidos.obtener(comercio.id, pedidoDeLaUrl!),
+    enabled: Boolean(pedidoDeLaUrl),
+    // Siempre de nuevo: capaz que ya lo entregó otra persona.
+    gcTime: 0,
+  });
+  const porEntregar =
+    pedidoTraido.data && estaAbierto(pedidoTraido.data)
+      ? pedidoTraido.data
+      : null;
+  const clienteDeLaUrl = pedidoDeLaUrl
+    ? (porEntregar?.cliente.id ?? null)
+    : parametros.get('cliente');
   const clientePedido = useQuery({
     queryKey: ['clientes', comercio.id, clienteDeLaUrl],
     queryFn: () => api.clientes.obtener(comercio.id, clienteDeLaUrl!),
@@ -58,10 +88,15 @@ export function RegistrarVenta() {
   });
   useEffect(() => {
     if (!clientePedido.data) return;
+    if (porEntregar) {
+      setPedido(porEntregar);
+      setTipo(porEntregar.tipo);
+      despachar({ tipo: 'cargarPedido', items: porEntregar.items });
+    }
     setCliente(clientePedido.data);
     setForma('anotado');
     setParametros({}, { replace: true });
-  }, [clientePedido.data, setParametros]);
+  }, [clientePedido.data, porEntregar, setParametros]);
 
   const productos = useQuery({
     queryKey: ['productos', comercio.id, {}],
@@ -84,6 +119,23 @@ export function RegistrarVenta() {
       normalizar(p.nombre).includes(texto),
     );
   }, [productos.data, busqueda]);
+
+  const agregarProducto = (producto: {
+    id: Codigo;
+    nombre: string;
+    precio: string;
+  }) => {
+    // Lo que estaba en el pedido se cobra siempre a su precio acordado,
+    // aunque se haya sacado y vuelto a poner (la API hace lo mismo).
+    const acordado = pedido?.items.find((i) => i.productoId === producto.id);
+    despachar({
+      tipo: 'agregarProducto',
+      producto: {
+        ...producto,
+        precio: acordado?.precioUnitario ?? producto.precio,
+      },
+    });
+  };
 
   const total = totalEnCentavos(renglones);
   const cantidadTotal = renglones.reduce((suma, r) => suma + r.cantidad, 0);
@@ -113,6 +165,7 @@ export function RegistrarVenta() {
         tipo,
         clienteId: cliente?.id,
         items: aItemsDeVenta(renglones),
+        pedidoId: pedido?.id,
       }),
     onSuccess: (venta) => {
       // A un fiado, si el cliente aceptó avisos, la app le manda sola el
@@ -120,7 +173,7 @@ export function RegistrarVenta() {
       const conComprobante =
         venta.tipo === 'CREDITO' && cliente?.aceptaWhatsapp === true;
       avisar(
-        `Venta registrada: ${pesos(venta.total)}${
+        `${pedido ? `Pedido #${pedido.numero} entregado` : 'Venta registrada'}: ${pesos(venta.total)}${
           venta.tipo === 'CREDITO' ? ` fiado a ${venta.cliente?.nombre}` : ''
         }${conComprobante ? '. Se le manda el comprobante por WhatsApp.' : ''}`,
       );
@@ -129,6 +182,7 @@ export function RegistrarVenta() {
       setForma(null);
       setCliente(null);
       setTipo('CONTADO');
+      setPedido(null);
       // Lo que cambia con una venta: el dashboard, saldos, crédito y stock.
       for (const clave of [
         'resumen',
@@ -140,6 +194,7 @@ export function RegistrarVenta() {
         'movimientosStock',
         'costos',
         'inventario',
+        'pedidos',
       ]) {
         void consultas.invalidateQueries({ queryKey: [clave] });
       }
@@ -149,6 +204,8 @@ export function RegistrarVenta() {
           void consultas.invalidateQueries({ queryKey: ['whatsapp'] });
         }, ESPERA_COMPROBANTE_MS);
       }
+      // De vuelta a los pedidos, por si hay otro para entregar.
+      if (pedido) void navegar('/panel/pedidos');
     },
   });
 
@@ -170,13 +227,47 @@ export function RegistrarVenta() {
     registrar.reset();
   };
 
+  // Mientras llega el pedido, nada que tocar: se va a cargar encima.
+  if (pedidoDeLaUrl) {
+    const error =
+      pedidoTraido.error ??
+      clientePedido.error ??
+      (pedidoTraido.data && !porEntregar
+        ? `El pedido #${pedidoTraido.data.numero} no se puede entregar: ${ESTADO_PARA_COMERCIO[pedidoTraido.data.estado].texto.toLowerCase()}.`
+        : null);
+    return error ? <MensajeError error={error} /> : <Cargando />;
+  }
+
   return (
     <>
       <Encabezado
-        icono={ShoppingCart}
-        titulo="Registrar venta"
-        bajada="Elegí a quién le vendés, los productos y cómo paga"
+        icono={pedido ? ClipboardList : ShoppingCart}
+        titulo={
+          pedido ? `Entregar el pedido #${pedido.numero}` : 'Registrar venta'
+        }
+        bajada={
+          pedido
+            ? 'Podés sumar o sacar productos antes de registrarlo'
+            : 'Elegí a quién le vendés, los productos y cómo paga'
+        }
       />
+
+      {pedido && (
+        <div className={estilos.avisoPedido}>
+          <p>
+            Los productos del pedido llevan el precio que{' '}
+            {pedido.cliente.nombre} vio al pedir.
+            {pedido.nota && <> Su nota: “{pedido.nota}”.</>}
+          </p>
+          <Boton
+            variante="fantasma"
+            tamano="chico"
+            onClick={() => void navegar('/panel/pedidos')}
+          >
+            Dejarlo para después
+          </Boton>
+        </div>
+      )}
 
       <AQuienLeVendes
         forma={forma}
@@ -185,7 +276,7 @@ export function RegistrarVenta() {
         alConsumidorFinal={consumidorFinal}
         alBuscarCliente={() => setForma('anotado')}
         alElegirCliente={elegirCliente}
-        alCambiar={cambiarCliente}
+        alCambiar={pedido ? undefined : cambiarCliente}
       />
 
       <div className={estilos.columnas}>
@@ -211,13 +302,10 @@ export function RegistrarVenta() {
                     type="button"
                     className={estilos.chip}
                     onClick={() =>
-                      despachar({
-                        tipo: 'agregarProducto',
-                        producto: {
-                          id: p.productoId,
-                          nombre: p.nombre,
-                          precio: p.precio,
-                        },
+                      agregarProducto({
+                        id: p.productoId,
+                        nombre: p.nombre,
+                        precio: p.precio,
                       })
                     }
                   >
@@ -255,9 +343,7 @@ export function RegistrarVenta() {
                 <button
                   type="button"
                   className={estilos.producto}
-                  onClick={() =>
-                    despachar({ tipo: 'agregarProducto', producto: p })
-                  }
+                  onClick={() => agregarProducto(p)}
                 >
                   <span className={estilos.nombreProducto}>{p.nombre}</span>
                   <AvisoStock producto={p} />
@@ -381,7 +467,13 @@ export function RegistrarVenta() {
             cargando={registrar.isPending}
             onClick={() => registrar.mutate()}
           >
-            {fiado ? 'Registrar venta fiada' : 'Registrar venta'}
+            {pedido
+              ? fiado
+                ? 'Entregar fiado'
+                : 'Entregar y cobrar'
+              : fiado
+                ? 'Registrar venta fiada'
+                : 'Registrar venta'}
           </Boton>
           {renglones.length > 0 && (
             <Boton

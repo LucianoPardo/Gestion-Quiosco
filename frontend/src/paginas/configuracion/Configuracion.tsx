@@ -27,14 +27,16 @@ import { CLAVE_PERFIL } from '../../sesion/consultas';
 import { PERMISOS } from '../../sesion/permisos';
 import { AvisosAutomaticos } from './AvisosAutomaticos';
 import { MetodoDeCosto } from './MetodoDeCosto';
+import { RecibirPedidos } from './RecibirPedidos';
 import { AgregarEmpleado } from './VentanaEmpleado';
 import { VentanaPasswordEmpleado } from './VentanaPasswordEmpleado';
 import formularios from '../../componentes/Formulario.module.css';
 import estilos from './Configuracion.module.css';
 
 /**
- * Configuración (solo el dueño): los datos del comercio, cómo se calcula
- * el costo de lo que se vende, los avisos y los empleados.
+ * Configuración (solo el dueño): los datos del comercio, si recibe
+ * pedidos, cómo se calcula el costo de lo que se vende, los avisos y los
+ * empleados.
  */
 export function Configuracion() {
   const { comercio } = useComercio();
@@ -74,6 +76,7 @@ export function Configuracion() {
               />
             )}
           </section>
+          {datos.data && <RecibirPedidos datos={datos.data} />}
           {datos.data && <MetodoDeCosto datos={datos.data} />}
           <AvisosAutomaticos />
         </div>
