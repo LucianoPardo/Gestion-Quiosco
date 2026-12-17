@@ -177,6 +177,7 @@ export class InventarioService {
             select: {
               productoId: true,
               producto: PRODUCTO_LEIDO,
+              medida: true,
               unidades: true,
               subtotal: true,
             },
@@ -213,9 +214,15 @@ export class InventarioService {
         select: {
           productoId: true,
           tipo: true,
+          medida: true,
           cantidad: true,
           producto: {
-            select: { idPublico: true, nombre: true, costo: true },
+            select: {
+              idPublico: true,
+              nombre: true,
+              medida: true,
+              costo: true,
+            },
           },
           consumos: {
             select: {

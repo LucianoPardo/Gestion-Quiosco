@@ -5,6 +5,7 @@ import {
   promedioConEntrada,
   promedioSinEntrada,
 } from './costo-promedio.js';
+import type { DatosDelStock } from './metodo-de-costo.js';
 import { METODOS_DE_COSTO } from './metodos.js';
 
 const $ = (valor: string | number) => new Prisma.Decimal(valor);
@@ -142,7 +143,8 @@ describe('Promedio', () => {
 
 describe('Cuánto vale lo que hay', () => {
   // El alfajor: quedan 4 de la tanda de $500 y 10 de la de $700.
-  const alfajor = {
+  const alfajor: DatosDelStock = {
+    medida: 'UNIDAD',
     stock: 14,
     tandas: [
       { restante: 4, costoUnitario: $(500) },
@@ -171,6 +173,7 @@ describe('Cuánto vale lo que hay', () => {
     ];
     expect(
       COSTO_PEPS.valorDelStock({
+        medida: 'UNIDAD',
         stock: 5,
         tandas,
         costo: $(150),
@@ -179,6 +182,7 @@ describe('Cuánto vale lo que hay', () => {
     ).toBe('600.00');
     expect(
       COSTO_PEPS.valorDelStock({
+        medida: 'UNIDAD',
         stock: 5,
         tandas,
         costo: null,
@@ -187,6 +191,7 @@ describe('Cuánto vale lo que hay', () => {
     ).toEqual({ valor: $(300), unidadesSinCosto: 2 });
     expect(
       COSTO_PROMEDIO.valorDelStock({
+        medida: 'UNIDAD',
         stock: 5,
         tandas,
         costo: null,
@@ -197,10 +202,60 @@ describe('Cuánto vale lo que hay', () => {
 
   it('el stock en negativo o sin contar vale 0', () => {
     for (const stock of [-3, null]) {
-      const datos = { stock, tandas: [], costo: $(100), costoPromedio: $(90) };
+      const datos: DatosDelStock = {
+        medida: 'UNIDAD',
+        stock,
+        tandas: [],
+        costo: $(100),
+        costoPromedio: $(90),
+      };
       expect(COSTO_PEPS.valorDelStock(datos).valor.toFixed(2)).toBe('0.00');
       expect(COSTO_PROMEDIO.valorDelStock(datos).valor.toFixed(2)).toBe('0.00');
     }
+  });
+});
+
+describe('Lo que va por peso: gramos, con el costo del kilo', () => {
+  it('PEPS: el kilo cuesta según de qué tandas salió', () => {
+    // 1 kilo de la horma de $9.000 y medio de la de $10.500: $9.500 el kilo.
+    expect(
+      COSTO_PEPS.costoDeSalida({
+        cantidad: 1500,
+        consumos: [
+          { cantidad: 1000, costoUnitario: $(9000) },
+          { cantidad: 500, costoUnitario: $(10500) },
+        ],
+        costo: $(10500),
+        costoPromedio: $(9800),
+      })?.toFixed(2),
+    ).toBe('9500.00');
+  });
+
+  it('el promedio pesa cada entrada por sus kilos', () => {
+    // 1 kilo a $9.000 y entran 3 a $10.000: $9.750 el kilo.
+    expect(promedioConEntrada(1000, $(9000), 3000, $(10000)).toFixed(2)).toBe(
+      '9750.00',
+    );
+    expect(promedioSinEntrada(4000, $(9750), 3000, $(10000))?.toFixed(2)).toBe(
+      '9000.00',
+    );
+  });
+
+  it('lo que hay vale sus kilos, no sus gramos', () => {
+    const queso: DatosDelStock = {
+      medida: 'KILO',
+      stock: 3500,
+      tandas: [
+        { restante: 500, costoUnitario: $(9000) },
+        { restante: 3000, costoUnitario: $(10000) },
+      ],
+      costo: $(10000),
+      costoPromedio: $(9800),
+    };
+    expect(COSTO_PEPS.valorDelStock(queso).valor.toFixed(2)).toBe('34500.00');
+    expect(COSTO_PROMEDIO.valorDelStock(queso).valor.toFixed(2)).toBe(
+      '34300.00',
+    );
   });
 });
 

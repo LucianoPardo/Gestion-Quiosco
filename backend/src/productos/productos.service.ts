@@ -8,12 +8,11 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
 import type { FiltroListado } from '../comun/esquemas.js';
-import { esPorPeso, seMidenIgual } from '../comun/medida.js';
-import {
-  MENSAJE_STOCK_POR_PESO,
-  type CrearProducto,
-  type ModificarProducto,
-  type ProductoRespuesta,
+import { esPorPeso, excesoDeStock, seMidenIgual } from '../comun/medida.js';
+import type {
+  CrearProducto,
+  ModificarProducto,
+  ProductoRespuesta,
 } from './productos.schemas.js';
 import { nuevoIdPublico } from '../comun/id-publico.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
@@ -84,6 +83,7 @@ export class ProductosService {
           productoId: fila.id,
           usuarioId,
           motivo: 'CONTEO',
+          porPeso: esPorPeso(datos.medida),
           cantidad: datos.stock,
           nota: null,
         });
@@ -146,9 +146,8 @@ export class ProductosService {
       if (!cambios) return actual;
 
       const medida = datos.medida ?? actual.medida;
-      if (esPorPeso(medida) && datos.stockMinimo != null) {
-        throw new BadRequestException(MENSAJE_STOCK_POR_PESO);
-      }
+      const exceso = excesoDeStock(datos.stockMinimo ?? 0, medida);
+      if (exceso) throw new BadRequestException(exceso);
       const cambiaLaMedida = !seMidenIgual(medida, actual.medida);
       if (cambiaLaMedida) {
         await this.exigirQuePuedaCambiarDeMedida(tx, productoId, datos);
@@ -161,20 +160,23 @@ export class ProductosService {
 
       // Un costo cargado a mano también es el promedio, mientras el
       // producto no tenga compras (con compras, el promedio sale de ellas).
-      // Por peso todavía no hay compras: las de antes eran por unidad.
+      // Las que se anularon no cuentan, y las de antes de un cambio de
+      // medida tampoco: las tandas de las dos están cerradas.
       const conPromedio =
         datos.costo !== undefined &&
         (cambiaLaMedida ||
           (cambios.despues.costo !== undefined &&
-            (esPorPeso(medida) ||
-              (await tx.compraItem.count({
-                where: { productoId, compra: { estado: 'ACTIVA' } },
-              })) === 0)));
+            (await tx.tanda.count({
+              where: { productoId, origen: 'COMPRA', anulada: false },
+            })) === 0));
       const actualizada = await tx.producto.update({
         where: { id: productoId },
         data: {
           ...cambios.despues,
           ...(conPromedio ? { costoPromedio: datos.costo } : {}),
+          // El cambio de medida borró el mínimo de antes: vale el que llega,
+          // aunque el número sea el mismo (5 unidades no son 5 gramos).
+          ...(cambiaLaMedida ? { stockMinimo: datos.stockMinimo ?? null } : {}),
         },
         select: CAMPOS_PRODUCTO,
       });

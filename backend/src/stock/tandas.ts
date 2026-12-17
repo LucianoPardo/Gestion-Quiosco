@@ -9,6 +9,11 @@ import type { Medida } from '../generated/prisma/enums.js';
  * método de costo: así se sabe qué queda de cada compra y cuánto tarda
  * en venderse.
  *
+ * Las cantidades van en la medida del producto: unidades, o gramos si se
+ * vende por peso (y entonces el costo de la tanda es el del kilo). Todas
+ * las tandas abiertas de un producto se miden igual: si cambia de medida,
+ * las que tenía se cierran.
+ *
  * La regla que se mantiene: lo que queda en las tandas de un producto
  * suma su stock (o 0, si el stock está en negativo o sin contar).
  * acomodarTandas() la vuelve a cumplir al final de cada operación.

@@ -231,6 +231,46 @@ describe('armarInventario', () => {
     expect(de('Yerba').tandasTerminadas).toEqual([]);
   });
 
+  it('lo que va por peso: vale por kilo y se cuenta aparte de las unidades', () => {
+    const queso = {
+      idPublico: 'queso0000006',
+      medida: 'KILO' as const,
+      costo: $(10000),
+      costoPromedio: $(9800),
+      creadoEn: dia('2026-10-01'),
+    };
+    const conPeso = armarInventario({
+      ...datos,
+      productos: [
+        ...datos.productos,
+        { ...queso, id: 6, nombre: 'Queso', stock: 3500 },
+        { ...queso, id: 7, nombre: 'Pan', stock: null },
+      ],
+      tandas: [
+        ...datos.tandas,
+        {
+          productoId: 6,
+          restante: 3500,
+          costoUnitario: $(10000),
+          creadoEn: dia('2026-12-05'),
+        },
+      ],
+      // 7 kilos en 30 días: 3,5 alcanzan para 15.
+      vendidas: new Map([...datos.vendidas, [6, 7000]]),
+    });
+    expect(conPeso.valor).toBe('48800.00');
+    expect(conPeso.valorConOtroMetodo).toBe('47500.00');
+    expect(conPeso.unidades).toBe(inventario.unidades);
+    expect(conPeso.gramos).toBe(3500);
+    // El pan todavía no se pesó: cuenta como sin contar.
+    expect(conPeso.sinContar).toBe(inventario.sinContar + 1);
+    expect(conPeso.productos.find((p) => p.nombre === 'Queso')).toMatchObject({
+      valor: '35000.00',
+      alcanzaPara: 15,
+    });
+    expect(inventario.gramos).toBe(0);
+  });
+
   it('con el método promedio, el valor principal es el del promedio', () => {
     const conPromedio = armarInventario({ ...datos, metodo: 'PROMEDIO' });
     expect(conPromedio.valor).toBe('13200.00');

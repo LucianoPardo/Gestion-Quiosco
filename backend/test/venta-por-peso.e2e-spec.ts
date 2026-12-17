@@ -95,38 +95,6 @@ describe('Venta por peso', () => {
     ).toMatchObject({ medida: 'UNIDAD' });
   });
 
-  it('por ahora, lo que va por peso no lleva stock ni compras', async () => {
-    await dueno
-      .post(`${A}/productos`)
-      .send({
-        nombre: 'Pan con stock',
-        medida: 'KILO',
-        precio: '2500',
-        costo: '1500',
-        stock: 10,
-      })
-      .expect(400);
-    const pan = await crearPan('Pan sin stock');
-    await modificar(pan.id, { stockMinimo: 5 }).expect(400);
-    await dueno
-      .post(`${A}/productos/${pan.id}/ajustes`)
-      .send({ motivo: 'CONTEO', cantidad: 5 })
-      .expect(409);
-    await dueno
-      .post(`${A}/compras`)
-      .send({
-        items: [
-          {
-            productoId: pan.id,
-            presentacion: 'UNIDAD',
-            cantidad: 1,
-            costo: '1500',
-          },
-        ],
-      })
-      .expect(409);
-  });
-
   it('se cobra lo que marcó la balanza, y de ahí salen los gramos', async () => {
     const pan = await crearPan('Pan balanza');
     const antes = await gananciaDeHoy();

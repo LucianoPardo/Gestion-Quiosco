@@ -39,8 +39,8 @@ export interface Hoja {
   nombre: string;
   columnas: Columna[];
   filas: Valor[][];
-  /** Una fila final en negrita, para los totales. */
-  total?: Valor[];
+  /** Filas finales en negrita, para los totales. */
+  totales?: Valor[][];
 }
 
 const TIPO_HOJA =
@@ -162,7 +162,7 @@ export function armarXlsx(hojas: Hoja[], fecha: Date): Buffer {
   );
 }
 
-/** Una hoja: los títulos (en negrita, fijos al bajar), las filas y el total. */
+/** Una hoja: los títulos (en negrita, fijos al bajar), las filas y los totales. */
 function hojaXml(hoja: Hoja): string {
   const filas: string[] = [];
   const formatos = hoja.columnas.map((c) => c.formato ?? 'texto');
@@ -178,10 +178,10 @@ function hojaXml(hoja: Hoja): string {
   hoja.filas.forEach((valores, j) => {
     filas.push(fila(j + 2, celdas(valores, formatos, j + 2, false)));
   });
-  if (hoja.total) {
-    const numero = hoja.filas.length + 2;
-    filas.push(fila(numero, celdas(hoja.total, formatos, numero, true)));
-  }
+  (hoja.totales ?? []).forEach((valores, j) => {
+    const numero = hoja.filas.length + 2 + j;
+    filas.push(fila(numero, celdas(valores, formatos, numero, true)));
+  });
 
   const columnas = hoja.columnas
     .map(

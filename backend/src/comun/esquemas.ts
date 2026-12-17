@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  GRAMOS_DE_STOCK_MAXIMOS,
+  UNIDADES_DE_STOCK_MAXIMAS,
+} from './medida.js';
 
 /**
  * Piezas de validación que se repiten en varios módulos.
@@ -80,4 +84,11 @@ export const unidadesSchema = z
   .number()
   .int('Tiene que ser un número entero de unidades')
   .min(0, 'No puede ser negativo')
-  .max(99_999, 'Como máximo 99.999 unidades');
+  .max(UNIDADES_DE_STOCK_MAXIMAS, 'Como máximo 99.999 unidades');
+
+/** Lo mismo, de lo que se vende por peso: gramos enteros. */
+export const gramosDeStockSchema = z
+  .number()
+  .int('El peso va en gramos enteros')
+  .min(0, 'No puede ser negativo')
+  .max(GRAMOS_DE_STOCK_MAXIMOS, 'Como máximo 10.000 kilos');

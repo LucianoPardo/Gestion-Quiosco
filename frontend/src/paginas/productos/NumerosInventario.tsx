@@ -23,6 +23,7 @@ import { useComercio } from '../../sesion/comercio-actual';
 import { hoyIso, pesos } from '../../utiles/formato';
 import {
   alcanzaPoco,
+  cantidadConUnidad,
   detalleTanda,
   dias,
   MOTIVOS_DE_PERDIDA,
@@ -33,8 +34,12 @@ import {
   textoTanda,
 } from '../../utiles/inventario';
 import { mesAnterior, mesSiguiente, nombreDelMes } from '../../utiles/meses';
-import { cantidadCorta, esPorPeso, textoCantidad } from '../../utiles/medida';
-import { unidades } from '../../utiles/stock';
+import {
+  cantidadCorta,
+  esPorPeso,
+  textoCantidad,
+  textoCantidades,
+} from '../../utiles/medida';
 import { EncabezadoProductos } from './PestanasProductos';
 import resumen from '../historial/ResumenDelMes.module.css';
 import estilos from './NumerosInventario.module.css';
@@ -166,7 +171,7 @@ function Mercaderia({ inventario }: { inventario: Inventario }) {
         <Cifra
           titulo="Plata en mercadería"
           valor={pesos(inventario.valor)}
-          detalle={`${textoCantidad(inventario.unidades, 'UNIDAD')}, a su costo (${METODOS[inventario.metodo]})`}
+          detalle={`${textoCantidades(inventario)}, a su costo (${METODOS[inventario.metodo]})`}
           extra={`Con ${METODOS[otro]}: ${pesos(inventario.valorConOtroMetodo)}`}
         />
         <Cifra
@@ -186,7 +191,7 @@ function Mercaderia({ inventario }: { inventario: Inventario }) {
               {inventario.sinContar === 1
                 ? '1 producto está sin contar'
                 : `${inventario.sinContar} productos están sin contar`}
-              : no se sabe cuántos hay, así que no suman. Cargalos desde
+              : no se sabe cuánto hay, así que no suman. Cargalos desde
               Productos → Stock.
             </li>
           )}
@@ -195,7 +200,7 @@ function Mercaderia({ inventario }: { inventario: Inventario }) {
               {inventario.conValorParcial === 1
                 ? '1 producto tiene'
                 : `${inventario.conValorParcial} productos tienen`}{' '}
-              unidades sin costo: esas no suman.
+              mercadería sin costo: esa no suma.
             </li>
           )}
         </ul>
@@ -239,13 +244,13 @@ function ElMes({ datos }: { datos: InventarioDelMes }) {
               : perdidas.porMotivo
                   .map(
                     (p) =>
-                      `${MOTIVOS_DE_PERDIDA[p.motivo]}: ${unidades(p.unidades)} u.`,
+                      `${MOTIVOS_DE_PERDIDA[p.motivo]}: ${textoCantidades(p)}`,
                   )
                   .join(' · ')
           }
           extra={
-            sobrante.unidades > 0
-              ? `Al contar aparecieron ${textoCantidad(sobrante.unidades, 'UNIDAD')} (${pesos(sobrante.importe)})`
+            sobrante.unidades + sobrante.gramos > 0
+              ? `Al contar aparecieron ${textoCantidades(sobrante)} (${pesos(sobrante.importe)})`
               : undefined
           }
         />
@@ -343,8 +348,7 @@ function Cantidad({
   if (cantidad === 0) return <>—</>;
   return (
     <div>
-      {cantidadCorta(cantidad, medida)}
-      {!esPorPeso(medida) && ' u.'}
+      {cantidadConUnidad(cantidad, medida)}
       <small className={estilos.nota}>{pesos(importe)}</small>
     </div>
   );
@@ -380,7 +384,7 @@ function Rotacion({ inventario }: { inventario: Inventario }) {
                   Hay
                 </th>
                 <th scope="col" className={estilos.numero}>
-                  Vendidas ({inventario.diasDeVentas} días)
+                  Vendido ({inventario.diasDeVentas} días)
                 </th>
                 <th scope="col">Te alcanza para</th>
                 <th scope="col">Últimas tandas</th>
@@ -396,10 +400,12 @@ function Rotacion({ inventario }: { inventario: Inventario }) {
                     className={`${estilos.numero} ${(p.stock ?? 0) < 0 ? estilos.negativo : ''}`}
                     data-etiqueta="Hay"
                   >
-                    {unidades(p.stock ?? 0)}
+                    {cantidadCorta(p.stock ?? 0, p.medida)}
                   </td>
-                  <td className={estilos.numero} data-etiqueta="Vendidas">
-                    {unidades(p.vendidas)}
+                  <td className={estilos.numero} data-etiqueta="Vendido">
+                    {p.vendidas === 0
+                      ? '0'
+                      : cantidadCorta(p.vendidas, p.medida)}
                   </td>
                   <td data-etiqueta="Te alcanza para">
                     <span className={alcanzaPoco(p) ? estilos.poco : undefined}>
@@ -434,7 +440,7 @@ function Tandas({ producto }: { producto: ProductoDelInventario }) {
     <ul className={estilos.tandas}>
       {producto.tandasTerminadas.map((tanda) => (
         <li key={`${tanda.entro}-${tanda.termino}-${tanda.unidades}`}>
-          {textoTanda(tanda)}
+          {textoTanda(tanda, producto.medida)}
           <small className={estilos.nota}>{detalleTanda(tanda)}</small>
         </li>
       ))}

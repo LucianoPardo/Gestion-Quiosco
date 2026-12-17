@@ -18,6 +18,7 @@ describe('valorDeLoQueSalio', () => {
     expect(
       valorDeLoQueSalio(
         5,
+        'UNIDAD',
         [
           { cantidad: 2, costoUnitario: $(500) },
           { cantidad: 1, costoUnitario: null },
@@ -31,6 +32,7 @@ describe('valorDeLoQueSalio', () => {
     expect(
       valorDeLoQueSalio(
         3,
+        'UNIDAD',
         [{ cantidad: 3, costoUnitario: null }],
         null,
       ).toFixed(2),
@@ -45,14 +47,32 @@ describe('armarMesDelInventario', () => {
       {
         total: $(10000),
         items: [
-          { productoId: 1, producto: ALFAJOR, unidades: 12, subtotal: $(8400) },
-          { productoId: 3, producto: CHICLE, unidades: 50, subtotal: $(1600) },
+          {
+            productoId: 1,
+            producto: ALFAJOR,
+            medida: 'UNIDAD',
+            unidades: 12,
+            subtotal: $(8400),
+          },
+          {
+            productoId: 3,
+            producto: CHICLE,
+            medida: 'UNIDAD',
+            unidades: 50,
+            subtotal: $(1600),
+          },
         ],
       },
       {
         total: $(3000),
         items: [
-          { productoId: 2, producto: YERBA, unidades: 6, subtotal: $(3000) },
+          {
+            productoId: 2,
+            producto: YERBA,
+            medida: 'UNIDAD',
+            unidades: 6,
+            subtotal: $(3000),
+          },
         ],
       },
     ],
@@ -96,21 +116,24 @@ describe('armarMesDelInventario', () => {
     ajustes: [
       {
         productoId: 1,
-        producto: { ...ALFAJOR, costo: $(700) },
+        producto: { ...ALFAJOR, medida: 'UNIDAD', costo: $(700) },
+        medida: 'UNIDAD',
         tipo: 'ROTURA',
         cantidad: -2,
         consumos: [{ cantidad: 2, costoUnitario: $(500) }],
       },
       {
         productoId: 2,
-        producto: { ...YERBA, costo: $(800) },
+        producto: { ...YERBA, medida: 'UNIDAD', costo: $(800) },
+        medida: 'UNIDAD',
         tipo: 'VENCIDO',
         cantidad: -1,
         consumos: [],
       },
       {
         productoId: 1,
-        producto: { ...ALFAJOR, costo: $(700) },
+        producto: { ...ALFAJOR, medida: 'UNIDAD', costo: $(700) },
+        medida: 'UNIDAD',
         tipo: 'CONTEO',
         cantidad: -1,
         consumos: [{ cantidad: 1, costoUnitario: $(700) }],
@@ -118,7 +141,8 @@ describe('armarMesDelInventario', () => {
       // Un conteo que encontró 3 de más.
       {
         productoId: 3,
-        producto: { ...CHICLE, costo: $(200) },
+        producto: { ...CHICLE, medida: 'UNIDAD', costo: $(200) },
+        medida: 'UNIDAD',
         tipo: 'CONTEO',
         cantidad: 3,
         consumos: [],
@@ -140,12 +164,12 @@ describe('armarMesDelInventario', () => {
     expect(mes.perdidas).toEqual({
       total: '2500.00',
       porMotivo: [
-        { motivo: 'ROTURA', unidades: 2, importe: '1000.00' },
-        { motivo: 'VENCIDO', unidades: 1, importe: '800.00' },
-        { motivo: 'CONTEO', unidades: 1, importe: '700.00' },
+        { motivo: 'ROTURA', unidades: 2, gramos: 0, importe: '1000.00' },
+        { motivo: 'VENCIDO', unidades: 1, gramos: 0, importe: '800.00' },
+        { motivo: 'CONTEO', unidades: 1, gramos: 0, importe: '700.00' },
       ],
     });
-    expect(mes.sobrante).toEqual({ unidades: 3, importe: '600.00' });
+    expect(mes.sobrante).toEqual({ unidades: 3, gramos: 0, importe: '600.00' });
   });
 
   it('cada producto: lo comprado, lo vendido y lo perdido, el que más vendió primero', () => {
@@ -211,7 +235,7 @@ describe('armarMesDelInventario', () => {
       ganancia: '0.00',
       renglonesSinCosto: 0,
       perdidas: { total: '0.00', porMotivo: [] },
-      sobrante: { unidades: 0, importe: '0.00' },
+      sobrante: { unidades: 0, gramos: 0, importe: '0.00' },
       productos: [],
     });
   });
@@ -219,6 +243,97 @@ describe('armarMesDelInventario', () => {
 
 describe('armarMesDelInventario, con productos por peso', () => {
   const PAN = { idPublico: 'pan000000004', nombre: 'Pan' };
+
+  it('compras y pérdidas en gramos, sin sumarlas con las unidades', () => {
+    const mes = armarMesDelInventario({
+      mes: '2026-12',
+      ventas: [],
+      compras: [
+        {
+          total: $(36000),
+          items: [
+            {
+              productoId: 4,
+              producto: PAN,
+              medida: 'KILO',
+              unidades: 20000,
+              subtotal: $(36000),
+            },
+          ],
+        },
+      ],
+      ajustes: [
+        // Medio kilo de pan duro y 2 alfajores vencidos.
+        {
+          productoId: 4,
+          producto: { ...PAN, medida: 'KILO', costo: $(1800) },
+          medida: 'KILO',
+          tipo: 'VENCIDO',
+          cantidad: -500,
+          consumos: [{ cantidad: 500, costoUnitario: $(1800) }],
+        },
+        {
+          productoId: 1,
+          producto: { ...ALFAJOR, medida: 'UNIDAD', costo: $(700) },
+          medida: 'UNIDAD',
+          tipo: 'VENCIDO',
+          cantidad: -2,
+          consumos: [{ cantidad: 2, costoUnitario: $(700) }],
+        },
+        // Al contar el pan aparecieron 250 gramos.
+        {
+          productoId: 4,
+          producto: { ...PAN, medida: 'KILO', costo: $(1800) },
+          medida: 'KILO',
+          tipo: 'CONTEO',
+          cantidad: 250,
+          consumos: [],
+        },
+      ],
+    });
+    expect(mes.perdidas).toEqual({
+      total: '2300.00',
+      porMotivo: [
+        { motivo: 'VENCIDO', unidades: 2, gramos: 500, importe: '2300.00' },
+      ],
+    });
+    expect(mes.sobrante).toEqual({
+      unidades: 0,
+      gramos: 250,
+      importe: '450.00',
+    });
+    expect(mes.productos[0]).toMatchObject({
+      nombre: 'Pan',
+      medida: 'KILO',
+      compradas: 20000,
+      comprado: '36000.00',
+      perdidas: 500,
+      importePerdido: '900.00',
+    });
+  });
+
+  it('si después pasó a venderse por kilo, el costo de hoy no vale para lo de antes', () => {
+    const mes = armarMesDelInventario({
+      mes: '2026-12',
+      ventas: [],
+      compras: [],
+      ajustes: [
+        // 3 panes que faltaron cuando iba por unidad; hoy el kilo cuesta $1.800.
+        {
+          productoId: 4,
+          producto: { ...PAN, medida: 'KILO', costo: $(1800) },
+          medida: 'UNIDAD',
+          tipo: 'FALTANTE',
+          cantidad: -3,
+          consumos: [{ cantidad: 2, costoUnitario: $(200) }],
+        },
+      ],
+    });
+    // Los 2 de una tanda, a lo que costó; el otro no se sabe.
+    expect(mes.perdidas.porMotivo).toEqual([
+      { motivo: 'FALTANTE', unidades: 3, gramos: 0, importe: '400.00' },
+    ]);
+  });
 
   it('el costo y la ganancia salen de los gramos y de lo cobrado', () => {
     const mes = armarMesDelInventario({

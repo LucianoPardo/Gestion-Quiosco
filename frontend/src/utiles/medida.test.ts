@@ -4,9 +4,12 @@ import {
   gramosPorImporte,
   importePorGramos,
   leerGramos,
+  leerKilos,
   precioParaLaApi,
   precioQueSeVe,
   textoCantidad,
+  textoCantidades,
+  textoCosto,
   textoPeso,
   textoPrecio,
 } from './medida';
@@ -33,6 +36,17 @@ describe('cómo se muestran las cantidades', () => {
   });
 });
 
+describe('textoCantidades', () => {
+  it('las unidades y los kilos, cada cosa por su lado', () => {
+    const texto = (unidades: number, gramos: number) =>
+      leer(textoCantidades({ unidades, gramos }));
+    expect(texto(12, 3400)).toBe('12 unidades y 3,4 kg');
+    expect(texto(1, 0)).toBe('1 unidad');
+    expect(texto(0, 350)).toBe('350 g');
+    expect(texto(0, 0)).toBe('0 unidades');
+  });
+});
+
 describe('textoPrecio', () => {
   it('dice de qué es el precio', () => {
     expect(leer(textoPrecio('1500.00', 'UNIDAD'))).toBe('$1.500');
@@ -44,6 +58,11 @@ describe('textoPrecio', () => {
     expect(leer(textoPrecio('12505.00', 'CIEN_GRAMOS'))).toBe(
       '$1.250,50 los 100 g',
     );
+  });
+
+  it('el costo va siempre por kilo', () => {
+    expect(textoCosto('500.00', 'UNIDAD')).toBe('$500');
+    expect(textoCosto('9800.00', 'CIEN_GRAMOS')).toBe('$9.800 el kilo');
   });
 
   it('ida y vuelta entre lo que se escribe y lo que se guarda', () => {
@@ -90,6 +109,7 @@ describe('leerGramos', () => {
     ['1,25', 1250],
     ['1.5', 1500],
     ['2 kg', 2000],
+    ['1.250 g', 1250],
     ['1,5 kilos', 1500],
     ['100000', 100_000],
   ])('%s son %i gramos', (texto, gramos) => {
@@ -109,4 +129,27 @@ describe('leerGramos', () => {
   ])('no entiende "%s"', (texto) => {
     expect(leerGramos(texto)).toBeNull();
   });
+});
+
+describe('leerKilos (el stock y las compras)', () => {
+  it.each([
+    ['20', 20_000],
+    ['3,4', 3400],
+    ['3.4', 3400],
+    ['0,5', 500],
+    ['0', 0],
+    ['350 g', 350],
+    ['1.250 g', 1250],
+    ['12 kg', 12_000],
+    ['10000', 10_000_000],
+  ])('%s son %i gramos', (texto, gramos) => {
+    expect(leerKilos(texto)).toBe(gramos);
+  });
+
+  it.each(['', 'pan', '-5', '0,0001', '10001', '1.2.3'])(
+    'no entiende "%s"',
+    (texto) => {
+      expect(leerKilos(texto)).toBeNull();
+    },
+  );
 });

@@ -26,6 +26,7 @@ import { acomodarTandas, sacarDeTandas, tomarProducto } from './tandas.js';
 /** Lo que una venta saca del stock: sus renglones con producto. */
 export interface SalidaDeVenta {
   productoId: number | null;
+  /** Unidades, o gramos si va por peso. */
   cantidad: number;
 }
 
@@ -196,6 +197,9 @@ export type MotivoAjuste = 'CONTEO' | 'ROTURA' | 'VENCIDO' | 'FALTANTE';
  *  - ROTURA, VENCIDO, FALTANTE: `cantidad` es cuántas salieron. Hace
  *    falta que el producto ya esté contado.
  *
+ * `porPeso` dice si la cantidad son gramos. Tiene que ser como se vende el
+ * producto ahora: si lo cambiaron recién, no se anota nada.
+ *
  * Lo que sale, sale de las tandas más viejas (y queda anotado de cuáles:
  * así se sabe cuánta plata se perdió). Lo que entra (un conteo que
  * encontró más) es una tanda nueva, al costo del producto.
@@ -209,6 +213,7 @@ export async function registrarAjuste(
     productoId: number;
     usuarioId: number;
     motivo: MotivoAjuste;
+    porPeso: boolean;
     cantidad: number;
     nota: string | null;
   },
@@ -218,9 +223,9 @@ export async function registrarAjuste(
   tipo: TipoMovimientoStock;
 }> {
   const producto = await tomarProducto(tx, datos.comercioId, datos.productoId);
-  if (esPorPeso(producto.medida)) {
+  if (esPorPeso(producto.medida) !== datos.porPeso) {
     throw new ConflictException(
-      `"${producto.nombre}" se vende por peso: por ahora el stock se lleva solo de los productos por unidad.`,
+      `Cambió cómo se vende "${producto.nombre}" (por unidad o por peso): volvé a abrirlo y cargalo de nuevo.`,
     );
   }
 
@@ -233,7 +238,7 @@ export async function registrarAjuste(
   } else {
     if (antes === null) {
       throw new ConflictException(
-        `"${producto.nombre}" todavía no está contado: primero cargá cuántos hay.`,
+        `"${producto.nombre}" todavía no está contado: primero cargá ${datos.porPeso ? 'cuánto' : 'cuántos'} hay.`,
       );
     }
     despues = antes - datos.cantidad;
@@ -322,8 +327,9 @@ export async function olvidarStockPorCambioDeMedida(
 export interface EntradaDeCompra {
   compraItemId: number;
   productoId: number;
+  /** Unidades, o gramos si va por peso. */
   unidades: number;
-  /** Lo que costó cada unidad (con 4 decimales). */
+  /** Lo que costó cada unidad, o el kilo (con 4 decimales). */
   costoUnitario: Prisma.Decimal;
 }
 
@@ -414,15 +420,12 @@ export async function sacarPorAnulacionDeCompra(
     select: {
       id: true,
       productoId: true,
+      medida: true,
       unidades: true,
       costoUnitario: true,
       costoAnterior: true,
       tanda: { select: { id: true } },
     },
-  });
-  const entradas = await tx.movimientoStock.findMany({
-    where: { compraId: datos.compraId, tipo: 'COMPRA' },
-    select: { productoId: true, medida: true },
   });
   for (const renglon of renglones) {
     const producto = await tomarProducto(
@@ -430,8 +433,7 @@ export async function sacarPorAnulacionDeCompra(
       datos.comercioId,
       renglon.productoId,
     );
-    const entro = entradas.find((e) => e.productoId === renglon.productoId);
-    if (entro && !seMidenIgual(entro.medida, producto.medida)) continue;
+    if (!seMidenIgual(renglon.medida, producto.medida)) continue;
     // Sin contar (cambió de medida y volvió): sigue sin contar.
     const stock =
       producto.stock === null ? null : producto.stock - renglon.unidades;

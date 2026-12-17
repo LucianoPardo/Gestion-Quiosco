@@ -4,6 +4,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { formatearImporte } from '../comun/dinero.js';
 import { hoyEnArgentina, inicioDelDia } from '../comun/fechas.js';
 import { saldosDeClientes } from '../clientes/saldos.js';
+import { ordenarParaReponer } from './para-reponer.js';
 import { variacion } from './variacion.js';
 import type {
   ImporteDelDia,
@@ -232,25 +233,25 @@ export class ResumenService {
     };
     const filas = await tx.producto.findMany({
       where: donde,
-      orderBy: [{ stock: 'asc' }, { nombre: 'asc' }],
-      take: CANTIDAD_PARA_REPONER,
       select: {
         idPublico: true,
         nombre: true,
+        medida: true,
         stock: true,
         stockMinimo: true,
       },
     });
-    const total = await tx.producto.count({ where: donde });
+    const productos = filas.map((fila) => ({
+      id: fila.idPublico,
+      nombre: fila.nombre,
+      medida: fila.medida,
+      // El filtro ya dejó afuera los null.
+      stock: fila.stock ?? 0,
+      stockMinimo: fila.stockMinimo,
+    }));
     return {
-      productos: filas.map((fila) => ({
-        id: fila.idPublico,
-        nombre: fila.nombre,
-        // El filtro ya dejó afuera los null.
-        stock: fila.stock ?? 0,
-        stockMinimo: fila.stockMinimo,
-      })),
-      total,
+      productos: ordenarParaReponer(productos).slice(0, CANTIDAD_PARA_REPONER),
+      total: productos.length,
     };
   }
 

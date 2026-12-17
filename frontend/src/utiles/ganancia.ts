@@ -1,6 +1,6 @@
 import type { Medida } from '../api/tipos';
 import { aCentavos, deCentavos, pesos } from './formato';
-import { esPorPeso } from './medida';
+import { precioParaLaApi, precioQueSeVe, textoCosto } from './medida';
 
 /**
  * Cuánto se gana por unidad: precio de venta − costo, en pesos y como
@@ -36,16 +36,24 @@ export function textoGanancia(
     ganancia.importe >= 0
       ? `ganás ${pesos(ganancia.importe)} (${ganancia.porcentaje}% sobre el costo)`
       : `perdés ${pesos(-ganancia.importe)}`;
-  return `Costo ${pesos(costo)}${esPorPeso(medida) ? ' el kilo' : ''} · ${resultado}`;
+  return `Costo ${textoCosto(costo, medida)} · ${resultado}`;
 }
 
 /**
  * El precio de venta que sale de sumarle un porcentaje al costo,
  * redondeado para arriba a los $10 (para no cobrar $1.036,35).
  * Costo "735.00" + 40% = $1.029 → "1030.00".
+ *
+ * Si se vende cada 100 g, lo que queda redondo es ese precio, que es el que
+ * se ve (el que se devuelve es siempre por kilo).
  */
-export function precioConRecargo(costo: string, porcentaje: number): string {
-  const centavos = (aCentavos(costo) * (100 + porcentaje)) / 100;
+export function precioConRecargo(
+  costo: string,
+  porcentaje: number,
+  medida: Medida = 'UNIDAD',
+): string {
+  const centavos =
+    (aCentavos(precioQueSeVe(costo, medida)) * (100 + porcentaje)) / 100;
   // $10 = 1000 centavos.
-  return deCentavos(Math.ceil(centavos / 1000) * 1000);
+  return precioParaLaApi(deCentavos(Math.ceil(centavos / 1000) * 1000), medida);
 }

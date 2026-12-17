@@ -1,10 +1,11 @@
 import type {
+  Medida,
   MotivoDePerdida,
   ProductoDelInventario,
   TandaTerminada,
 } from '../api/tipos';
-import { aCentavos, fechaDeDia } from './formato';
-import { unidades } from './stock';
+import { aCentavos, fechaDeDia, unidades } from './formato';
+import { cantidadCorta, esPorPeso } from './medida';
 
 /**
  * Textos y órdenes de la pantalla Productos → Números. Las cuentas las
@@ -40,10 +41,16 @@ export function alcanzaPoco(producto: ProductoDelInventario): boolean {
   );
 }
 
-/** Una tanda terminada, corto: "6 u. en 11 días" o "12 u. en el día". */
-export function textoTanda(tanda: TandaTerminada): string {
+/** Para una tabla: "6 u." o "1,25 kg". */
+export function cantidadConUnidad(cantidad: number, medida: Medida): string {
+  const texto = cantidadCorta(cantidad, medida);
+  return esPorPeso(medida) ? texto : `${texto} u.`;
+}
+
+/** Una tanda terminada, corto: "6 u. en 11 días" o "1,25 kg en el día". */
+export function textoTanda(tanda: TandaTerminada, medida: Medida): string {
   const tiempo = tanda.dias === 0 ? 'en el día' : `en ${dias(tanda.dias)}`;
-  return `${unidades(tanda.unidades)} u. ${tiempo}`;
+  return `${cantidadConUnidad(tanda.unidades, medida)} ${tiempo}`;
 }
 
 /** Una tanda terminada, con fechas: "Entró el 17/11/2026 (compra #3)…". */
@@ -66,6 +73,11 @@ export const MOTIVOS_DE_PERDIDA: Record<MotivoDePerdida, string> = {
   CONTEO: 'Faltó al contar',
 };
 
+/** Para ordenar, un kilo pesa como una unidad: 5 kilos de pan, 5 alfajores. */
+function vendidas({ vendidas: cantidad, medida }: ProductoDelInventario) {
+  return esPorPeso(medida) ? cantidad / 1000 : cantidad;
+}
+
 /**
  * Los productos para la tabla de rotación: los contados (de los otros no
  * se sabe cuánto hay), primero los que más se venden.
@@ -76,7 +88,7 @@ export function paraRotacion(
   return productos
     .filter((p) => p.stock !== null)
     .sort(
-      (a, b) => b.vendidas - a.vendidas || a.nombre.localeCompare(b.nombre),
+      (a, b) => vendidas(b) - vendidas(a) || a.nombre.localeCompare(b.nombre),
     );
 }
 

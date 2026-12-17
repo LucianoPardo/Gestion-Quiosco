@@ -378,14 +378,16 @@ model Producto {
   /// Costo promedio ponderado: se recalcula con cada compra (método
   /// PROMEDIO). Con 4 decimales, para no perder centavos en las cuentas.
   costoPromedio   Decimal? @map("costo_promedio") @db.Decimal(14, 4)
-  /// Cuántas unidades trae su caja (la última compra en cajas), para la
-  /// próxima compra.
+  /// Cuántas unidades trae su caja, o cuántos gramos su bulto si va por peso
+  /// (la última compra en cajas o bultos), para la próxima compra.
   unidadesPorCaja Int?     @map("unidades_por_caja")
-  /// Unidades que hay. null = "sin contar": nunca se cargó cuántos hay.
+  /// Unidades (o gramos, si va por peso) que hay. null = "sin contar":
+  /// nunca se cargó cuántos hay.
   /// Nunca se escribe a mano: cambia solo junto con un MovimientoStock.
   /// Puede quedar en negativo: se deja vender aunque figure sin stock.
   stock           Int?
-  /// Avisar "queda poco" cuando queden estas unidades o menos (null: sin aviso).
+  /// Avisar "queda poco" cuando queden estas unidades (o gramos) o menos
+  /// (null: sin aviso).
   stockMinimo     Int?     @map("stock_minimo")
   activo          Boolean  @default(true)
   creadoEn        DateTime @default(now()) @map("creado_en")
@@ -674,16 +676,20 @@ model CompraItem {
   compraId        Int                @map("compra_id")
   productoId      Int                @map("producto_id")
   presentacion    PresentacionCompra
-  /// Unidades o cajas, según la presentación (lo que dice la factura).
+  /// Cómo se vendía el producto al cargar la compra: por peso, todo lo que
+  /// acá dice "unidades" son gramos, y el costo unitario es el del kilo.
+  medida          Medida             @default(UNIDAD)
+  /// Unidades (o gramos) sueltas, o cajas, según la presentación (lo que
+  /// dice la factura). Por peso, una "caja" es una bolsa o una horma.
   cantidad        Int
-  /// Solo en cajas: cuántas unidades trae cada una.
+  /// Solo en cajas: cuántas unidades (o gramos) trae cada una.
   unidadesPorCaja Int?               @map("unidades_por_caja")
-  /// Lo que se pagó por cada unidad o por cada caja.
+  /// Lo que se pagó por cada unidad (o kilo), o por cada caja.
   costo           Decimal            @db.Decimal(12, 2)
-  /// Unidades que entraron al stock.
+  /// Unidades (o gramos) que entraron al stock.
   unidades        Int
-  /// Lo que costó cada unidad. Con 4 decimales: una caja de $1.000 con 12
-  /// unidades da $83,3333 cada una.
+  /// Lo que costó cada unidad (o el kilo). Con 4 decimales: una caja de
+  /// $1.000 con 12 unidades da $83,3333 cada una.
   costoUnitario   Decimal            @map("costo_unitario") @db.Decimal(14, 4)
   subtotal        Decimal            @db.Decimal(12, 2)
   /// El costo que tenía el producto antes de esta compra: si se anula,
@@ -713,11 +719,11 @@ model Tanda {
   productoId    Int         @map("producto_id")
   origen        OrigenTanda
   compraItemId  Int?        @unique @map("compra_item_id")
-  /// Unidades que entraron con esta tanda.
+  /// Unidades (o gramos, si el producto va por peso) que entraron con ella.
   cantidad      Int
   /// Las que quedan.
   restante      Int
-  /// Lo que costó cada unidad; null si el producto no tenía costo.
+  /// Lo que costó cada unidad (o el kilo); null si el producto no tenía costo.
   costoUnitario Decimal?    @map("costo_unitario") @db.Decimal(14, 4)
   /// Su compra se anuló, o el producto cambió de medida: no le queda nada
   /// y no recibe devoluciones.
@@ -734,8 +740,8 @@ model Tanda {
   @@map("tandas")
 }
 
-/// Cuántas unidades sacó un movimiento (una venta, una rotura...) de una
-/// tanda. Sirve para devolverlas a la misma tanda si se anula la venta, y
+/// Cuántas unidades (o gramos) sacó un movimiento (una venta, una rotura...)
+/// de una tanda. Sirve para devolverlas a la misma tanda si se anula la venta, y
 /// para saber cuánto costó lo que se perdió.
 model ConsumoTanda {
   id           Int @id @default(autoincrement())

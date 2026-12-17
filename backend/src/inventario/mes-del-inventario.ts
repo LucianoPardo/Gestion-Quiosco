@@ -2,7 +2,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import type { Medida, TipoMovimientoStock } from '../generated/prisma/enums.js';
 import { formatearImporte } from '../comun/dinero.js';
 import { gananciaDeRenglones } from '../comun/ganancia.js';
-import { esPorPeso, importeDe } from '../comun/medida.js';
+import { esPorPeso, importeDe, seMidenIgual } from '../comun/medida.js';
 
 /**
  * Un mes del inventario: lo que se compró contra lo que se vendió, y lo
@@ -31,15 +31,20 @@ export interface InventarioDelMes {
   renglonesSinCosto: number;
   /** Lo que salió sin venderse, al costo de la tanda de donde salió. */
   perdidas: { total: string; porMotivo: PerdidaDelMes[] };
-  /** Unidades que aparecieron al contar (y lo que valen, al costo). */
-  sobrante: { unidades: number; importe: string };
+  /** Lo que apareció al contar (y lo que vale, al costo). */
+  sobrante: CantidadesDelMes & { importe: string };
   /** Cada producto que se compró, vendió o perdió en el mes. */
   productos: ProductoDelMesDelInventario[];
 }
 
-export interface PerdidaDelMes {
-  motivo: MotivoDePerdida;
+/** Cantidades de varios productos: las unidades y los gramos no se suman. */
+export interface CantidadesDelMes {
   unidades: number;
+  gramos: number;
+}
+
+export interface PerdidaDelMes extends CantidadesDelMes {
+  motivo: MotivoDePerdida;
   importe: string;
 }
 
@@ -63,7 +68,7 @@ export interface ProductoDelMesDelInventario {
   ganancia: string;
   /** Algún renglón vendido no tenía costo: la ganancia es parcial. */
   sinCosto: boolean;
-  /** Unidades perdidas (roturas, vencidos, faltantes, conteos). */
+  /** Unidades (o gramos) perdidas: roturas, vencidos, faltantes, conteos. */
   perdidas: number;
   importePerdido: string;
 }
@@ -81,6 +86,7 @@ export interface DatosDelMes {
     items: Array<{
       productoId: number;
       producto: ProductoLeido;
+      medida: Medida;
       unidades: number;
       subtotal: Prisma.Decimal;
     }>;
@@ -99,8 +105,11 @@ export interface DatosDelMes {
   /** Roturas, vencidos, faltantes y conteos del mes. */
   ajustes: Array<{
     productoId: number;
-    producto: ProductoLeido & { costo: Prisma.Decimal | null };
+    /** Cómo se vende hoy, con su costo de hoy. */
+    producto: ProductoLeido & { medida: Medida; costo: Prisma.Decimal | null };
     tipo: TipoMovimientoStock;
+    /** Cómo se vendía cuando se hizo el ajuste. */
+    medida: Medida;
     /** Negativo: salió. Positivo (solo conteos): apareció. */
     cantidad: number;
     /** De qué tandas salió, con el costo de cada una. */
@@ -124,12 +133,13 @@ interface Acumulado {
 }
 
 /**
- * Lo que valen las unidades que salieron en un ajuste: cada una al costo
- * de la tanda de donde salió; las que no salieron de ninguna tanda (el
- * stock quedó en negativo), al costo del producto.
+ * Lo que valen las unidades (o los gramos) que salieron en un ajuste: cada
+ * una al costo de la tanda de donde salió; las que no salieron de ninguna
+ * tanda (el stock quedó en negativo), al costo del producto.
  */
 export function valorDeLoQueSalio(
-  unidades: number,
+  cantidad: number,
+  medida: Medida,
   consumos: Array<{ cantidad: number; costoUnitario: Prisma.Decimal | null }>,
   costoDelProducto: Prisma.Decimal | null,
 ): Prisma.Decimal {
@@ -137,14 +147,34 @@ export function valorDeLoQueSalio(
   let deTandas = 0;
   for (const consumo of consumos) {
     const unitario = consumo.costoUnitario ?? costoDelProducto;
-    if (unitario !== null) valor = valor.plus(unitario.times(consumo.cantidad));
+    if (unitario !== null) {
+      valor = valor.plus(importeDe(unitario, consumo.cantidad, medida));
+    }
     deTandas += consumo.cantidad;
   }
-  const sinTanda = unidades - deTandas;
+  const sinTanda = cantidad - deTandas;
   if (sinTanda > 0 && costoDelProducto !== null) {
-    valor = valor.plus(costoDelProducto.times(sinTanda));
+    valor = valor.plus(importeDe(costoDelProducto, sinTanda, medida));
   }
   return valor;
+}
+
+/** Una suma de varios productos: unidades por un lado, gramos por el otro. */
+interface Suelto {
+  unidades: number;
+  gramos: number;
+  importe: Prisma.Decimal;
+}
+
+function sumar(
+  total: Suelto,
+  cantidad: number,
+  medida: Medida,
+  importe: Prisma.Decimal,
+): void {
+  if (esPorPeso(medida)) total.gramos += cantidad;
+  else total.unidades += cantidad;
+  total.importe = total.importe.plus(importe);
 }
 
 export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
@@ -182,8 +212,7 @@ export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
   for (const compra of datos.compras) {
     comprado = comprado.plus(compra.total);
     for (const item of compra.items) {
-      // Por ahora solo se compra por unidad (ver ComprasService).
-      const producto = deProducto(item.productoId, item.producto, 'UNIDAD');
+      const producto = deProducto(item.productoId, item.producto, item.medida);
       producto.compradas += item.unidades;
       producto.comprado = producto.comprado.plus(item.subtotal);
     }
@@ -214,39 +243,35 @@ export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
   const ganancia = gananciaDeRenglones(renglones);
 
   // Pérdidas y sobrantes.
-  const porMotivo = new Map<
-    MotivoDePerdida,
-    { unidades: number; importe: Prisma.Decimal }
-  >();
-  let sobranteUnidades = 0;
-  let sobranteImporte = CERO;
+  const porMotivo = new Map<MotivoDePerdida, Suelto>();
+  const sobrante: Suelto = { unidades: 0, gramos: 0, importe: CERO };
   for (const ajuste of datos.ajustes) {
+    const { medida } = ajuste;
+    // Si después pasó de unidad a peso (o al revés), su costo de hoy no
+    // sirve para lo de antes.
+    const costo = seMidenIgual(medida, ajuste.producto.medida)
+      ? ajuste.producto.costo
+      : null;
     if (ajuste.cantidad > 0) {
       // Un conteo que encontró más.
-      sobranteUnidades += ajuste.cantidad;
-      if (ajuste.producto.costo) {
-        sobranteImporte = sobranteImporte.plus(
-          ajuste.producto.costo.times(ajuste.cantidad),
-        );
-      }
+      const importe = costo ? importeDe(costo, ajuste.cantidad, medida) : CERO;
+      sumar(sobrante, ajuste.cantidad, medida, importe);
       continue;
     }
     const motivo = MOTIVOS.find((m) => m === ajuste.tipo);
     if (!motivo || ajuste.cantidad === 0) continue;
-    const unidades = -ajuste.cantidad;
-    const importe = valorDeLoQueSalio(
-      unidades,
-      ajuste.consumos,
-      ajuste.producto.costo,
-    );
-    const total = porMotivo.get(motivo) ?? { unidades: 0, importe: CERO };
-    total.unidades += unidades;
-    total.importe = total.importe.plus(importe);
+    const salio = -ajuste.cantidad;
+    const importe = valorDeLoQueSalio(salio, medida, ajuste.consumos, costo);
+    const total = porMotivo.get(motivo) ?? {
+      unidades: 0,
+      gramos: 0,
+      importe: CERO,
+    };
+    sumar(total, salio, medida, importe);
     porMotivo.set(motivo, total);
 
-    // Los ajustes, por ahora, son todos de productos por unidad.
-    const producto = deProducto(ajuste.productoId, ajuste.producto, 'UNIDAD');
-    producto.perdidas += unidades;
+    const producto = deProducto(ajuste.productoId, ajuste.producto, medida);
+    producto.perdidas += salio;
     producto.importePerdido = producto.importePerdido.plus(importe);
   }
   const perdido = [...porMotivo.values()].reduce(
@@ -269,12 +294,14 @@ export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
       porMotivo: MOTIVOS.filter((m) => porMotivo.has(m)).map((motivo) => ({
         motivo,
         unidades: porMotivo.get(motivo)!.unidades,
+        gramos: porMotivo.get(motivo)!.gramos,
         importe: formatearImporte(porMotivo.get(motivo)!.importe),
       })),
     },
     sobrante: {
-      unidades: sobranteUnidades,
-      importe: formatearImporte(sobranteImporte),
+      unidades: sobrante.unidades,
+      gramos: sobrante.gramos,
+      importe: formatearImporte(sobrante.importe),
     },
     productos: [...productos.values()]
       .sort(

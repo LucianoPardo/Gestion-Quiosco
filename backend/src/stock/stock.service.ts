@@ -82,7 +82,7 @@ export class StockService {
 
   /**
    * Los costos del producto (última compra, promedio y lo próximo que sale
-   * por PEPS) y sus tandas con unidades.
+   * por PEPS) y sus tandas con algo adentro.
    */
   async costos(
     comercioId: number,
@@ -164,6 +164,7 @@ export class StockService {
         productoId,
         usuarioId,
         motivo: datos.motivo,
+        porPeso: datos.porPeso,
         cantidad: datos.cantidad,
         nota: datos.nota ?? null,
       });

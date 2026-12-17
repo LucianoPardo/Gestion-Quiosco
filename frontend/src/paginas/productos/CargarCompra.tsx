@@ -12,7 +12,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { api } from '../../api/api';
-import type { Producto } from '../../api/tipos';
+import type { PresentacionCompra, Producto } from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
 import { Boton } from '../../componentes/Boton';
 import { Buscador } from '../../componentes/Buscador';
@@ -34,7 +34,12 @@ import {
   type RenglonEnCarga,
 } from '../../utiles/compra';
 import { deCentavos, hoyIso, normalizar, pesos } from '../../utiles/formato';
-import { esPorPeso } from '../../utiles/medida';
+import {
+  esPorPeso,
+  textoCantidad,
+  textoCosto,
+  textoPrecio,
+} from '../../utiles/medida';
 import { textoStock } from '../../utiles/stock';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { VentanaProveedor } from './VentanaProveedor';
@@ -43,16 +48,51 @@ import estilos from './CargarCompra.module.css';
 
 const MAXIMO_VISIBLES = 60;
 
-/** Qué se avisa de un campo que quedó vacío al querer guardar. */
-const FALTA: Record<CampoRenglon, string> = {
-  cantidad: 'Escribí la cantidad.',
-  unidadesPorCaja: 'Escribí cuántas trae cada caja.',
-  costo: 'Escribí cuánto pagaste.',
+/** Las palabras de cada renglón: cambian si el producto se cuenta o se pesa. */
+interface Palabras {
+  opciones: Array<[PresentacionCompra, string]>;
+  /** Suelto (por unidad o por kilo) y en cajas (o bolsas y hormas). */
+  cantidad: Record<PresentacionCompra, string>;
+  unidadesPorCaja: string;
+  costo: Record<PresentacionCompra, string>;
+  /** Qué se avisa de un campo que quedó vacío al querer guardar. */
+  falta: Record<CampoRenglon, string>;
+}
+
+const POR_UNIDAD: Palabras = {
+  opciones: [
+    ['UNIDAD', 'Por unidad'],
+    ['CAJA', 'Por caja'],
+  ],
+  cantidad: { UNIDAD: 'Unidades', CAJA: 'Cajas' },
+  unidadesPorCaja: 'Trae cada caja',
+  costo: { UNIDAD: 'Costo de cada una', CAJA: 'Costo de cada caja' },
+  falta: {
+    cantidad: 'Escribí la cantidad.',
+    unidadesPorCaja: 'Escribí cuántas trae cada caja.',
+    costo: 'Escribí cuánto pagaste.',
+  },
+};
+
+const POR_PESO: Palabras = {
+  opciones: [
+    ['UNIDAD', 'Por kilo'],
+    ['CAJA', 'Por bolsa u horma'],
+  ],
+  cantidad: { UNIDAD: 'Kilos', CAJA: '¿Cuántas?' },
+  unidadesPorCaja: 'Kilos de cada una',
+  costo: { UNIDAD: 'Costo del kilo', CAJA: 'Costo de cada una' },
+  falta: {
+    cantidad: 'Escribí la cantidad.',
+    unidadesPorCaja: 'Escribí cuánto pesa cada una.',
+    costo: 'Escribí cuánto pagaste.',
+  },
 };
 
 /**
  * Cargar una compra de mercadería: los datos de la factura, y cada
- * producto con cuánto entró (en unidades o en cajas) y a cuánto. Al
+ * producto con cuánto entró (en unidades o en cajas; por peso, en kilos o
+ * por bolsa u horma) y a cuánto. Al
  * guardar, suma al stock, cada renglón queda como una tanda y el costo de
  * cada producto pasa a ser el de esta compra. Si el costo sube, avisa
  * cuánto se gana ahora y ofrece subir el precio.
@@ -84,16 +124,12 @@ export function CargarCompra() {
     queryFn: () => api.proveedores.listar(comercio.id),
   });
 
-  // Lo que va por peso todavía no lleva stock ni se carga en las compras.
-  const [porUnidad, hayPorPeso] = useMemo(() => {
-    const todos = productos.data ?? [];
-    const lista = todos.filter((p) => !esPorPeso(p.medida));
-    return [lista, lista.length < todos.length];
-  }, [productos.data]);
   const filtrados = useMemo(() => {
     const texto = normalizar(busqueda);
-    return porUnidad.filter((p) => normalizar(p.nombre).includes(texto));
-  }, [porUnidad, busqueda]);
+    return (productos.data ?? []).filter((p) =>
+      normalizar(p.nombre).includes(texto),
+    );
+  }, [productos.data, busqueda]);
 
   const total = totalDeCompra(renglones);
   const items = aItemsDeCompra(renglones);
@@ -246,13 +282,10 @@ export function CargarCompra() {
           )}
           {productos.data && filtrados.length === 0 && (
             <p className={ventas.vacio}>
-              {porUnidad.length === 0 ? (
+              {productos.data.length === 0 ? (
                 <>
-                  {hayPorPeso
-                    ? 'Todavía no hay productos que se vendan por unidad.'
-                    : 'Todavía no hay productos.'}{' '}
-                  Agregalos en <Link to="/panel/productos">Productos</Link> y
-                  volvé.
+                  Todavía no hay productos. Agregalos en{' '}
+                  <Link to="/panel/productos">Productos</Link> y volvé.
                 </>
               ) : (
                 'No hay productos con ese nombre. Si es nuevo, agregalo primero en Productos.'
@@ -270,7 +303,9 @@ export function CargarCompra() {
                   <span className={ventas.nombreProducto}>{p.nombre}</span>
                   <span className={ventas.stockProducto}>{textoStock(p)}</span>
                   <span className={ventas.precioProducto}>
-                    {p.costo === null ? 'Sin costo' : `Costo ${pesos(p.costo)}`}
+                    {p.costo === null
+                      ? 'Sin costo'
+                      : `Costo ${textoCosto(p.costo, p.medida)}`}
                   </span>
                   <span className={ventas.mas} aria-hidden>
                     <Plus size={18} />
@@ -283,12 +318,6 @@ export function CargarCompra() {
             <p className={ventas.vacio}>
               Se muestran {MAXIMO_VISIBLES} de {filtrados.length}. Escribí para
               encontrar el que buscás.
-            </p>
-          )}
-          {hayPorPeso && (
-            <p className={ventas.vacio}>
-              Los productos que se venden por peso no aparecen acá: por ahora,
-              su costo se cambia en Productos → Editar.
             </p>
           )}
         </section>
@@ -397,10 +426,15 @@ function RenglonDeCompra({
 }) {
   const { producto } = renglon;
   const { leido, errores, vacios } = leerRenglon(renglon);
-  const enCajas = renglon.presentacion === 'CAJA';
+  const { presentacion } = renglon;
+  const enCajas = presentacion === 'CAJA';
+  const porPeso = esPorPeso(producto.medida);
+  const palabras = porPeso ? POR_PESO : POR_UNIDAD;
   const error = (campo: CampoRenglon) =>
     errores[campo] ??
-    (marcarVacios && vacios.includes(campo) ? FALTA[campo] : undefined);
+    (marcarVacios && vacios.includes(campo)
+      ? palabras.falta[campo]
+      : undefined);
   const aviso = leido ? avisoDeGanancia(producto, leido.costoUnitario) : null;
 
   return (
@@ -422,18 +456,13 @@ function RenglonDeCompra({
         role="radiogroup"
         aria-label={`Cómo vino ${producto.nombre}`}
       >
-        {(
-          [
-            ['UNIDAD', 'Por unidad'],
-            ['CAJA', 'Por caja'],
-          ] as const
-        ).map(([valor, texto]) => (
+        {palabras.opciones.map(([valor, texto]) => (
           <button
             key={valor}
             type="button"
             role="radio"
-            aria-checked={renglon.presentacion === valor}
-            className={`${ventas.opcion} ${renglon.presentacion === valor ? ventas.opcionActiva : ''}`}
+            aria-checked={presentacion === valor}
+            className={`${ventas.opcion} ${presentacion === valor ? ventas.opcionActiva : ''}`}
             onClick={() => alCambiar({ presentacion: valor })}
           >
             {texto}
@@ -445,9 +474,9 @@ function RenglonDeCompra({
         className={`${estilos.camposRenglon} ${enCajas ? estilos.tresCampos : ''}`}
       >
         <Campo
-          etiqueta={enCajas ? 'Cajas' : 'Unidades'}
-          placeholder="Ej.: 2"
-          inputMode="numeric"
+          etiqueta={palabras.cantidad[presentacion]}
+          placeholder={porPeso && !enCajas ? 'Ej.: 3,4' : 'Ej.: 2'}
+          inputMode={porPeso && !enCajas ? 'decimal' : 'numeric'}
           autoComplete="off"
           value={renglon.cantidad}
           onChange={(e) => alCambiar({ cantidad: e.target.value })}
@@ -455,9 +484,9 @@ function RenglonDeCompra({
         />
         {enCajas && (
           <Campo
-            etiqueta="Trae cada caja"
-            placeholder="Ej.: 12"
-            inputMode="numeric"
+            etiqueta={palabras.unidadesPorCaja}
+            placeholder={porPeso ? 'Ej.: 4,2' : 'Ej.: 12'}
+            inputMode={porPeso ? 'decimal' : 'numeric'}
             autoComplete="off"
             value={renglon.unidadesPorCaja}
             onChange={(e) => alCambiar({ unidadesPorCaja: e.target.value })}
@@ -465,7 +494,7 @@ function RenglonDeCompra({
           />
         )}
         <Campo
-          etiqueta={enCajas ? 'Costo de cada caja' : 'Costo de cada una'}
+          etiqueta={palabras.costo[presentacion]}
           placeholder={costoDeReferencia(renglon) ?? 'Ej.: 6000'}
           inputMode="decimal"
           autoComplete="off"
@@ -477,9 +506,9 @@ function RenglonDeCompra({
 
       {leido && (
         <p className={estilos.cuenta}>
-          {enCajas
-            ? `${leido.unidades} unidades a ${pesos(deCentavos(leido.costoUnitario))} c/u · `
-            : ''}
+          {/* Por peso, siempre: así se ve cómo se entendieron los kilos. */}
+          {(enCajas || porPeso) &&
+            `${textoCantidad(leido.unidades, producto.medida)} a ${textoCosto(deCentavos(leido.costoUnitario), producto.medida)}${porPeso ? '' : ' c/u'} · `}
           Subtotal <strong>{pesos(deCentavos(leido.subtotal))}</strong>
           <small>{stockDespuesDeComprar(producto, leido.unidades)}</small>
         </p>
@@ -488,7 +517,7 @@ function RenglonDeCompra({
       {aviso && (
         <AvisoDeGanancia
           aviso={aviso}
-          precio={producto.precio}
+          producto={producto}
           subirPrecio={renglon.subirPrecio}
           alCambiar={(subirPrecio) => alCambiar({ subirPrecio })}
         />
@@ -503,12 +532,12 @@ function RenglonDeCompra({
  */
 function AvisoDeGanancia({
   aviso,
-  precio,
+  producto: { precio, medida },
   subirPrecio,
   alCambiar,
 }: {
   aviso: AvisoGanancia;
-  precio: string;
+  producto: Producto;
   subirPrecio: boolean;
   alCambiar: (subirPrecio: boolean) => void;
 }) {
@@ -521,9 +550,10 @@ function AvisoDeGanancia({
       <p>
         <Icono size={18} aria-hidden />
         <span>
-          Te costaba {pesos(aviso.costoAntes)} y ahora {pesos(aviso.costoAhora)}
-          : con el precio de {pesos(precio)} {ganancia(aviso.porcentajeAhora)}{' '}
-          (antes {aviso.porcentajeAntes}%).
+          Te costaba {textoCosto(aviso.costoAntes, medida)} y ahora{' '}
+          {textoCosto(aviso.costoAhora, medida)}: con el precio de{' '}
+          {textoPrecio(precio, medida)} {ganancia(aviso.porcentajeAhora)} (antes{' '}
+          {aviso.porcentajeAntes}%).
         </span>
       </p>
       {aviso.precioSugerido && (
@@ -533,8 +563,8 @@ function AvisoDeGanancia({
             checked={subirPrecio}
             onChange={(e) => alCambiar(e.target.checked)}
           />
-          Subir el precio a {pesos(aviso.precioSugerido)} para seguir ganando{' '}
-          {aviso.porcentajeAntes}%
+          Subir el precio a {textoPrecio(aviso.precioSugerido, medida)} para
+          seguir ganando {aviso.porcentajeAntes}%
         </label>
       )}
     </div>

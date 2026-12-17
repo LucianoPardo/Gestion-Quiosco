@@ -53,9 +53,14 @@ interface DelMes {
   ganancia: string;
   perdidas: {
     total: string;
-    porMotivo: Array<{ motivo: string; unidades: number; importe: string }>;
+    porMotivo: Array<{
+      motivo: string;
+      unidades: number;
+      gramos: number;
+      importe: string;
+    }>;
   };
-  sobrante: { unidades: number; importe: string };
+  sobrante: { unidades: number; gramos: number; importe: string };
   productos: Array<{ nombre: string } & Record<string, unknown>>;
 }
 
@@ -323,12 +328,13 @@ describe('Números del inventario', () => {
     expect(despues.costoDeLoVendido).toBe(suma(antes.costoDeLoVendido, 2000));
     expect(despues.ganancia).toBe(suma(antes.ganancia, 1200));
     expect(despues.perdidas.porMotivo).toEqual([
-      { motivo: 'ROTURA', unidades: 2, importe: '1000.00' },
-      { motivo: 'CONTEO', unidades: 1, importe: '500.00' },
+      { motivo: 'ROTURA', unidades: 2, gramos: 0, importe: '1000.00' },
+      { motivo: 'CONTEO', unidades: 1, gramos: 0, importe: '500.00' },
     ]);
     expect(despues.perdidas.total).toBe(suma(antes.perdidas.total, 1500));
     expect(despues.sobrante).toEqual({
       unidades: antes.sobrante.unidades + 2,
+      gramos: 0,
       importe: suma(antes.sobrante.importe, 200),
     });
     expect(

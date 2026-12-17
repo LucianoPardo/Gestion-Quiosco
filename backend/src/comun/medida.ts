@@ -23,6 +23,11 @@ export const GRAMOS_POR_KILO = 1000;
 /** Lo más que puede pesar un renglón: 100 kilos. Más es un error de tipeo. */
 export const GRAMOS_MAXIMOS = 100_000;
 
+/** Lo más que puede haber de un producto, o entrar en una compra. */
+export const UNIDADES_DE_STOCK_MAXIMAS = 99_999;
+/** Lo mismo, si va por peso: 10.000 kilos. */
+export const GRAMOS_DE_STOCK_MAXIMOS = 10_000_000;
+
 export function esPorPeso(medida: Medida): boolean {
   return medida !== 'UNIDAD';
 }
@@ -30,6 +35,22 @@ export function esPorPeso(medida: Medida): boolean {
 /** Si las cantidades de las dos se pueden comparar: las dos, o ninguna, en gramos. */
 export function seMidenIgual(a: Medida, b: Medida): boolean {
   return esPorPeso(a) === esPorPeso(b);
+}
+
+/**
+ * Qué decir si una cantidad es más de lo que puede haber de un producto, o
+ * null si está bien. El máximo depende de cómo se mide: 100.000 unidades es
+ * un error de tipeo; 100.000 gramos son 100 kilos.
+ */
+export function excesoDeStock(cantidad: number, medida: Medida): string | null {
+  if (esPorPeso(medida)) {
+    return cantidad > GRAMOS_DE_STOCK_MAXIMOS
+      ? 'Como máximo 10.000 kilos'
+      : null;
+  }
+  return cantidad > UNIDADES_DE_STOCK_MAXIMAS
+    ? 'Como máximo 99.999 unidades'
+    : null;
 }
 
 /**

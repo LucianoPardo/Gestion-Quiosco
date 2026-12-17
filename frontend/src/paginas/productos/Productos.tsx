@@ -14,12 +14,17 @@ import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
 import { useComercio } from '../../sesion/comercio-actual';
 import { normalizar } from '../../utiles/formato';
-import { esPorPeso, textoPrecio } from '../../utiles/medida';
+import { textoPrecio } from '../../utiles/medida';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { FormularioProducto } from './FormularioProducto';
 import { EncabezadoProductos } from './PestanasProductos';
 import { textoGanancia } from '../../utiles/ganancia';
-import { estadoStock, textoStock, VARIANTE_STOCK } from '../../utiles/stock';
+import {
+  estadoStock,
+  ordenarParaReponer,
+  textoStock,
+  VARIANTE_STOCK,
+} from '../../utiles/stock';
 import { VentanaStock } from './VentanaStock';
 import estilos from './Productos.module.css';
 
@@ -31,10 +36,7 @@ function entraEnFiltro(p: Producto, filtro: FiltroProductos): boolean {
   if (!p.activo) return false;
   const estado = estadoStock(p);
   if (filtro === 'reponer') return estado === 'sin-stock' || estado === 'poco';
-  // Lo que va por peso por ahora no lleva stock: no hay nada que contar.
-  if (filtro === 'sin-contar') {
-    return estado === 'sin-contar' && !esPorPeso(p.medida);
-  }
+  if (filtro === 'sin-contar') return estado === 'sin-contar';
   return true;
 }
 
@@ -78,10 +80,7 @@ export function Productos() {
     const filtrados = (productos.data ?? []).filter(
       (p) => entraEnFiltro(p, filtro) && normalizar(p.nombre).includes(buscado),
     );
-    // Para reponer: los que menos tienen, primero.
-    return filtro === 'reponer'
-      ? filtrados.toSorted((a, b) => (a.stock ?? 0) - (b.stock ?? 0))
-      : filtrados;
+    return filtro === 'reponer' ? ordenarParaReponer(filtrados) : filtrados;
   }, [productos.data, filtro, texto]);
 
   const cambiarEstado = useMutation({
@@ -170,8 +169,6 @@ export function Productos() {
               )}
               {!p.activo ? (
                 <Insignia variante="neutra">Dado de baja</Insignia>
-              ) : esPorPeso(p.medida) ? (
-                <Insignia variante="neutra">Por peso</Insignia>
               ) : (
                 <Insignia variante={VARIANTE_STOCK[estadoStock(p)]}>
                   {textoStock(p)}
@@ -181,17 +178,15 @@ export function Productos() {
                 {textoPrecio(p.precio, p.medida)}
               </span>
               <span className={estilos.acciones}>
-                {!esPorPeso(p.medida) && (
-                  <Boton
-                    variante="fantasma"
-                    tamano="chico"
-                    icono={Boxes}
-                    onClick={() => setViendoStock(p)}
-                    aria-label={`Stock de ${p.nombre}`}
-                  >
-                    <span className={estilos.textoAccion}>Stock</span>
-                  </Boton>
-                )}
+                <Boton
+                  variante="fantasma"
+                  tamano="chico"
+                  icono={Boxes}
+                  onClick={() => setViendoStock(p)}
+                  aria-label={`Stock de ${p.nombre}`}
+                >
+                  <span className={estilos.textoAccion}>Stock</span>
+                </Boton>
                 {puedeGestionar && (
                   <Boton
                     variante="fantasma"

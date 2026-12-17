@@ -271,13 +271,17 @@ export interface Producto {
   /** Lo que le cuesta al comercio; null si no se cargó. */
   costo: string | null;
   /**
-   * Unidades que hay; null = "sin contar" (nunca se cargó cuántos hay).
-   * Puede ser negativo: se deja vender aunque figure sin stock.
+   * Unidades (o gramos, si va por peso) que hay; null = "sin contar" (nunca
+   * se cargó cuántos hay). Puede ser negativo: se deja vender aunque figure
+   * sin stock.
    */
   stock: number | null;
-  /** Avisar "queda poco" desde estas unidades; null = sin aviso. */
+  /** Avisar "queda poco" desde esta cantidad; null = sin aviso. */
   stockMinimo: number | null;
-  /** Cuántas trae la caja con que se compra (lo recuerda de la última). */
+  /**
+   * Cuántas trae la caja con que se compra, o cuántos gramos la bolsa o la
+   * horma (lo recuerda de la última).
+   */
   unidadesPorCaja: number | null;
   activo: boolean;
 }
@@ -316,7 +320,10 @@ export interface MovimientoStock {
 /** Cómo se calcula el costo de lo que se vende (lo elige el dueño). */
 export type MetodoCosto = 'PEPS' | 'PROMEDIO';
 
-/** Una tanda: lo que entró junto y al mismo costo (y cuánto queda). */
+/**
+ * Una tanda: lo que entró junto y al mismo costo (y cuánto queda). Se mide
+ * como el producto: unidades, o gramos con el costo del kilo.
+ */
 export interface Tanda {
   origen: 'INICIAL' | 'COMPRA' | 'CONTEO' | 'AJUSTE';
   cantidad: number;
@@ -339,19 +346,19 @@ export interface CostosDeProducto {
 }
 
 /**
- * Un ajuste a mano. CONTEO: `cantidad` es cuántas hay. ROTURA, VENCIDO y
- * FALTANTE: `cantidad` es cuántas salieron.
+ * Un ajuste a mano. CONTEO: la cantidad es lo que hay. ROTURA, VENCIDO y
+ * FALTANTE: lo que salió. De lo que va por peso se mandan los gramos.
  */
-export interface AjusteStock {
+export type AjusteStock = {
   motivo: 'CONTEO' | 'ROTURA' | 'VENCIDO' | 'FALTANTE';
-  cantidad: number;
   nota?: string;
-}
+} & ({ cantidad: number } | { gramos: number });
 
 /** Un producto de la tarjeta "Para reponer" de Inicio. */
 export interface ProductoParaReponer {
   id: Codigo;
   nombre: string;
+  medida: Medida;
   stock: number;
   stockMinimo: number | null;
 }
@@ -462,7 +469,7 @@ export interface NuevoProducto {
   precio: string;
   /** Obligatorio: con el costo se calcula la ganancia. */
   costo: string;
-  /** Cuántos hay ahora; sin esto queda "sin contar". */
+  /** Unidades o gramos que hay ahora; sin esto queda "sin contar". */
   stock?: number;
   stockMinimo?: number | null;
 }
@@ -707,19 +714,22 @@ export interface CambiosProveedor extends Partial<NuevoProveedor> {
 
 export type PresentacionCompra = 'UNIDAD' | 'CAJA';
 
-/** Un renglón de la factura: en unidades o en cajas. */
-export interface RenglonCompraNuevo {
+/**
+ * Un renglón de la factura: suelto (unidades, o gramos si va por peso) o en
+ * cajas (por peso, bolsas u hormas de tantos gramos).
+ */
+export type RenglonCompraNuevo = {
   productoId: Codigo;
-  presentacion: PresentacionCompra;
-  /** Unidades o cajas, según la presentación. */
-  cantidad: number;
-  /** Solo en cajas. */
-  unidadesPorCaja?: number;
-  /** Lo que se pagó por cada unidad o por cada caja. */
+  /** Lo que se pagó por cada unidad, por el kilo o por cada caja. */
   costo: string;
-  /** Para subir el precio de venta al cargarla. */
+  /** Para subir el precio de venta al cargarla (por kilo, si va por peso). */
   nuevoPrecio?: string;
-}
+} & (
+  | { presentacion: 'UNIDAD'; cantidad: number }
+  | { presentacion: 'UNIDAD'; gramos: number }
+  | { presentacion: 'CAJA'; cantidad: number; unidadesPorCaja: number }
+  | { presentacion: 'CAJA'; cantidad: number; gramosPorCaja: number }
+);
 
 export interface NuevaCompra {
   proveedorId?: Codigo | null;
@@ -743,7 +753,7 @@ export interface CompraDeMercaderia {
   numeroFactura: string | null;
   total: string;
   estado: EstadoOperacion;
-  /** "Alfajor x24, Chicle x40" */
+  /** "Alfajor x24, Pan 20 kg" */
   descripcion: string;
   creadoEn: string;
   cargadaPor: PersonaResumen;
@@ -752,13 +762,18 @@ export interface CompraDeMercaderia {
 export interface RenglonCompra {
   productoId: Codigo;
   descripcion: string;
+  /**
+   * Cómo se vendía el producto al cargarla: por peso, las cantidades (menos
+   * las de cajas) son gramos y el costo unitario es el del kilo.
+   */
+  medida: Medida;
   presentacion: PresentacionCompra;
   cantidad: number;
   unidadesPorCaja: number | null;
   costo: string;
-  /** Unidades que entraron. */
+  /** Unidades (o gramos) que entraron. */
   unidades: number;
-  /** Lo que costó cada unidad. */
+  /** Lo que costó cada unidad, o el kilo. */
   costoUnitario: string;
   subtotal: string;
   /** Si se subió el precio al cargarla: el de antes y el nuevo. */
@@ -901,12 +916,11 @@ export interface Inventario {
   /** Lo mismo con el otro método, para comparar. */
   valorConOtroMetodo: string;
   unidades: number;
-  /**
-   * Productos por unidad sin contar: no se sabe cuántos hay, no suman. Los
-   * que van por peso no entran: por ahora no llevan stock.
-   */
+  /** Lo que hay de lo que va por peso: aparte, porque no se suman. */
+  gramos: number;
+  /** Productos sin contar: no se sabe cuánto hay, no suman. */
   sinContar: number;
-  /** Productos con unidades sin costo (no suman). */
+  /** Productos con algo en stock sin costo (no suma). */
   conValorParcial: number;
   /** Con stock y sin ventas hace 30 días o más. */
   parada: { productos: number; valor: string };
@@ -923,7 +937,7 @@ export interface ProductoDelInventario {
   stock: number | null;
   valor: string;
   unidadesSinCosto: number;
-  /** Vendidas en los últimos 30 días. */
+  /** Unidades (o gramos) vendidas en los últimos 30 días. */
   vendidas: number;
   /** Días que alcanza lo que hay; 0 sin stock; null si no se sabe. */
   alcanzaPara: number | null;
@@ -965,11 +979,12 @@ export interface InventarioDelMes {
     porMotivo: Array<{
       motivo: MotivoDePerdida;
       unidades: number;
+      gramos: number;
       importe: string;
     }>;
   };
-  /** Unidades que aparecieron al contar. */
-  sobrante: { unidades: number; importe: string };
+  /** Lo que apareció al contar. */
+  sobrante: { unidades: number; gramos: number; importe: string };
   productos: ProductoDelMesDelInventario[];
 }
 

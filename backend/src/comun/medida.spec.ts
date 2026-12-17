@@ -1,5 +1,6 @@
 import { Prisma } from '../generated/prisma/client.js';
 import {
+  excesoDeStock,
   gramosPorImporte,
   importeDe,
   seMidenIgual,
@@ -37,6 +38,18 @@ describe('medida: por unidad o por peso', () => {
     expect(seMidenIgual('KILO', 'CIEN_GRAMOS')).toBe(true);
     expect(seMidenIgual('UNIDAD', 'UNIDAD')).toBe(true);
     expect(seMidenIgual('UNIDAD', 'KILO')).toBe(false);
+  });
+
+  it('lo más que puede haber depende de cómo se mide', () => {
+    expect(excesoDeStock(99_999, 'UNIDAD')).toBeNull();
+    expect(excesoDeStock(100_000, 'UNIDAD')).toBe(
+      'Como máximo 99.999 unidades',
+    );
+    // 100.000 gramos son 100 kilos: está bien.
+    expect(excesoDeStock(100_000, 'KILO')).toBeNull();
+    expect(excesoDeStock(10_000_001, 'CIEN_GRAMOS')).toBe(
+      'Como máximo 10.000 kilos',
+    );
   });
 
   it('el peso se lee en gramos o en kilos', () => {

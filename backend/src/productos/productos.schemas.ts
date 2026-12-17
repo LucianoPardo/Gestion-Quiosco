@@ -1,24 +1,27 @@
 import { z } from 'zod';
 import { importePositivoSchema } from '../comun/dinero.js';
-import { esPorPeso, medidaSchema } from '../comun/medida.js';
+import { excesoDeStock, medidaSchema } from '../comun/medida.js';
 import {
+  gramosDeStockSchema,
   MENSAJE_SIN_CAMBIOS,
   textoSchema,
   tieneAlgunCampo,
-  unidadesSchema,
 } from '../comun/esquemas.js';
 import type { Medida } from '../generated/prisma/enums.js';
 
-/** Avisar "queda poco" desde estas unidades; null = sin aviso. */
-const stockMinimoSchema = unidadesSchema.nullable().meta({
+/**
+ * El stock y su mínimo van como se vende el producto: unidades, o gramos si
+ * va por peso. El máximo también depende de eso (ver excesoDeStock): acá se
+ * deja pasar el de los gramos, que es el más grande.
+ */
+const stockSchema = gramosDeStockSchema;
+
+/** Avisar "queda poco" desde esta cantidad; null = sin aviso. */
+const stockMinimoSchema = stockSchema.nullable().meta({
   description:
-    'Avisar "queda poco" cuando queden estas unidades o menos. null: sin aviso.',
+    'Avisar "queda poco" cuando queden estas unidades (o gramos, si va por peso) o menos. null: sin aviso.',
   example: 5,
 });
-
-/** El stock en kilos llega con las compras por peso (ver el README). */
-export const MENSAJE_STOCK_POR_PESO =
-  'De lo que se vende por peso todavía no se lleva el stock';
 
 export const crearProductoSchema = z
   .strictObject({
@@ -35,19 +38,21 @@ export const crearProductoSchema = z
       example: '800.00',
     }),
     /** Sin este campo, el producto queda "sin contar" hasta que se cuente. */
-    stock: unidadesSchema.optional().meta({
+    stock: stockSchema.optional().meta({
       description:
-        'Cuántos hay ahora (opcional). Sin este campo, el producto queda "sin contar" hasta que se cuente. Solo productos por unidad.',
+        'Cuánto hay ahora (opcional): unidades, o gramos si va por peso. Sin este campo, el producto queda "sin contar" hasta que se cuente.',
       example: 24,
     }),
     stockMinimo: stockMinimoSchema.optional(),
   })
-  .refine(
-    (datos) =>
-      !esPorPeso(datos.medida) ||
-      (datos.stock === undefined && datos.stockMinimo == null),
-    { message: MENSAJE_STOCK_POR_PESO, path: ['stock'] },
-  );
+  .superRefine((datos, ctx) => {
+    for (const campo of ['stock', 'stockMinimo'] as const) {
+      const exceso = excesoDeStock(datos[campo] ?? 0, datos.medida);
+      if (exceso) {
+        ctx.addIssue({ code: 'custom', path: [campo], message: exceso });
+      }
+    }
+  });
 export type CrearProducto = z.infer<typeof crearProductoSchema>;
 
 export const modificarProductoSchema = z
@@ -86,13 +91,17 @@ export interface ProductoRespuesta {
   /** Costo actual ("800.00"; del kilo si va por peso), o null sin cargar. */
   costo: string | null;
   /**
-   * Unidades que hay; null = "sin contar" (nunca se cargó cuántos hay).
-   * Puede ser negativo: se deja vender aunque figure sin stock.
+   * Unidades (o gramos, si va por peso) que hay; null = "sin contar"
+   * (nunca se cargó cuántos hay). Puede ser negativo: se deja vender
+   * aunque figure sin stock.
    */
   stock: number | null;
-  /** Avisar "queda poco" desde estas unidades; null = sin aviso. */
+  /** Avisar "queda poco" desde esta cantidad; null = sin aviso. */
   stockMinimo: number | null;
-  /** Cuántas trae su caja (de la última compra en cajas), o null. */
+  /**
+   * Cuántas unidades trae su caja, o cuántos gramos su bulto si va por
+   * peso (de la última compra así), o null.
+   */
   unidadesPorCaja: number | null;
   activo: boolean;
 }

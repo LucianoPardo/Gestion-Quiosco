@@ -10,6 +10,7 @@ import { registrarAuditoria } from '../comun/auditoria.js';
 import { formatearImporte, IMPORTE_MAXIMO } from '../comun/dinero.js';
 import { columnaDeDia, diaDeColumna, hoyEnArgentina } from '../comun/fechas.js';
 import { nuevoIdPublico } from '../comun/id-publico.js';
+import type { Medida } from '../generated/prisma/enums.js';
 import { esPorPeso } from '../comun/medida.js';
 import { siguienteNumeroDeCompra } from '../comun/numeracion.js';
 import {
@@ -24,6 +25,7 @@ import {
   sacarPorAnulacionDeCompra,
 } from '../stock/movimientos-stock.js';
 import { describirRenglones } from '../ventas/renglones.js';
+import { cuentaDelRenglon } from './cuenta-del-renglon.js';
 import type {
   CompraDetalle,
   CompraResumen,
@@ -44,7 +46,11 @@ const CAMPOS_RESUMEN = {
   proveedor: { select: { idPublico: true, nombre: true } },
   creadoPor: CAMPOS_PERSONA,
   items: {
-    select: { unidades: true, producto: { select: { nombre: true } } },
+    select: {
+      medida: true,
+      unidades: true,
+      producto: { select: { nombre: true } },
+    },
     orderBy: { id: 'asc' },
   },
 } as const;
@@ -57,6 +63,7 @@ const CAMPOS_DETALLE = {
   motivoAnulacion: true,
   items: {
     select: {
+      medida: true,
       unidades: true,
       producto: { select: { idPublico: true, nombre: true } },
       presentacion: true,
@@ -91,8 +98,7 @@ function aResumen(fila: FilaResumen | FilaDetalle): CompraResumen {
       fila.items.map((item) => ({
         descripcion: item.producto.nombre,
         cantidad: item.unidades,
-        // Por ahora solo se compra por unidad (ver calcularRenglones).
-        medida: 'UNIDAD',
+        medida: item.medida,
       })),
     ),
     creadoEn: fila.creadoEn,
@@ -107,6 +113,7 @@ function aDetalle(fila: FilaDetalle): CompraDetalle {
     items: fila.items.map((item) => ({
       productoId: item.producto.idPublico,
       descripcion: item.producto.nombre,
+      medida: item.medida,
       presentacion: item.presentacion,
       cantidad: item.cantidad,
       unidadesPorCaja: item.unidadesPorCaja,
@@ -131,6 +138,7 @@ function aDetalle(fila: FilaDetalle): CompraDetalle {
 /** Lo que se calcula de cada renglón antes de guardarlo. */
 interface RenglonCalculado {
   productoId: number;
+  medida: Medida;
   presentacion: RenglonCompra['presentacion'];
   cantidad: number;
   unidadesPorCaja: number | null;
@@ -356,9 +364,9 @@ export class ComprasService {
   }
 
   /**
-   * De cada renglón: las unidades que entran y lo que costó cada una.
-   * "2 cajas de 12 a $6.000" son 24 unidades a $500. Los productos tienen
-   * que ser de este comercio y estar activos.
+   * De cada renglón: lo que entra y lo que costó cada unidad, o el kilo (ver
+   * cuenta-del-renglon.ts). Los productos tienen que ser de este comercio,
+   * estar activos y venderse como dice el renglón.
    */
   private async calcularRenglones(
     tx: Prisma.TransactionClient,
@@ -392,29 +400,33 @@ export class ComprasService {
           `El producto "${producto.nombre}" está dado de baja: reactivalo para cargarle compras`,
         );
       }
-      if (esPorPeso(producto.medida)) {
+      if (esPorPeso(producto.medida) !== item.porPeso) {
         throw new ConflictException(
-          `"${producto.nombre}" se vende por peso: por ahora las compras se cargan solo de productos por unidad.`,
+          `Cambió cómo se vende "${producto.nombre}" (por unidad o por peso): sacalo y volvé a agregarlo.`,
         );
       }
-      const enCajas = item.presentacion === 'CAJA';
-      const unidadesPorCaja = enCajas ? (item.unidadesPorCaja ?? 1) : null;
-      const unidades = item.cantidad * (unidadesPorCaja ?? 1);
       const costo = new Prisma.Decimal(item.costo);
-      const subtotal = costo.times(item.cantidad);
+      const cuenta = cuentaDelRenglon(
+        { cantidad: item.cantidad, porCaja: item.porCaja, costo },
+        producto.medida,
+      );
+      if (cuenta.costoUnitario.gt(IMPORTE_MAXIMO)) {
+        throw new BadRequestException(
+          `Revisá "${producto.nombre}": el kilo saldría más que el máximo permitido.`,
+        );
+      }
       const precioNuevo =
         item.nuevoPrecio && !producto.precio.equals(item.nuevoPrecio)
           ? new Prisma.Decimal(item.nuevoPrecio)
           : null;
       return {
         productoId: producto.id,
+        medida: producto.medida,
         presentacion: item.presentacion,
         cantidad: item.cantidad,
-        unidadesPorCaja,
+        unidadesPorCaja: item.porCaja,
         costo,
-        unidades,
-        costoUnitario: subtotal.dividedBy(unidades).toDecimalPlaces(4),
-        subtotal,
+        ...cuenta,
         costoAnterior: producto.costo,
         precioAnterior: precioNuevo ? producto.precio : null,
         precioNuevo,
