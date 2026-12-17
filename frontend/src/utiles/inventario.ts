@@ -19,11 +19,6 @@ export function dias(cantidad: number): string {
   return `${unidades(cantidad)} ${cantidad === 1 ? 'día' : 'días'}`;
 }
 
-/** "1 unidad", "6 unidades". */
-export function textoUnidades(cantidad: number): string {
-  return `${unidades(cantidad)} ${cantidad === 1 ? 'unidad' : 'unidades'}`;
-}
-
 /** Para cuántos días alcanza lo que hay, en palabras. */
 export function textoAlcanza(producto: ProductoDelInventario): string {
   const { stock, alcanzaPara } = producto;

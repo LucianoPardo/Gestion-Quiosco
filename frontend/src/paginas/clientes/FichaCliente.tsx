@@ -37,6 +37,7 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
 import { aCentavos, fechaNumerica, pesos } from '../../utiles/formato';
+import { textoCantidad } from '../../utiles/medida';
 import { motivoParaNoAvisar } from '../../utiles/mensajes-whatsapp';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { FormularioCobro } from '../pagos/FormularioCobro';
@@ -370,8 +371,7 @@ function Ficha({ cliente }: { cliente: Cliente }) {
                   <CircleCheck size={18} aria-hidden />
                   <span className={estilos.nombreFrecuente}>{p.nombre}</span>
                   <span className={estilos.vecesFrecuente}>
-                    {p.cantidadComprada}{' '}
-                    {p.cantidadComprada === 1 ? 'unidad' : 'unidades'}
+                    {textoCantidad(p.cantidadComprada, p.medida)}
                   </span>
                 </li>
               ))}

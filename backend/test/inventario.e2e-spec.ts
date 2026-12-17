@@ -336,6 +336,7 @@ describe('Números del inventario', () => {
     ).toEqual({
       id: galletitas.id,
       nombre: 'Galletitas de prueba',
+      medida: 'UNIDAD',
       compradas: 12,
       comprado: '6000.00',
       vendidas: 4,

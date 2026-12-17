@@ -1,7 +1,8 @@
 import { Prisma } from '../generated/prisma/client.js';
-import type { TipoMovimientoStock } from '../generated/prisma/enums.js';
+import type { Medida, TipoMovimientoStock } from '../generated/prisma/enums.js';
 import { formatearImporte } from '../comun/dinero.js';
 import { gananciaDeRenglones } from '../comun/ganancia.js';
+import { esPorPeso, importeDe } from '../comun/medida.js';
 
 /**
  * Un mes del inventario: lo que se compró contra lo que se vendió, y lo
@@ -46,10 +47,15 @@ export interface ProductoDelMesDelInventario {
   /** Código del producto. */
   id: string;
   nombre: string;
-  /** Unidades que entraron con compras, y lo que se pagó. */
+  /**
+   * Dice si las cantidades son unidades o gramos. Si en el mes pasó de una
+   * forma a la otra, el producto sale dos veces, una por cada una.
+   */
+  medida: Medida;
+  /** Unidades (o gramos) que entraron con compras, y lo que se pagó. */
   compradas: number;
   comprado: string;
-  /** Unidades vendidas, y lo que se cobró por ellas. */
+  /** Unidades (o gramos) vendidas, y lo que se cobró por ellas. */
   vendidas: number;
   vendido: string;
   /** Lo que costó lo vendido. */
@@ -84,9 +90,9 @@ export interface DatosDelMes {
     items: Array<{
       productoId: number | null;
       producto: ProductoLeido | null;
+      medida: Medida;
       cantidad: number;
       subtotal: Prisma.Decimal;
-      precioUnitario: Prisma.Decimal;
       costoUnitario: Prisma.Decimal | null;
     }>;
   }>;
@@ -105,6 +111,7 @@ export interface DatosDelMes {
 interface Acumulado {
   idPublico: string;
   nombre: string;
+  medida: Medida;
   compradas: number;
   comprado: Prisma.Decimal;
   vendidas: number;
@@ -141,13 +148,20 @@ export function valorDeLoQueSalio(
 }
 
 export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
-  const productos = new Map<number, Acumulado>();
-  const deProducto = (id: number, leido: ProductoLeido): Acumulado => {
-    let acumulado = productos.get(id);
+  const productos = new Map<string, Acumulado>();
+  // Por producto y por cómo se mide: unidades y gramos no se suman.
+  const deProducto = (
+    id: number,
+    leido: ProductoLeido,
+    medida: Medida,
+  ): Acumulado => {
+    const clave = `${id}-${esPorPeso(medida) ? 'peso' : 'unidad'}`;
+    let acumulado = productos.get(clave);
     if (!acumulado) {
       acumulado = {
         idPublico: leido.idPublico,
         nombre: leido.nombre,
+        medida,
         compradas: 0,
         comprado: CERO,
         vendidas: 0,
@@ -158,7 +172,7 @@ export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
         perdidas: 0,
         importePerdido: CERO,
       };
-      productos.set(id, acumulado);
+      productos.set(clave, acumulado);
     }
     return acumulado;
   };
@@ -168,7 +182,8 @@ export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
   for (const compra of datos.compras) {
     comprado = comprado.plus(compra.total);
     for (const item of compra.items) {
-      const producto = deProducto(item.productoId, item.producto);
+      // Por ahora solo se compra por unidad (ver ComprasService).
+      const producto = deProducto(item.productoId, item.producto, 'UNIDAD');
       producto.compradas += item.unidades;
       producto.comprado = producto.comprado.plus(item.subtotal);
     }
@@ -183,17 +198,15 @@ export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
     const costo =
       item.costoUnitario === null
         ? null
-        : item.costoUnitario.times(item.cantidad);
+        : importeDe(item.costoUnitario, item.cantidad, item.medida);
     if (costo) costoDeLoVendido = costoDeLoVendido.plus(costo);
     if (item.productoId === null || item.producto === null) continue;
-    const producto = deProducto(item.productoId, item.producto);
+    const producto = deProducto(item.productoId, item.producto, item.medida);
     producto.vendidas += item.cantidad;
     producto.vendido = producto.vendido.plus(item.subtotal);
     if (costo) {
       producto.costoDeLoVendido = producto.costoDeLoVendido.plus(costo);
-      producto.ganancia = producto.ganancia.plus(
-        item.precioUnitario.times(item.cantidad).minus(costo),
-      );
+      producto.ganancia = producto.ganancia.plus(item.subtotal).minus(costo);
     } else {
       producto.sinCosto = true;
     }
@@ -231,7 +244,8 @@ export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
     total.importe = total.importe.plus(importe);
     porMotivo.set(motivo, total);
 
-    const producto = deProducto(ajuste.productoId, ajuste.producto);
+    // Los ajustes, por ahora, son todos de productos por unidad.
+    const producto = deProducto(ajuste.productoId, ajuste.producto, 'UNIDAD');
     producto.perdidas += unidades;
     producto.importePerdido = producto.importePerdido.plus(importe);
   }
@@ -272,6 +286,7 @@ export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
       .map((p) => ({
         id: p.idPublico,
         nombre: p.nombre,
+        medida: p.medida,
         compradas: p.compradas,
         comprado: formatearImporte(p.comprado),
         vendidas: p.vendidas,

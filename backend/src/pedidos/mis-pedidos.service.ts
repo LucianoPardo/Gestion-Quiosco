@@ -60,7 +60,8 @@ export class MisPedidosService {
     const [productos, encargadas, { evaluacion }, fiadoEncargado] =
       await Promise.all([
         this.prisma.producto.findMany({
-          where: { comercioId, activo: true },
+          // Lo que va por peso, por ahora, se compra en el mostrador.
+          where: { comercioId, activo: true, medida: 'UNIDAD' },
           orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
           select: {
             id: true,

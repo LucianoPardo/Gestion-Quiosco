@@ -13,7 +13,8 @@ import { Desplegable } from '../../componentes/Desplegable';
 import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
 import { useComercio } from '../../sesion/comercio-actual';
-import { normalizar, pesos } from '../../utiles/formato';
+import { normalizar } from '../../utiles/formato';
+import { esPorPeso, textoPrecio } from '../../utiles/medida';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { FormularioProducto } from './FormularioProducto';
 import { EncabezadoProductos } from './PestanasProductos';
@@ -30,7 +31,10 @@ function entraEnFiltro(p: Producto, filtro: FiltroProductos): boolean {
   if (!p.activo) return false;
   const estado = estadoStock(p);
   if (filtro === 'reponer') return estado === 'sin-stock' || estado === 'poco';
-  if (filtro === 'sin-contar') return estado === 'sin-contar';
+  // Lo que va por peso por ahora no lleva stock: no hay nada que contar.
+  if (filtro === 'sin-contar') {
+    return estado === 'sin-contar' && !esPorPeso(p.medida);
+  }
   return true;
 }
 
@@ -156,7 +160,7 @@ export function Productos() {
                 {/* Solo quien maneja los productos ve el costo. */}
                 {puedeGestionar && p.costo !== null && (
                   <small className={estilos.ganancia}>
-                    {textoGanancia(p.precio, p.costo)}
+                    {textoGanancia(p.precio, p.costo, p.medida)}
                   </small>
                 )}
               </span>
@@ -164,24 +168,30 @@ export function Productos() {
               {puedeGestionar && p.activo && p.costo === null && (
                 <Insignia variante="atencion">Falta el costo</Insignia>
               )}
-              {p.activo ? (
+              {!p.activo ? (
+                <Insignia variante="neutra">Dado de baja</Insignia>
+              ) : esPorPeso(p.medida) ? (
+                <Insignia variante="neutra">Por peso</Insignia>
+              ) : (
                 <Insignia variante={VARIANTE_STOCK[estadoStock(p)]}>
                   {textoStock(p)}
                 </Insignia>
-              ) : (
-                <Insignia variante="neutra">Dado de baja</Insignia>
               )}
-              <span className={estilos.precio}>{pesos(p.precio)}</span>
+              <span className={estilos.precio}>
+                {textoPrecio(p.precio, p.medida)}
+              </span>
               <span className={estilos.acciones}>
-                <Boton
-                  variante="fantasma"
-                  tamano="chico"
-                  icono={Boxes}
-                  onClick={() => setViendoStock(p)}
-                  aria-label={`Stock de ${p.nombre}`}
-                >
-                  <span className={estilos.textoAccion}>Stock</span>
-                </Boton>
+                {!esPorPeso(p.medida) && (
+                  <Boton
+                    variante="fantasma"
+                    tamano="chico"
+                    icono={Boxes}
+                    onClick={() => setViendoStock(p)}
+                    aria-label={`Stock de ${p.nombre}`}
+                  >
+                    <span className={estilos.textoAccion}>Stock</span>
+                  </Boton>
+                )}
                 {puedeGestionar && (
                   <Boton
                     variante="fantasma"

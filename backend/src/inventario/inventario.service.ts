@@ -8,6 +8,7 @@ import {
   hoyEnArgentina,
   inicioDelDia,
 } from '../comun/fechas.js';
+import { seMidenIgual } from '../comun/medida.js';
 import { armarXlsx } from '../comun/planilla/xlsx.js';
 import { mesSiguiente } from '../resumen/resumen-del-mes.js';
 import {
@@ -57,6 +58,7 @@ export class InventarioService {
             id: true,
             idPublico: true,
             nombre: true,
+            medida: true,
             stock: true,
             costo: true,
             costoPromedio: true,
@@ -73,7 +75,7 @@ export class InventarioService {
           },
         }),
         this.prisma.ventaItem.groupBy({
-          by: ['productoId'],
+          by: ['productoId', 'medida'],
           where: {
             productoId: { not: null },
             venta: {
@@ -89,16 +91,26 @@ export class InventarioService {
         this.tandasTerminadas(comercioId),
       ]);
 
+    // Lo vendido se suma solo si se mide como hoy: si el producto pasó de
+    // unidad a peso, 5 unidades de antes no se juntan con los gramos.
+    const medidas = new Map(productos.map((p) => [p.id, p.medida]));
+    const vendidasPorProducto = new Map<number, number>();
+    for (const { productoId, medida, _sum } of vendidas) {
+      const actual = productoId === null ? undefined : medidas.get(productoId);
+      if (productoId === null || actual === undefined) continue;
+      if (!seMidenIgual(medida, actual)) continue;
+      vendidasPorProducto.set(
+        productoId,
+        (vendidasPorProducto.get(productoId) ?? 0) + (_sum.cantidad ?? 0),
+      );
+    }
+
     return armarInventario({
       hoy,
       metodo: comercio.metodoCosto,
       productos,
       tandas,
-      vendidas: new Map(
-        vendidas
-          .filter((fila) => fila.productoId !== null)
-          .map((fila) => [fila.productoId!, fila._sum.cantidad ?? 0]),
-      ),
+      vendidas: vendidasPorProducto,
       ultimasVentas,
       terminadas,
     });
@@ -184,9 +196,9 @@ export class InventarioService {
             select: {
               productoId: true,
               producto: PRODUCTO_LEIDO,
+              medida: true,
               cantidad: true,
               subtotal: true,
-              precioUnitario: true,
               costoUnitario: true,
             },
           },

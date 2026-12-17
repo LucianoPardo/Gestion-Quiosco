@@ -31,6 +31,12 @@ describe('textoGanancia', () => {
   it('sin costo, nada', () => {
     expect(textoGanancia('500.00', null)).toBeNull();
   });
+
+  it('por peso, aclara que es por kilo', () => {
+    expect(textoGanancia('12000.00', '8000.00', 'CIEN_GRAMOS')).toBe(
+      'Costo $8.000 el kilo · ganás $4.000 (50% sobre el costo)',
+    );
+  });
 });
 
 describe('precioConRecargo (precio = costo + un porcentaje)', () => {

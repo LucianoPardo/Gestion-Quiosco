@@ -13,6 +13,7 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
 import { fechaYHora, pesos } from '../../utiles/formato';
+import { cantidadCorta, textoPrecio } from '../../utiles/medida';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { CorregirVenta } from './CorregirVenta';
 import formularios from '../../componentes/Formulario.module.css';
@@ -170,8 +171,12 @@ function Contenido({
           {venta.items.map((item, indice) => (
             <tr key={indice}>
               <td>{item.descripcion}</td>
-              <td className={estilos.numero}>{item.cantidad}</td>
-              <td className={estilos.numero}>{pesos(item.precioUnitario)}</td>
+              <td className={estilos.numero}>
+                {cantidadCorta(item.cantidad, item.medida)}
+              </td>
+              <td className={estilos.numero}>
+                {textoPrecio(item.precioUnitario, item.medida)}
+              </td>
               <td className={estilos.numero}>{pesos(item.subtotal)}</td>
             </tr>
           ))}

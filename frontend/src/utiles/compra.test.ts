@@ -17,6 +17,7 @@ const ALFAJOR: Producto = {
   costo: '500.00',
   stock: 10,
   stockMinimo: null,
+  medida: 'UNIDAD',
   unidadesPorCaja: null,
   activo: true,
 };

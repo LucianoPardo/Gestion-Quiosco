@@ -77,6 +77,18 @@ enum TipoMovimientoStock {
   COMPRA
   /// Salió porque se anuló la compra que lo había traído.
   ANULACION_COMPRA
+  /// Pasó de venderse por unidad a por peso (o al revés): lo que había ya
+  /// no se puede comparar, y queda "sin contar".
+  CAMBIO_DE_MEDIDA
+}
+
+/// Cómo se vende un producto. Por peso, las cantidades van en gramos y el
+/// precio y el costo SIEMPRE por kilo: CIEN_GRAMOS es solo cómo se muestra
+/// el precio ("$1.200 los 100 g"). Ver src/comun/medida.ts.
+enum Medida {
+  UNIDAD
+  KILO
+  CIEN_GRAMOS
 }
 
 /// Qué costo se anota en cada venta (cada comercio elige el suyo).
@@ -355,6 +367,9 @@ model Producto {
   idPublico       String   @unique @map("id_publico") @db.VarChar(16)
   comercioId      Int      @map("comercio_id")
   nombre          String   @db.VarChar(120)
+  /// Por unidad o por peso. Si es por peso, el precio y los costos son por
+  /// kilo, y el stock va en gramos.
+  medida          Medida   @default(UNIDAD)
   precio          Decimal  @db.Decimal(12, 2)
   /// Lo que le cuesta al comercio: el de la última compra (lo que sale
   /// reponerlo), o el que se cargó a mano. Sirve para poner el precio, y
@@ -441,12 +456,18 @@ model VentaItem {
   ventaId        Int      @map("venta_id")
   productoId     Int?     @map("producto_id")
   descripcion    String   @db.VarChar(120)
+  /// Cómo se vendía en ese momento (regla 6).
+  medida         Medida   @default(UNIDAD)
+  /// De cada unidad, o del kilo si se vendió por peso.
   precioUnitario Decimal  @map("precio_unitario") @db.Decimal(12, 2)
   /// El costo del producto al momento de la venta, igual que el precio
   /// (regla 6): si después cambia, la ganancia de esta venta no cambia.
   /// null = renglón libre o producto sin costo cargado.
   costoUnitario  Decimal? @map("costo_unitario") @db.Decimal(12, 2)
+  /// Unidades, o gramos si se vendió por peso.
   cantidad       Int
+  /// Lo que se cobró. Por peso es lo que marcó la balanza, que puede no
+  /// dar justo precio × peso (se redondea al cobrar).
   subtotal       Decimal  @db.Decimal(12, 2)
 
   venta    Venta     @relation(fields: [ventaId], references: [id])
@@ -555,7 +576,10 @@ model MovimientoStock {
   comercioId      Int                 @map("comercio_id")
   productoId      Int                 @map("producto_id")
   tipo            TipoMovimientoStock
-  /// Unidades que entraron (+) o salieron (−).
+  /// Cómo se vendía el producto en ese momento: dice si la cantidad son
+  /// unidades o gramos.
+  medida          Medida              @default(UNIDAD)
+  /// Unidades (o gramos) que entraron (+) o salieron (−).
   cantidad        Int
   /// Cuántas quedaron después; null si el producto sigue sin contar.
   stockResultante Int?                @map("stock_resultante")
@@ -695,7 +719,8 @@ model Tanda {
   restante      Int
   /// Lo que costó cada unidad; null si el producto no tenía costo.
   costoUnitario Decimal?    @map("costo_unitario") @db.Decimal(14, 4)
-  /// Su compra se anuló: no le queda nada y no recibe devoluciones.
+  /// Su compra se anuló, o el producto cambió de medida: no le queda nada
+  /// y no recibe devoluciones.
   anulada       Boolean     @default(false)
   creadoEn      DateTime    @default(now()) @map("creado_en")
 

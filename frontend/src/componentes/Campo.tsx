@@ -34,6 +34,8 @@ export function Campo({
           className={estilos.entrada}
           aria-invalid={error ? true : undefined}
           aria-describedby={error || ayuda ? idMensaje : undefined}
+          // Para que Modal sepa dónde va el foco al abrirse.
+          data-foco-inicial={resto.autoFocus ? '' : undefined}
           {...resto}
         />
         {adorno}

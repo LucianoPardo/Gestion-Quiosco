@@ -1,6 +1,6 @@
 import { useMemo, useReducer, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Plus, Save, TriangleAlert } from 'lucide-react';
+import { Plus, Save, Scale, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/api';
 import { ErrorApi } from '../../api/cliente-http';
 import type {
@@ -19,6 +19,7 @@ import { Modal } from '../../componentes/Modal';
 import { SelectorCliente } from '../../componentes/SelectorCliente';
 import { useComercio } from '../../sesion/comercio-actual';
 import { deCentavos, normalizar, pesos } from '../../utiles/formato';
+import { esPorPeso, textoPrecio } from '../../utiles/medida';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import {
   aItemsDeVenta,
@@ -27,6 +28,7 @@ import {
 } from '../vender/carrito';
 import { ListaRenglones } from '../vender/ListaRenglones';
 import { RenglonLibre } from '../vender/RenglonLibre';
+import { VentanaPeso } from '../vender/VentanaPeso';
 import { avisosDeCorreccion, renglonesDeVenta } from './corregir-venta';
 import formularios from '../../componentes/Formulario.module.css';
 import vender from '../vender/RegistrarVenta.module.css';
@@ -110,6 +112,8 @@ function Formulario({
   const [cliente, setCliente] = useState<Cliente | null>(clienteOriginal);
   const [busqueda, setBusqueda] = useState('');
   const [motivo, setMotivo] = useState('');
+  // El producto por peso que se está agregando.
+  const [pesando, setPesando] = useState<Producto | null>(null);
 
   const encontrados = useMemo(() => {
     const texto = normalizar(busqueda);
@@ -209,13 +213,19 @@ function Formulario({
                     <button
                       type="button"
                       onClick={() => {
-                        despachar({ tipo: 'agregarProducto', producto: p });
+                        if (esPorPeso(p.medida)) setPesando(p);
+                        else
+                          despachar({ tipo: 'agregarProducto', producto: p });
                         setBusqueda('');
                       }}
                     >
-                      <Plus size={16} aria-hidden />
+                      {esPorPeso(p.medida) ? (
+                        <Scale size={16} aria-hidden />
+                      ) : (
+                        <Plus size={16} aria-hidden />
+                      )}
                       <span>{p.nombre}</span>
-                      <strong>{pesos(p.precio)}</strong>
+                      <strong>{textoPrecio(p.precio, p.medida)}</strong>
                     </button>
                   </li>
                 ))}
@@ -273,6 +283,17 @@ function Formulario({
           Guardar corrección
         </Boton>
       </div>
+
+      {pesando && (
+        <VentanaPeso
+          producto={pesando}
+          alListo={(pesada) => {
+            despachar({ tipo: 'agregarPesada', producto: pesando, pesada });
+            setPesando(null);
+          }}
+          alCerrar={() => setPesando(null)}
+        />
+      )}
     </div>
   );
 }

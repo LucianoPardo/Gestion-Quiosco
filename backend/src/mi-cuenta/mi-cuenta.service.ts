@@ -166,6 +166,7 @@ export class MiCuentaService {
           select: {
             producto: { select: { idPublico: true } },
             descripcion: true,
+            medida: true,
             precioUnitario: true,
             cantidad: true,
             subtotal: true,
@@ -186,6 +187,7 @@ export class MiCuentaService {
       items: venta.items.map((item) => ({
         productoId: item.producto?.idPublico ?? null,
         descripcion: item.descripcion,
+        medida: item.medida,
         precioUnitario: formatearImporte(item.precioUnitario),
         cantidad: item.cantidad,
         subtotal: formatearImporte(item.subtotal),

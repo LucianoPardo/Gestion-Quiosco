@@ -1,4 +1,6 @@
+import type { Medida } from '../api/tipos';
 import { aCentavos, deCentavos, pesos } from './formato';
+import { esPorPeso } from './medida';
 
 /**
  * Cuánto se gana por unidad: precio de venta − costo, en pesos y como
@@ -19,10 +21,14 @@ export function gananciaPorUnidad(
   };
 }
 
-/** "Costo $800 · ganás $400 (50% sobre el costo)", o null sin costo. */
+/**
+ * "Costo $800 · ganás $400 (50% sobre el costo)", o null sin costo. Por
+ * peso, los dos son por kilo: "Costo $1.500 el kilo · ganás $1.000 (…)".
+ */
 export function textoGanancia(
   precio: string,
   costo: string | null,
+  medida: Medida = 'UNIDAD',
 ): string | null {
   const ganancia = gananciaPorUnidad(precio, costo);
   if (!ganancia || costo === null) return null;
@@ -30,7 +36,7 @@ export function textoGanancia(
     ganancia.importe >= 0
       ? `ganás ${pesos(ganancia.importe)} (${ganancia.porcentaje}% sobre el costo)`
       : `perdés ${pesos(-ganancia.importe)}`;
-  return `Costo ${pesos(costo)} · ${resultado}`;
+  return `Costo ${pesos(costo)}${esPorPeso(medida) ? ' el kilo' : ''} · ${resultado}`;
 }
 
 /**

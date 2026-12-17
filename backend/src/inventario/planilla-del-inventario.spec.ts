@@ -21,6 +21,7 @@ const inventario: Inventario = {
     {
       id: 'alfajor00001',
       nombre: 'Alfajor',
+      medida: 'UNIDAD',
       stock: 14,
       valor: '9000.00',
       unidadesSinCosto: 0,
@@ -43,12 +44,28 @@ const inventario: Inventario = {
     {
       id: 'caramelos003',
       nombre: 'Caramelos',
+      medida: 'UNIDAD',
       stock: null,
       valor: '0.00',
       unidadesSinCosto: 0,
       vendidas: 0,
       alcanzaPara: null,
       ultimaVenta: null,
+      diasSinVender: null,
+      parada: false,
+      tandasTerminadas: [],
+    },
+    {
+      id: 'pan000000004',
+      nombre: 'Pan',
+      medida: 'KILO',
+      stock: null,
+      valor: '0.00',
+      unidadesSinCosto: 0,
+      // En gramos.
+      vendidas: 3400,
+      alcanzaPara: null,
+      ultimaVenta: '2026-12-09',
       diasSinVender: null,
       parada: false,
       tandasTerminadas: [],
@@ -68,7 +85,22 @@ const mes: InventarioDelMes = {
     porMotivo: [{ motivo: 'ROTURA', unidades: 2, importe: '1000.00' }],
   },
   sobrante: { unidades: 0, importe: '0.00' },
-  productos: [],
+  productos: [
+    {
+      id: 'pan000000004',
+      nombre: 'Pan',
+      medida: 'KILO',
+      compradas: 0,
+      comprado: '0.00',
+      vendidas: 3400,
+      vendido: '8500.00',
+      costoDeLoVendido: '5100.00',
+      ganancia: '3400.00',
+      sinCosto: false,
+      perdidas: 0,
+      importePerdido: '0.00',
+    },
+  ],
 };
 
 describe('planilla del inventario', () => {
@@ -128,11 +160,25 @@ describe('planilla del inventario', () => {
   it('la mercadería: un producto por fila, con su total', () => {
     const mercaderia = hoja('Mercadería');
     expect(mercaderia.filas).toEqual([
-      ['Alfajor', 14, '9000.00', 30, 14, '2026-12-08', 1, null],
-      ['Caramelos', 'Sin contar', '0.00', 0, null, null, null, null],
+      ['Alfajor', 'Unidad', 14, '9000.00', 30, 14, '2026-12-08', 1, null],
+      ['Caramelos', 'Unidad', 'Sin contar', '0.00', 0, null, null, null, null],
+      // Lo que va por peso, en kilos.
+      [
+        'Pan',
+        'Kilo',
+        'Sin contar',
+        '0.00',
+        3.4,
+        null,
+        '2026-12-09',
+        null,
+        null,
+      ],
     ]);
+    // El total de cantidades es de unidades: los kilos no se suman ahí.
     expect(mercaderia.total).toEqual([
       'Total',
+      'Unidad',
       20,
       '13800.00',
       30,
@@ -140,6 +186,23 @@ describe('planilla del inventario', () => {
       null,
       null,
       '1',
+    ]);
+  });
+
+  it('los productos del mes, con lo que va por peso en kilos', () => {
+    expect(hoja('Productos de diciembre 2026').filas).toEqual([
+      [
+        'Pan',
+        'Kilo',
+        0,
+        '0.00',
+        3.4,
+        '8500.00',
+        '5100.00',
+        '3400.00',
+        0,
+        '0.00',
+      ],
     ]);
   });
 

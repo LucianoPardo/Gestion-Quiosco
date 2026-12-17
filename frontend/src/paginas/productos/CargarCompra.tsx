@@ -34,6 +34,7 @@ import {
   type RenglonEnCarga,
 } from '../../utiles/compra';
 import { deCentavos, hoyIso, normalizar, pesos } from '../../utiles/formato';
+import { esPorPeso } from '../../utiles/medida';
 import { textoStock } from '../../utiles/stock';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { VentanaProveedor } from './VentanaProveedor';
@@ -83,12 +84,16 @@ export function CargarCompra() {
     queryFn: () => api.proveedores.listar(comercio.id),
   });
 
+  // Lo que va por peso todavía no lleva stock ni se carga en las compras.
+  const [porUnidad, hayPorPeso] = useMemo(() => {
+    const todos = productos.data ?? [];
+    const lista = todos.filter((p) => !esPorPeso(p.medida));
+    return [lista, lista.length < todos.length];
+  }, [productos.data]);
   const filtrados = useMemo(() => {
     const texto = normalizar(busqueda);
-    return (productos.data ?? []).filter((p) =>
-      normalizar(p.nombre).includes(texto),
-    );
-  }, [productos.data, busqueda]);
+    return porUnidad.filter((p) => normalizar(p.nombre).includes(texto));
+  }, [porUnidad, busqueda]);
 
   const total = totalDeCompra(renglones);
   const items = aItemsDeCompra(renglones);
@@ -241,10 +246,13 @@ export function CargarCompra() {
           )}
           {productos.data && filtrados.length === 0 && (
             <p className={ventas.vacio}>
-              {productos.data.length === 0 ? (
+              {porUnidad.length === 0 ? (
                 <>
-                  Todavía no hay productos. Agregalos en{' '}
-                  <Link to="/panel/productos">Productos</Link> y volvé.
+                  {hayPorPeso
+                    ? 'Todavía no hay productos que se vendan por unidad.'
+                    : 'Todavía no hay productos.'}{' '}
+                  Agregalos en <Link to="/panel/productos">Productos</Link> y
+                  volvé.
                 </>
               ) : (
                 'No hay productos con ese nombre. Si es nuevo, agregalo primero en Productos.'
@@ -275,6 +283,12 @@ export function CargarCompra() {
             <p className={ventas.vacio}>
               Se muestran {MAXIMO_VISIBLES} de {filtrados.length}. Escribí para
               encontrar el que buscás.
+            </p>
+          )}
+          {hayPorPeso && (
+            <p className={ventas.vacio}>
+              Los productos que se venden por peso no aparecen acá: por ahora,
+              su costo se cambia en Productos → Editar.
             </p>
           )}
         </section>

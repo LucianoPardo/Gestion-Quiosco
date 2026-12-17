@@ -5,8 +5,9 @@
 // cuenta de cliente lista para ver su panel, y dos proveedores con sus
 // compras de mercadería (que dejan stock, costos y tandas): con eso, los
 // Números del inventario muestran mercadería parada, una tanda que ya se
-// vendió toda y una pérdida por vencimiento. El comercio queda recibiendo
-// pedidos, con uno entregado, uno listo y uno para preparar.
+// vendió toda y una pérdida por vencimiento. También hay pan, fiambre y
+// queso que se venden por peso. El comercio queda recibiendo pedidos, con
+// uno entregado, uno listo y uno para preparar.
 //
 // Ejecutar (después del seed):  npm run db:demo
 //
@@ -18,9 +19,14 @@ import 'reflect-metadata';
 import 'dotenv/config';
 import { PasswordHasher } from '@nestjs/authentication';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
-import type { MedioPago, TipoVenta } from '../src/generated/prisma/enums.js';
+import type {
+  Medida,
+  MedioPago,
+  TipoVenta,
+} from '../src/generated/prisma/enums.js';
 import { crearAdaptadorMysql } from '../src/prisma/adaptador-mysql.js';
 import { nuevoIdPublico } from '../src/comun/id-publico.js';
+import { esPorPeso, GRAMOS_POR_KILO } from '../src/comun/medida.js';
 import {
   descontarPorVenta,
   entrarPorCompra,
@@ -80,7 +86,7 @@ async function main() {
   await prisma.$transaction(
     async (tx) => {
       // --- Productos (se suman a los del seed) --------------------------
-      const nuevos: Array<[string, string]> = [
+      const nuevos: Array<[string, string, Medida?]> = [
         ['Coca-Cola 500 ml', '1800.00'],
         ['Papas fritas 80 g', '1500.00'],
         ['Fideos 500 g', '1300.00'],
@@ -96,13 +102,18 @@ async function main() {
         // Nadie los compra: en los Números quedan como mercadería parada.
         ['Repelente 120 ml', '4200.00'],
         ['Encendedor', '1200.00'],
+        // Se pesan: el precio es por kilo (el fiambre se muestra cada 100 g).
+        ['Pan francés', '2800.00', 'KILO'],
+        ['Queso cremoso', '11000.00', 'KILO'],
+        ['Jamón cocido', '16000.00', 'CIEN_GRAMOS'],
       ];
-      for (const [nombre, precio] of nuevos) {
+      for (const [nombre, precio, medida] of nuevos) {
         await tx.producto.create({
           data: {
             idPublico: nuevoIdPublico(),
             comercioId: comercio.id,
             nombre,
+            medida,
             precio,
             creadoPorId: dueno.id,
             creadoEn: fecha(45),
@@ -113,9 +124,12 @@ async function main() {
         (
           await tx.producto.findMany({
             where: { comercioId: comercio.id },
-            select: { id: true, nombre: true, precio: true },
+            select: { id: true, nombre: true, medida: true, precio: true },
           })
-        ).map((p) => [p.nombre, { id: p.id, precio: p.precio.toFixed(2) }]),
+        ).map((p) => [
+          p.nombre,
+          { id: p.id, medida: p.medida, precio: p.precio.toFixed(2) },
+        ]),
       );
 
       // Las ventas y los pagos se crean con números provisorios; al final
@@ -123,17 +137,26 @@ async function main() {
       let numeroVenta = 100_000;
       let numeroPago = 100_000;
 
-      /** Los renglones de una venta o un pedido, con el precio de hoy. */
+      /**
+       * Los renglones de una venta, con el precio de hoy. La cantidad va en
+       * unidades, o en gramos si el producto se pesa.
+       */
       const renglonesDe = (renglones: Array<[string, number]>) =>
         renglones.map(([nombre, cantidad]) => {
           const p = productos.get(nombre);
           if (!p) throw new Error(`Falta el producto ${nombre}`);
+          const centavos = aCentavos(p.precio) * cantidad;
           return {
             productoId: p.id,
             descripcion: nombre,
+            medida: p.medida,
             precioUnitario: p.precio,
             cantidad,
-            subtotal: aImporte(aCentavos(p.precio) * cantidad),
+            subtotal: aImporte(
+              esPorPeso(p.medida)
+                ? Math.round(centavos / GRAMOS_POR_KILO)
+                : centavos,
+            ),
           };
         });
       const sumaDe = (items: Array<{ subtotal: string }>) =>
@@ -409,6 +432,22 @@ async function main() {
         renglones: [['Helado palito', 2]],
       });
 
+      // También lleva pan y fiambre, por peso.
+      await venta({
+        cuando: fecha(9, 11, 40),
+        clienteId: jorge.id,
+        renglones: [
+          ['Pan francés', 740],
+          ['Jamón cocido', 210],
+        ],
+      });
+      await venta({
+        cuando: fecha(2, 11, 25),
+        clienteId: jorge.id,
+        renglones: [['Pan francés', 615]],
+        por: empleado.id,
+      });
+
       // --- Mariano: crédito con fecha para pagar, todavía a tiempo ------
       const mariano = await cliente({
         nombre: 'Mariano Ríos',
@@ -479,6 +518,29 @@ async function main() {
           });
         }
       }
+      // Lo que se pesa: nunca da justo.
+      for (const [dia, renglones] of [
+        [15, [['Pan francés', 485]]],
+        [12, [['Queso cremoso', 310]]],
+        [
+          7,
+          [
+            ['Jamón cocido', 155],
+            ['Queso cremoso', 160],
+          ],
+        ],
+        [4, [['Pan francés', 1120]]],
+        [1, [['Pan francés', 530]]],
+      ] as Array<[number, Array<[string, number]>]>) {
+        await venta({ cuando: fecha(dia, 10, 35), renglones });
+      }
+      await venta({
+        cuando: hoyHace(80),
+        renglones: [
+          ['Pan francés', 640],
+          ['Jamón cocido', 205],
+        ],
+      });
       for (const [minutos, combo] of [
         [150, 0],
         [95, 1],
@@ -781,7 +843,14 @@ async function main() {
         },
       ];
       for (const [indice, pedido] of pedidos.entries()) {
-        const items = renglonesDe(pedido.renglones);
+        // Por ahora los pedidos son solo de productos por unidad.
+        const items = renglonesDe(pedido.renglones).map((item) => ({
+          productoId: item.productoId,
+          descripcion: item.descripcion,
+          precioUnitario: item.precioUnitario,
+          cantidad: item.cantidad,
+          subtotal: item.subtotal,
+        }));
         await tx.pedido.create({
           data: {
             idPublico: nuevoIdPublico(),

@@ -16,7 +16,7 @@ function venta(
     esSaldoInicial: false,
     total: $('1000'),
     estado: 'ACTIVA',
-    items: [{ descripcion: 'Alfajor', cantidad: 1 }],
+    items: [{ descripcion: 'Alfajor', cantidad: 1, medida: 'UNIDAD' }],
     creadoEn: new Date(datos.fecha),
     ...datos,
   };
@@ -47,7 +47,11 @@ describe('armarMovimientos', () => {
           esSaldoInicial: true,
           total: $('12500'),
           items: [
-            { descripcion: 'Saldo inicial (deuda de la libreta)', cantidad: 1 },
+            {
+              descripcion: 'Saldo inicial (deuda de la libreta)',
+              cantidad: 1,
+              medida: 'UNIDAD',
+            },
           ],
         }),
         venta({
@@ -55,8 +59,8 @@ describe('armarMovimientos', () => {
           fecha: '2026-11-10T12:00:00Z',
           total: $('4900'),
           items: [
-            { descripcion: 'Alfajor', cantidad: 2 },
-            { descripcion: 'Varios', cantidad: 1 },
+            { descripcion: 'Alfajor', cantidad: 2, medida: 'UNIDAD' },
+            { descripcion: 'Varios', cantidad: 1, medida: 'UNIDAD' },
           ],
         }),
       ],

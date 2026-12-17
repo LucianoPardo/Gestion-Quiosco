@@ -20,6 +20,7 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
 import { fechaYHora, pesos } from '../../utiles/formato';
+import { cantidadCorta } from '../../utiles/medida';
 import {
   estadoStock,
   leerUnidades,
@@ -334,6 +335,8 @@ function descripcion(m: MovimientoStock): string {
       return 'Vencido';
     case 'FALTANTE':
       return 'Faltante';
+    case 'CAMBIO_DE_MEDIDA':
+      return 'Cambió cómo se vende';
   }
 }
 
@@ -351,12 +354,12 @@ function Movimiento({ movimiento: m }: { movimiento: MovimientoStock }) {
       </span>
       <span className={`${estilos.cantidad} ${clase}`}>
         {m.cantidad > 0 ? '+' : ''}
-        {unidades(m.cantidad)}
+        {cantidadCorta(m.cantidad, m.medida)}
       </span>
       <span className={estilos.quedan}>
         {m.stockResultante === null
           ? 'sin contar'
-          : `quedan ${unidades(m.stockResultante)}`}
+          : `quedan ${cantidadCorta(m.stockResultante, m.medida)}`}
       </span>
     </li>
   );

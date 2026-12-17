@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { TipoMovimientoStock } from '../generated/prisma/enums.js';
+import { esPorPeso, seMidenIgual } from '../comun/medida.js';
 import { METODOS_DE_COSTO } from './costeo/metodos.js';
 import {
   promedioConEntrada,
@@ -89,6 +90,7 @@ export async function descontarPorVenta(
         comercioId: datos.comercioId,
         productoId,
         tipo: 'VENTA',
+        medida: producto.medida,
         cantidad: -cantidad,
         stockResultante: stock,
         ventaId: datos.ventaId,
@@ -119,7 +121,8 @@ export async function descontarPorVenta(
  * corrige, que anula la original): a las mismas tandas de donde salió.
  * Devuelve exactamente lo anotado en el libro: una venta de antes de que
  * existiera el stock no anotó nada, y entonces no devuelve nada (el
- * conteo ya la tuvo en cuenta).
+ * conteo ya la tuvo en cuenta). Tampoco vuelve lo que se vendió por unidad
+ * si hoy el producto va por peso (o al revés): 3 panes no son 3 gramos.
  */
 export async function devolverPorAnulacion(
   tx: Prisma.TransactionClient,
@@ -132,6 +135,7 @@ export async function devolverPorAnulacion(
     select: {
       comercioId: true,
       productoId: true,
+      medida: true,
       cantidad: true,
       consumos: {
         select: {
@@ -148,6 +152,7 @@ export async function devolverPorAnulacion(
       salida.comercioId,
       salida.productoId,
     );
+    if (!seMidenIgual(salida.medida, producto.medida)) continue;
     const vuelve = -salida.cantidad;
     const stock = producto.stock === null ? null : producto.stock + vuelve;
     if (stock !== null) {
@@ -161,6 +166,7 @@ export async function devolverPorAnulacion(
         comercioId: salida.comercioId,
         productoId: salida.productoId,
         tipo: 'ANULACION_VENTA',
+        medida: producto.medida,
         cantidad: vuelve,
         stockResultante: stock,
         ventaId,
@@ -212,6 +218,11 @@ export async function registrarAjuste(
   tipo: TipoMovimientoStock;
 }> {
   const producto = await tomarProducto(tx, datos.comercioId, datos.productoId);
+  if (esPorPeso(producto.medida)) {
+    throw new ConflictException(
+      `"${producto.nombre}" se vende por peso: por ahora el stock se lleva solo de los productos por unidad.`,
+    );
+  }
 
   const antes = producto.stock;
   let despues: number;
@@ -246,6 +257,7 @@ export async function registrarAjuste(
       comercioId: datos.comercioId,
       productoId: datos.productoId,
       tipo,
+      medida: producto.medida,
       cantidad: cambio,
       stockResultante: despues,
       nota: datos.nota,
@@ -269,6 +281,41 @@ export async function registrarAjuste(
   }
   await acomodarTandas(tx, { ...producto, stock: despues });
   return { antes, despues, tipo };
+}
+
+/**
+ * El producto pasa a venderse por peso (o vuelve a ser por unidad). Lo que
+ * había ya no se puede comparar (20 unidades no son 20 kilos): queda "sin
+ * contar", y sus tandas se cierran. Las ventas ya hechas no cambian.
+ *
+ * Usar dentro de una transacción con TX_CON_BLOQUEO.
+ */
+export async function olvidarStockPorCambioDeMedida(
+  tx: Prisma.TransactionClient,
+  datos: { comercioId: number; productoId: number; usuarioId: number },
+): Promise<void> {
+  const producto = await tomarProducto(tx, datos.comercioId, datos.productoId);
+  if (producto.stock !== null) {
+    await tx.movimientoStock.create({
+      data: {
+        comercioId: datos.comercioId,
+        productoId: datos.productoId,
+        tipo: 'CAMBIO_DE_MEDIDA',
+        medida: producto.medida,
+        cantidad: -producto.stock,
+        stockResultante: null,
+        creadoPorId: datos.usuarioId,
+      },
+    });
+  }
+  await tx.tanda.updateMany({
+    where: { productoId: datos.productoId, anulada: false },
+    data: { restante: 0, anulada: true },
+  });
+  await tx.producto.update({
+    where: { id: datos.productoId },
+    data: { stock: null, stockMinimo: null, unidadesPorCaja: null },
+  });
 }
 
 /** Un renglón de una compra, ya guardado, que entra al stock. */
@@ -324,6 +371,7 @@ export async function entrarPorCompra(
         comercioId: datos.comercioId,
         productoId: renglon.productoId,
         tipo: 'COMPRA',
+        medida: producto.medida,
         cantidad: renglon.unidades,
         stockResultante: stock,
         compraId: datos.compraId,
@@ -352,6 +400,9 @@ export async function entrarPorCompra(
  * recalcula al revés. Las ventas ya hechas conservan su costo (regla 6).
  * Si el costo del producto seguía siendo el de esta compra, vuelve al que
  * tenía antes de ella.
+ *
+ * Si el producto cambió de medida después de la compra, no hay nada que
+ * sacar: lo que había traído ya salió del stock con ese cambio.
  */
 export async function sacarPorAnulacionDeCompra(
   tx: Prisma.TransactionClient,
@@ -369,13 +420,21 @@ export async function sacarPorAnulacionDeCompra(
       tanda: { select: { id: true } },
     },
   });
+  const entradas = await tx.movimientoStock.findMany({
+    where: { compraId: datos.compraId, tipo: 'COMPRA' },
+    select: { productoId: true, medida: true },
+  });
   for (const renglon of renglones) {
     const producto = await tomarProducto(
       tx,
       datos.comercioId,
       renglon.productoId,
     );
-    const stock = (producto.stock ?? 0) - renglon.unidades;
+    const entro = entradas.find((e) => e.productoId === renglon.productoId);
+    if (entro && !seMidenIgual(entro.medida, producto.medida)) continue;
+    // Sin contar (cambió de medida y volvió): sigue sin contar.
+    const stock =
+      producto.stock === null ? null : producto.stock - renglon.unidades;
 
     // Si el costo sigue siendo el que puso esta compra, vuelve al de antes.
     const costo =
@@ -402,6 +461,7 @@ export async function sacarPorAnulacionDeCompra(
         comercioId: datos.comercioId,
         productoId: renglon.productoId,
         tipo: 'ANULACION_COMPRA',
+        medida: producto.medida,
         cantidad: -renglon.unidades,
         stockResultante: stock,
         compraId: datos.compraId,

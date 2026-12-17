@@ -8,6 +8,7 @@ import { Cargando } from '../../componentes/Cargando';
 import { MensajeError } from '../../componentes/MensajeError';
 import { useComercio } from '../../sesion/comercio-actual';
 import { fechaCorta, hoyIso, pesos } from '../../utiles/formato';
+import { textoCantidad } from '../../utiles/medida';
 import {
   mesAnterior,
   mesSiguiente,
@@ -107,10 +108,11 @@ function Contenido({ resumen }: { resumen: Resumen }) {
           ) : (
             <ol className={estilos.lista}>
               {resumen.productos.map((p) => (
-                <li key={p.nombre}>
+                // Puede salir dos veces: por unidad y por peso.
+                <li key={`${p.nombre}-${p.medida}`}>
                   <span className={estilos.nombre}>{p.nombre}</span>
                   <span className={estilos.dato}>
-                    {p.unidades} {p.unidades === 1 ? 'unidad' : 'unidades'}
+                    {textoCantidad(p.cantidad, p.medida)}
                   </span>
                   <span className={estilos.importe}>{pesos(p.importe)}</span>
                 </li>

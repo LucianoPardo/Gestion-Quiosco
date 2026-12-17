@@ -184,6 +184,30 @@ Lo más nuevo, los **pedidos para pasar a buscar**:
 - Cada cliente puede tener hasta 3 pedidos en curso por comercio. Si dos
   personas entregan el mismo pedido a la vez, se registra una sola venta.
 
+Y la **venta por peso**, para el pan, el fiambre, el queso y todo lo que pasa
+por la balanza:
+
+- **Cada producto se vende como elija el comercio:** por unidad, por kilo o cada
+  100 gramos. Se elige al cargarlo (o después, desde Editar). Algo que se vende
+  de las dos formas son dos productos: "Pan" y "Bolsa de pan".
+- **Al vender se copia el importe que marca la balanza**, que ya hizo la cuenta.
+  No importa que pidan medio kilo, 300 gramos o "5 bollitos". La app muestra
+  cuánto pesa ("$2.072 son unos 740 g"), y así se nota si la balanza tiene otro
+  precio. Con una balanza que no calcula, se escribe el peso y el importe lo
+  saca la app.
+- **La ganancia sale del peso:** lo cobrado menos lo que costaron esos gramos.
+  El historial, la ficha del cliente y los números del contador lo muestran en
+  gramos o kilos, sin mezclarlo con las unidades.
+- **Pasar un producto de unidad a peso** (o al revés) pide cargar de nuevo el
+  precio y el costo, y deja el stock "sin contar". Las ventas ya hechas no
+  cambian.
+- Por ahora, lo que va por peso no lleva stock, no se carga en las compras ni
+  les aparece a los clientes para pedir. Es lo próximo.
+
+Por dentro, el peso se guarda en gramos enteros (740, y no 0,74 kilos) y el
+precio siempre por kilo: así las sumas dan exactas, y "cada 100 gramos" es solo
+otra forma de mostrar el mismo precio.
+
 Funciona en la compu, en la tablet y en el celular.
 
 ## Reglas de negocio
@@ -231,7 +255,7 @@ Funciona en la compu, en la tablet y en el celular.
 - **Notificaciones desacopladas:** con el patrón **Observer**, las ventas y los
   pagos anuncian lo ocurrido y el comprobante por WhatsApp se envía sin que el
   registro de la operación dependa del envío del mensaje.
-- **Pruebas automáticas:** 536 pruebas, unitarias en backend y frontend y de
+- **Pruebas automáticas:** 596 pruebas, unitarias en backend y frontend y de
   punta a punta contra MySQL real. Entre otras cosas, verifican que un comercio
   no pueda ver los datos de otro, que dos ventas simultáneas del mismo producto
   no descuadren el stock y que un pedido no se pueda entregar dos veces.
@@ -296,9 +320,10 @@ npm run start:dev
 ```
 
 `db:seed` carga lo mínimo (lo que usan las pruebas). `db:demo` suma datos para
-mostrar la app con vida: más productos, clientes con tres semanas de compras,
-fiados y pagos, una cuenta de cliente lista para usar con tres pedidos (uno
-para preparar, uno listo y uno entregado), y dos proveedores con ocho compras.
+mostrar la app con vida: más productos (con pan, queso y jamón que se venden
+por peso), clientes con tres semanas de compras, fiados y pagos, una cuenta de
+cliente lista para usar con tres pedidos (uno para preparar, uno listo y uno
+entregado), y dos proveedores con ocho compras.
 Con eso hay productos con stock, costo y tandas, y en Productos → Números se ve
 mercadería parada, una tanda que ya se vendió toda y una pérdida por leche
 vencida.
@@ -411,9 +436,9 @@ que esperar un minuto.
 
 | Dónde      | Comando            | Qué prueba |
 |------------|--------------------|------------|
-| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, stock, tandas, PEPS y promedio, números del inventario, la planilla de Excel, pedidos, formato de las fotos… |
+| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, stock, tandas, PEPS y promedio, números del inventario, la planilla de Excel, pedidos, venta por peso, formato de las fotos… |
 | `backend`  | `npm run test:e2e` | La API completa, como la usa el front, contra la base `gestion_quiosco_test` (la vacía y la recarga en cada corrida; tarda unos 10 minutos) |
-| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, stock, compras en cajas y aviso de ganancia, textos de los números del inventario, pedidos, recorte de la foto, mensajes de error… |
+| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, stock, compras en cajas y aviso de ganancia, textos de los números del inventario, pedidos, venta por peso, recorte de la foto, mensajes de error… |
 
 En las dos carpetas, `npm run lint` revisa el código y `npm run build` arma la
 versión final.

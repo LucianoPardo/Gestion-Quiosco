@@ -1,16 +1,23 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Save } from 'lucide-react';
+import { Save, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/api';
 import { ErrorApi } from '../../api/cliente-http';
-import type { CambiosProducto, Producto } from '../../api/tipos';
+import type { CambiosProducto, Medida, Producto } from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
 import { Boton } from '../../componentes/Boton';
 import { Campo } from '../../componentes/Campo';
 import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
-import { importeParaCampo, leerImporte, pesos } from '../../utiles/formato';
+import { importeParaCampo, leerImporte } from '../../utiles/formato';
+import {
+  esPorPeso,
+  MEDIDAS,
+  precioParaLaApi,
+  precioQueSeVe,
+  textoPrecio,
+} from '../../utiles/medida';
 import { leerUnidades, unidades } from '../../utiles/stock';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import {
@@ -19,6 +26,7 @@ import {
   textoGanancia,
 } from '../../utiles/ganancia';
 import formularios from '../../componentes/Formulario.module.css';
+import vender from '../vender/RegistrarVenta.module.css';
 import estilos from './FormularioProducto.module.css';
 
 /** Hasta cuánto se le puede sumar al costo con la barra. */
@@ -31,6 +39,9 @@ const PORCENTAJE_MAXIMO = 150;
  *
  * Al agregarlo se puede cargar cuántos hay; después, el stock solo cambia
  * con las ventas o desde "Stock" (así queda anotado quién y por qué).
+ *
+ * También se elige cómo se vende: por unidad, por kilo o cada 100 gramos.
+ * Lo que va por peso tiene el costo siempre por kilo, como se compra.
  */
 export function FormularioProducto({
   producto,
@@ -44,8 +55,11 @@ export function FormularioProducto({
   const avisar = useAvisos();
   const refrescar = useRefrescar();
   const [nombre, setNombre] = useState(producto?.nombre ?? '');
+  const [medida, setMedida] = useState<Medida>(producto?.medida ?? 'UNIDAD');
   const [precio, setPrecio] = useState(
-    producto ? importeParaCampo(producto.precio) : '',
+    producto
+      ? importeParaCampo(precioQueSeVe(producto.precio, producto.medida))
+      : '',
   );
   const [errorPrecio, setErrorPrecio] = useState<string | null>(null);
   const [costo, setCosto] = useState(
@@ -66,6 +80,11 @@ export function FormularioProducto({
     null,
   );
   const idBarra = useId();
+  const idMedida = useId();
+  const porPeso = esPorPeso(medida);
+  // De unidad a peso (o al revés): el precio y el costo son otra cosa.
+  const cambiaDeForma =
+    producto !== undefined && esPorPeso(producto.medida) !== porPeso;
 
   const guardar = useMutation({
     mutationFn: async ({
@@ -84,6 +103,7 @@ export function FormularioProducto({
       if (!producto) {
         return api.productos.crear(comercio.id, {
           nombre: nombre.trim(),
+          medida,
           precio: precioLeido,
           costo: costoLeido,
           ...(stockLeido === undefined ? {} : { stock: stockLeido }),
@@ -92,9 +112,16 @@ export function FormularioProducto({
       }
       const cambios: CambiosProducto = {};
       if (nombre.trim() !== producto.nombre) cambios.nombre = nombre.trim();
-      if (precioLeido !== producto.precio) cambios.precio = precioLeido;
-      if (costoLeido !== producto.costo) cambios.costo = costoLeido;
-      if (minimoLeido !== producto.stockMinimo) {
+      if (medida !== producto.medida) cambios.medida = medida;
+      if (cambiaDeForma || precioLeido !== producto.precio) {
+        cambios.precio = precioLeido;
+      }
+      if (cambiaDeForma || costoLeido !== producto.costo) {
+        cambios.costo = costoLeido;
+      }
+      // Al cambiar de forma, el mínimo de antes ya se borra solo.
+      const minimoDeAntes = cambiaDeForma ? null : producto.stockMinimo;
+      if (!porPeso && minimoLeido !== minimoDeAntes) {
         cambios.stockMinimo = minimoLeido;
       }
       if (Object.keys(cambios).length === 0) return null;
@@ -104,20 +131,64 @@ export function FormularioProducto({
       if (guardado) {
         avisar(
           producto
-            ? `${guardado.nombre} quedó en ${pesos(guardado.precio)}.`
+            ? `${guardado.nombre} quedó en ${textoPrecio(guardado.precio, guardado.medida)}.`
             : `${guardado.nombre} se agregó a la lista.`,
         );
-        refrescar('productos', 'frecuentes', 'resumen', 'inventario');
+        refrescar(
+          'productos',
+          'frecuentes',
+          'resumen',
+          'inventario',
+          'movimientosStock',
+          'costos',
+        );
       }
       alCerrar();
     },
   });
 
+  const cambiarMedida = (nueva: Medida) => {
+    if (nueva === medida) return;
+    if (esPorPeso(nueva) === porPeso) {
+      // De "el kilo" a "los 100 g": es el mismo precio, dicho de otra forma.
+      const escrito = leerImporte(precio);
+      if (escrito) {
+        setPrecio(
+          importeParaCampo(
+            precioQueSeVe(precioParaLaApi(escrito, medida), nueva),
+          ),
+        );
+      }
+    } else if (producto) {
+      // Lo que había era de la otra forma: se escribe de nuevo (o vuelve,
+      // si se arrepintió).
+      const comoAntes = esPorPeso(producto.medida) === esPorPeso(nueva);
+      setPrecio(
+        comoAntes
+          ? importeParaCampo(precioQueSeVe(producto.precio, nueva))
+          : '',
+      );
+      setCosto(
+        comoAntes && producto.costo ? importeParaCampo(producto.costo) : '',
+      );
+      setMinimo(
+        comoAntes && producto.stockMinimo !== null
+          ? String(producto.stockMinimo)
+          : '',
+      );
+    }
+    setMedida(nueva);
+    setPorcentajeElegido(null);
+    setErrorPrecio(null);
+    setErrorCosto(null);
+    guardar.reset();
+  };
+
   const enviar = (evento: FormEvent) => {
     evento.preventDefault();
     // El costo es obligatorio: con él se calcula la ganancia.
     const costoLeido = leerImporte(costo);
-    const precioLeido = leerImporte(precio);
+    const precioLeido = leerPrecio(precio, medida);
     setErrorCosto(
       costoLeido
         ? null
@@ -130,6 +201,17 @@ export function FormularioProducto({
         ? null
         : 'Escribí un precio válido, por ejemplo 1500 o 1.500,50.',
     );
+    if (porPeso) {
+      // Todavía no lleva stock: no hay nada más que leer.
+      if (!costoLeido || !precioLeido) return;
+      guardar.mutate({
+        precioLeido,
+        costoLeido,
+        stockLeido: undefined,
+        minimoLeido: null,
+      });
+      return;
+    }
     // Las cantidades son opcionales: vacío es "no lo cargo".
     const stockLeido = stock.trim() === '' ? undefined : leerUnidades(stock);
     const minimoLeido = minimo.trim() === '' ? null : leerUnidades(minimo);
@@ -148,13 +230,14 @@ export function FormularioProducto({
     guardar.error instanceof ErrorApi ? guardar.error.porCampo : {};
   const hayErrorGeneral = guardar.isError && Object.keys(porCampo).length === 0;
   const cambioElPrecio =
-    producto !== undefined && leerImporte(precio) !== producto.precio;
-  // Mientras escribe, cuánto gana por unidad con ese precio y ese costo.
-  const precioEscrito = leerImporte(precio);
+    producto !== undefined && leerPrecio(precio, medida) !== producto.precio;
+  // Mientras escribe, cuánto gana (por unidad o por kilo) con ese precio y
+  // ese costo.
+  const precioEscrito = leerPrecio(precio, medida);
   const costoEscrito = leerImporte(costo);
   const ganancia =
     precioEscrito && costoEscrito
-      ? textoGanancia(precioEscrito, costoEscrito)
+      ? textoGanancia(precioEscrito, costoEscrito, medida)
       : null;
   // La barra: el porcentaje que eligió, o el que da el precio escrito.
   const porcentajeDelPrecio =
@@ -169,7 +252,12 @@ export function FormularioProducto({
   const moverBarra = (valor: number) => {
     if (!costoEscrito) return;
     setPorcentajeElegido(valor);
-    setPrecio(importeParaCampo(precioConRecargo(costoEscrito, valor)));
+    // El redondeo va sobre el precio que se ve (el de los 100 g, si es así).
+    setPrecio(
+      importeParaCampo(
+        precioConRecargo(precioQueSeVe(costoEscrito, medida), valor),
+      ),
+    );
     setErrorPrecio(null);
   };
 
@@ -189,10 +277,52 @@ export function FormularioProducto({
           required
           autoFocus
         />
+
+        <div className={estilos.comoSeVende}>
+          <p id={idMedida} className={estilos.pregunta}>
+            ¿Cómo se vende?
+          </p>
+          <div
+            className={`${vender.modalidad} ${estilos.medidas}`}
+            role="radiogroup"
+            aria-labelledby={idMedida}
+          >
+            {MEDIDAS.map(([valor, texto]) => (
+              <button
+                key={valor}
+                type="button"
+                role="radio"
+                aria-checked={medida === valor}
+                className={`${vender.opcion} ${medida === valor ? vender.opcionActiva : ''}`}
+                onClick={() => cambiarMedida(valor)}
+              >
+                {texto}
+              </button>
+            ))}
+          </div>
+          <p className={estilos.ayuda}>
+            {porPeso
+              ? 'Se pesa al venderlo, y se cobra lo que marca la balanza.'
+              : 'Si se pesa (pan, fiambre, queso), elegí por kilo o cada 100 g.'}
+          </p>
+        </div>
+        {cambiaDeForma && (
+          <p className={estilos.aviso}>
+            <TriangleAlert size={18} aria-hidden />
+            <span>
+              Escribí el costo y el precio de nuevo, ahora{' '}
+              {porPeso ? 'por kilo o cada 100 g' : 'de cada unidad'}.
+              {producto.stock !== null &&
+                ` El stock queda “sin contar” (figuran ${unidades(producto.stock)}).`}{' '}
+              Las ventas ya hechas no cambian.
+            </span>
+          </p>
+        )}
+
         <div className={formularios.fila}>
           <Campo
-            etiqueta="Costo"
-            placeholder="Ej.: 900"
+            etiqueta={porPeso ? 'Costo por kilo' : 'Costo'}
+            placeholder={porPeso ? 'Ej.: 1.500' : 'Ej.: 900'}
             inputMode="decimal"
             autoComplete="off"
             value={costo}
@@ -202,19 +332,12 @@ export function FormularioProducto({
               setPorcentajeElegido(null);
             }}
             error={errorCosto ?? porCampo.costo}
-            ayuda={
-              ganancia ??
-              (producto && producto.costo === null && costo === ''
-                ? 'Este producto todavía no tiene costo: cargalo.'
-                : producto
-                  ? 'Lo que te cuesta a vos. Se actualiza solo con cada compra que cargás.'
-                  : 'Lo que te cuesta a vos: con eso se calcula la ganancia.')
-            }
+            ayuda={ganancia ?? ayudaCosto(costo, porPeso, producto)}
             required
           />
           <Campo
-            etiqueta="Precio de venta"
-            placeholder="Ej.: 1.500"
+            etiqueta={ETIQUETA_PRECIO[medida]}
+            placeholder={medida === 'KILO' ? 'Ej.: 2.500' : 'Ej.: 1.500'}
             inputMode="decimal"
             autoComplete="off"
             value={precio}
@@ -225,7 +348,7 @@ export function FormularioProducto({
             }}
             error={errorPrecio ?? porCampo.precio}
             ayuda={
-              cambioElPrecio
+              cambioElPrecio && !cambiaDeForma
                 ? 'Las ventas ya hechas conservan el precio de ese momento.'
                 : undefined
             }
@@ -269,36 +392,43 @@ export function FormularioProducto({
         </div>
 
         {/* El stock: al agregarlo, cuántos hay; siempre, desde cuándo avisar. */}
-        <div className={producto ? undefined : formularios.fila}>
-          {!producto && (
+        {porPeso ? (
+          <p className={estilos.ayuda}>
+            Por ahora, lo que se vende por peso no lleva stock ni les aparece a
+            los clientes para pedir.
+          </p>
+        ) : (
+          <div className={producto ? undefined : formularios.fila}>
+            {!producto && (
+              <Campo
+                etiqueta="¿Cuántos tenés ahora? (opcional)"
+                placeholder="Ej.: 24"
+                inputMode="numeric"
+                autoComplete="off"
+                value={stock}
+                onChange={(e) => {
+                  setStock(e.target.value);
+                  setErrorStock(null);
+                }}
+                error={errorStock ?? porCampo.stock}
+                ayuda="Si lo dejás vacío, queda “sin contar” y lo cargás después."
+              />
+            )}
             <Campo
-              etiqueta="¿Cuántos tenés ahora? (opcional)"
-              placeholder="Ej.: 24"
+              etiqueta="Avisar cuando queden (opcional)"
+              placeholder="Ej.: 5"
               inputMode="numeric"
               autoComplete="off"
-              value={stock}
+              value={minimo}
               onChange={(e) => {
-                setStock(e.target.value);
-                setErrorStock(null);
+                setMinimo(e.target.value);
+                setErrorMinimo(null);
               }}
-              error={errorStock ?? porCampo.stock}
-              ayuda="Si lo dejás vacío, queda “sin contar” y lo cargás después."
+              error={errorMinimo ?? porCampo.stockMinimo}
+              ayuda={ayudaMinimo(minimo, producto)}
             />
-          )}
-          <Campo
-            etiqueta="Avisar cuando queden (opcional)"
-            placeholder="Ej.: 5"
-            inputMode="numeric"
-            autoComplete="off"
-            value={minimo}
-            onChange={(e) => {
-              setMinimo(e.target.value);
-              setErrorMinimo(null);
-            }}
-            error={errorMinimo ?? porCampo.stockMinimo}
-            ayuda={ayudaMinimo(minimo, producto)}
-          />
-        </div>
+          </div>
+        )}
         {hayErrorGeneral && <MensajeError error={guardar.error} />}
         <div className={formularios.botones}>
           <Boton variante="fantasma" onClick={alCerrar}>
@@ -311,6 +441,35 @@ export function FormularioProducto({
       </form>
     </Modal>
   );
+}
+
+const ETIQUETA_PRECIO: Record<Medida, string> = {
+  UNIDAD: 'Precio de venta',
+  KILO: 'Precio por kilo',
+  CIEN_GRAMOS: 'Precio cada 100 g',
+};
+
+/** El precio escrito, como lo espera la API (por kilo, si va por peso). */
+function leerPrecio(texto: string, medida: Medida): string | null {
+  const leido = leerImporte(texto);
+  return leido && precioParaLaApi(leido, medida);
+}
+
+/** La ayuda del campo del costo, mientras no hay una cuenta que mostrar. */
+function ayudaCosto(
+  costo: string,
+  porPeso: boolean,
+  producto?: Producto,
+): string {
+  if (producto && producto.costo === null && costo === '') {
+    return 'Este producto todavía no tiene costo: cargalo.';
+  }
+  if (porPeso) {
+    return 'Lo que te cuesta a vos el kilo: con eso se calcula la ganancia.';
+  }
+  return producto
+    ? 'Lo que te cuesta a vos. Se actualiza solo con cada compra que cargás.'
+    : 'Lo que te cuesta a vos: con eso se calcula la ganancia.';
 }
 
 /** La ayuda del campo "Avisar cuando queden". */

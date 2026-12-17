@@ -12,6 +12,7 @@ import { api } from '../../api/api';
 import type {
   Inventario,
   InventarioDelMes,
+  Medida,
   MetodoCosto,
   ProductoDelInventario,
 } from '../../api/tipos';
@@ -30,9 +31,9 @@ import {
   textoAlcanza,
   textoParada,
   textoTanda,
-  textoUnidades,
 } from '../../utiles/inventario';
 import { mesAnterior, mesSiguiente, nombreDelMes } from '../../utiles/meses';
+import { cantidadCorta, esPorPeso, textoCantidad } from '../../utiles/medida';
 import { unidades } from '../../utiles/stock';
 import { EncabezadoProductos } from './PestanasProductos';
 import resumen from '../historial/ResumenDelMes.module.css';
@@ -165,7 +166,7 @@ function Mercaderia({ inventario }: { inventario: Inventario }) {
         <Cifra
           titulo="Plata en mercadería"
           valor={pesos(inventario.valor)}
-          detalle={`${textoUnidades(inventario.unidades)}, a su costo (${METODOS[inventario.metodo]})`}
+          detalle={`${textoCantidad(inventario.unidades, 'UNIDAD')}, a su costo (${METODOS[inventario.metodo]})`}
           extra={`Con ${METODOS[otro]}: ${pesos(inventario.valorConOtroMetodo)}`}
         />
         <Cifra
@@ -244,7 +245,7 @@ function ElMes({ datos }: { datos: InventarioDelMes }) {
           }
           extra={
             sobrante.unidades > 0
-              ? `Al contar aparecieron ${textoUnidades(sobrante.unidades)} (${pesos(sobrante.importe)})`
+              ? `Al contar aparecieron ${textoCantidad(sobrante.unidades, 'UNIDAD')} (${pesos(sobrante.importe)})`
               : undefined
           }
         />
@@ -282,15 +283,24 @@ function ElMes({ datos }: { datos: InventarioDelMes }) {
               </thead>
               <tbody>
                 {datos.productos.map((p) => (
-                  <tr key={p.id}>
+                  // Puede venir dos veces: por unidad y por peso.
+                  <tr key={`${p.id}-${esPorPeso(p.medida)}`}>
                     <th scope="row" className={estilos.producto}>
                       {p.nombre}
                     </th>
                     <td className={estilos.numero} data-etiqueta="Compraste">
-                      <Cantidad unidades={p.compradas} importe={p.comprado} />
+                      <Cantidad
+                        cantidad={p.compradas}
+                        medida={p.medida}
+                        importe={p.comprado}
+                      />
                     </td>
                     <td className={estilos.numero} data-etiqueta="Vendiste">
-                      <Cantidad unidades={p.vendidas} importe={p.vendido} />
+                      <Cantidad
+                        cantidad={p.vendidas}
+                        medida={p.medida}
+                        importe={p.vendido}
+                      />
                     </td>
                     <td className={estilos.numero} data-etiqueta="Ganancia">
                       <div>
@@ -304,7 +314,8 @@ function ElMes({ datos }: { datos: InventarioDelMes }) {
                     </td>
                     <td className={estilos.numero} data-etiqueta="Se perdió">
                       <Cantidad
-                        unidades={p.perdidas}
+                        cantidad={p.perdidas}
+                        medida={p.medida}
                         importe={p.importePerdido}
                       />
                     </td>
@@ -319,18 +330,21 @@ function ElMes({ datos }: { datos: InventarioDelMes }) {
   );
 }
 
-/** "12 u." con el importe debajo, o una raya si no hubo nada. */
+/** "12 u." o "1,5 kg" con el importe debajo, o una raya si no hubo nada. */
 function Cantidad({
-  unidades: u,
+  cantidad,
+  medida,
   importe,
 }: {
-  unidades: number;
+  cantidad: number;
+  medida: Medida;
   importe: string;
 }) {
-  if (u === 0) return <>—</>;
+  if (cantidad === 0) return <>—</>;
   return (
     <div>
-      {unidades(u)} u.
+      {cantidadCorta(cantidad, medida)}
+      {!esPorPeso(medida) && ' u.'}
       <small className={estilos.nota}>{pesos(importe)}</small>
     </div>
   );
@@ -452,7 +466,7 @@ function Parada({ inventario }: { inventario: Inventario }) {
             <li key={p.id}>
               <span className={estilos.nombreParado}>{p.nombre}</span>
               <span className={estilos.datoParado}>
-                {textoUnidades(p.stock ?? 0)} ·{' '}
+                {textoCantidad(p.stock ?? 0, p.medida)} ·{' '}
                 {p.diasSinVender === null
                   ? ''
                   : `quieta hace ${dias(p.diasSinVender)}`}

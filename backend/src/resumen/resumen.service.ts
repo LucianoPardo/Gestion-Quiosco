@@ -128,9 +128,9 @@ export class ResumenService {
             select: {
               productoId: true,
               descripcion: true,
+              medida: true,
               cantidad: true,
               subtotal: true,
-              precioUnitario: true,
               costoUnitario: true,
             },
           },
@@ -162,7 +162,12 @@ export class ResumenService {
           creadoEn: { gte: inicio },
         },
       },
-      select: { precioUnitario: true, costoUnitario: true, cantidad: true },
+      select: {
+        subtotal: true,
+        costoUnitario: true,
+        medida: true,
+        cantidad: true,
+      },
     });
     const { total, renglonesSinCosto } = gananciaDeRenglones(renglones);
     return { total: formatearImporte(total), renglonesSinCosto };

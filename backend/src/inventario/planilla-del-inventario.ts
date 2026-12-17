@@ -1,5 +1,6 @@
-import type { MetodoCosto } from '../generated/prisma/enums.js';
+import type { Medida, MetodoCosto } from '../generated/prisma/enums.js';
 import { diaParaMensaje } from '../comun/fechas.js';
+import { esPorPeso, GRAMOS_POR_KILO } from '../comun/medida.js';
 import type { Hoja, Valor } from '../comun/planilla/xlsx.js';
 import type {
   InventarioDelMes,
@@ -59,6 +60,25 @@ export function nombreDelMes(mes: string): string {
 /** Nombre del archivo: "numeros-2026-12.xlsx". */
 export function nombreDelArchivo(mes: string): string {
   return `numeros-${mes}.xlsx`;
+}
+
+/** En la planilla, lo que va por peso se lee en kilos: 3400 g → 3,4. */
+function enSuMedida(cantidad: number, medida: Medida): number {
+  return esPorPeso(medida) ? cantidad / GRAMOS_POR_KILO : cantidad;
+}
+
+function nombreDeLaMedida(medida: Medida): string {
+  return esPorPeso(medida) ? 'Kilo' : 'Unidad';
+}
+
+/** El total de una columna de cantidades: solo unidades (los kilos, aparte). */
+function totalDeUnidades<T extends { medida: Medida }>(
+  productos: T[],
+  cantidad: (producto: T) => number,
+): number {
+  return productos
+    .filter((producto) => !esPorPeso(producto.medida))
+    .reduce((suma, producto) => suma + cantidad(producto), 0);
 }
 
 function unidades(cantidad: number): string {
@@ -157,12 +177,13 @@ export function hojasDelInventario(datos: {
       nombre: 'Mercadería',
       columnas: [
         { titulo: 'Producto', ancho: 32 },
-        { titulo: 'Stock', ancho: 10, formato: 'entero' },
+        { titulo: 'Se vende por', ancho: 13 },
+        { titulo: 'Stock', ancho: 10, formato: 'cantidad' },
         { titulo: 'Valor', ancho: 16, formato: 'importe' },
         {
           titulo: `Vendidas (${inventario.diasDeVentas} días)`,
           ancho: 18,
-          formato: 'entero',
+          formato: 'cantidad',
         },
         { titulo: 'Alcanza para (días)', ancho: 19, formato: 'entero' },
         { titulo: 'Última venta', ancho: 14, formato: 'dia' },
@@ -171,9 +192,10 @@ export function hojasDelInventario(datos: {
       ],
       filas: conStock.map((p) => [
         p.nombre,
-        p.stock === null ? 'Sin contar' : p.stock,
+        nombreDeLaMedida(p.medida),
+        p.stock === null ? 'Sin contar' : enSuMedida(p.stock, p.medida),
         p.valor,
-        p.vendidas,
+        enSuMedida(p.vendidas, p.medida),
         p.alcanzaPara,
         p.ultimaVenta,
         p.diasSinVender,
@@ -181,9 +203,10 @@ export function hojasDelInventario(datos: {
       ]),
       total: [
         'Total',
+        'Unidad',
         inventario.unidades,
         inventario.valor,
-        conStock.reduce((suma, p) => suma + p.vendidas, 0),
+        totalDeUnidades(conStock, (p) => p.vendidas),
         null,
         null,
         null,
@@ -194,24 +217,26 @@ export function hojasDelInventario(datos: {
       nombre: `Productos de ${nombreDelMes(mes.mes)}`,
       columnas: [
         { titulo: 'Producto', ancho: 32 },
-        { titulo: 'Compradas', ancho: 11, formato: 'entero' },
+        { titulo: 'Se vende por', ancho: 13 },
+        { titulo: 'Compradas', ancho: 11, formato: 'cantidad' },
         { titulo: 'Comprado', ancho: 15, formato: 'importe' },
-        { titulo: 'Vendidas', ancho: 10, formato: 'entero' },
+        { titulo: 'Vendidas', ancho: 10, formato: 'cantidad' },
         { titulo: 'Vendido', ancho: 15, formato: 'importe' },
         { titulo: 'Costo de lo vendido', ancho: 19, formato: 'importe' },
         { titulo: 'Ganancia', ancho: 15, formato: 'importe' },
-        { titulo: 'Perdidas', ancho: 10, formato: 'entero' },
+        { titulo: 'Perdidas', ancho: 10, formato: 'cantidad' },
         { titulo: 'Perdido', ancho: 14, formato: 'importe' },
       ],
       filas: mes.productos.map((p) => [
         p.sinCosto ? `${p.nombre} (con ventas sin costo)` : p.nombre,
-        p.compradas,
+        nombreDeLaMedida(p.medida),
+        enSuMedida(p.compradas, p.medida),
         p.comprado,
-        p.vendidas,
+        enSuMedida(p.vendidas, p.medida),
         p.vendido,
         p.costoDeLoVendido,
         p.ganancia,
-        p.perdidas,
+        enSuMedida(p.perdidas, p.medida),
         p.importePerdido,
       ]),
     },

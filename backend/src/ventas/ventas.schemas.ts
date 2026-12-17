@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { idPublicoSchema } from '../comun/id-publico.js';
 import { importePositivoSchema } from '../comun/dinero.js';
+import { GRAMOS_MAXIMOS } from '../comun/medida.js';
 import { motivoSchema, textoSchema } from '../comun/esquemas.js';
 import {
   filtroFechasSchema,
@@ -13,7 +14,11 @@ import type {
   ClienteResumen,
   PersonaResumen,
 } from '../comun/respuestas.js';
-import type { EstadoOperacion, TipoVenta } from '../generated/prisma/enums.js';
+import type {
+  EstadoOperacion,
+  Medida,
+  TipoVenta,
+} from '../generated/prisma/enums.js';
 
 export const tipoVentaSchema = z.enum(['CONTADO', 'CREDITO']);
 export const estadoOperacionSchema = z.enum(['ACTIVA', 'ANULADA']);
@@ -24,11 +29,18 @@ const cantidadSchema = z
   .min(1, 'La cantidad mínima es 1')
   .max(999, 'La cantidad máxima es 999');
 
+const gramosSchema = z
+  .number()
+  .int('El peso va en gramos enteros')
+  .min(1, 'El peso mínimo es 1 gramo')
+  .max(GRAMOS_MAXIMOS, 'El peso máximo es 100 kilos');
+
 /**
  * Renglón de una venta: un producto de la lista de precios, o un renglón
- * libre ("Varios $1.500"). De los productos NO se manda el precio: se toma
- * de la base en ese momento (regla 6), así nadie puede cambiarlo desde el
- * front.
+ * libre ("Varios $1.500"). De un producto por unidad se manda la cantidad;
+ * de uno por peso, el importe que marcó la balanza (o los gramos). De los
+ * productos NO se manda el precio: se toma de la base en ese momento (regla
+ * 6), así nadie puede cambiarlo desde el front.
  */
 const itemVentaSchema = z
   .strictObject({
@@ -45,7 +57,20 @@ const itemVentaSchema = z
       description: 'Solo para renglones libres, sin producto',
       example: '1500.00',
     }),
-    cantidad: cantidadSchema.meta({ example: 2 }),
+    cantidad: cantidadSchema.optional().meta({
+      description: 'Unidades. No va en los productos que se venden por peso.',
+      example: 2,
+    }),
+    importe: importePositivoSchema.optional().meta({
+      description:
+        'Solo productos por peso: lo que marcó la balanza, que es lo que se cobra. Los gramos se calculan con el precio por kilo.',
+      example: '1850.00',
+    }),
+    gramos: gramosSchema.optional().meta({
+      description:
+        'Solo productos por peso: cuánto pesó. Sin importe, se cobra precio × peso.',
+      example: 740,
+    }),
   })
   .refine(
     (item) =>
@@ -57,19 +82,40 @@ const itemVentaSchema = z
         'Cada renglón lleva un productoId, o bien descripcion y precioUnitario (renglón libre), pero no las dos cosas',
     },
   )
-  // Después del refine, cada renglón es una de las dos formas.
-  .transform((item): ItemVenta =>
-    item.productoId !== undefined
+  .refine(
+    (item) => {
+      const pesado = item.importe !== undefined || item.gramos !== undefined;
+      return item.productoId === undefined
+        ? item.cantidad !== undefined && !pesado
+        : (item.cantidad !== undefined) !== pesado;
+    },
+    {
+      message:
+        'Cada renglón lleva la cantidad; o, si el producto se vende por peso, el importe de la balanza o los gramos',
+    },
+  )
+  // Después de los refine, cada renglón es una de las tres formas.
+  .transform((item): ItemVenta => {
+    if (item.productoId === undefined) {
+      return {
+        descripcion: item.descripcion!,
+        precioUnitario: item.precioUnitario!,
+        cantidad: item.cantidad!,
+      };
+    }
+    return item.cantidad !== undefined
       ? { productoId: item.productoId, cantidad: item.cantidad }
       : {
-          descripcion: item.descripcion!,
-          precioUnitario: item.precioUnitario!,
-          cantidad: item.cantidad,
-        },
-  );
+          productoId: item.productoId,
+          importe: item.importe,
+          gramos: item.gramos,
+        };
+  });
 
 export type ItemVenta =
   | { productoId: string; cantidad: number }
+  /** Por peso: llega al menos uno de los dos. */
+  | { productoId: string; importe?: string; gramos?: number }
   | { descripcion: string; precioUnitario: string; cantidad: number };
 
 const ventaSchema = z.strictObject({
@@ -89,6 +135,7 @@ const ventaSchema = z.strictObject({
     .meta({
       example: [
         { productoId: '3c9e0a7d52f1', cantidad: 2 },
+        { productoId: '8f21b6d40c9a', importe: '1850.00' },
         { descripcion: 'Varios', precioUnitario: '1500.00', cantidad: 1 },
       ],
     }),
@@ -146,7 +193,7 @@ export interface VentaResumen {
   tipo: TipoVenta;
   estado: EstadoOperacion;
   total: string;
-  /** Lo que se vendió en una línea: "Alfajor triple x2, Varios". */
+  /** Lo que se vendió en una línea: "Alfajor triple x2, Pan 740 g". */
   descripcion: string;
   /** null = consumidor final (venta al contado sin cliente). */
   cliente: ClienteResumen | null;
@@ -157,9 +204,16 @@ export interface RenglonRespuesta {
   /** Código del producto; null = renglón libre. */
   productoId: string | null;
   descripcion: string;
-  /** Precio del momento de la venta (regla 6). */
+  /** Cómo se vendió: por unidad o por peso. */
+  medida: Medida;
+  /**
+   * Precio del momento de la venta (regla 6): de cada unidad, o del kilo
+   * si se vendió por peso (también con CIEN_GRAMOS).
+   */
   precioUnitario: string;
+  /** Unidades, o gramos si se vendió por peso. */
   cantidad: number;
+  /** Lo que se cobró. */
   subtotal: string;
 }
 

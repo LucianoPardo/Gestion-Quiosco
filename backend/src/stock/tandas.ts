@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
+import type { Medida } from '../generated/prisma/enums.js';
 
 /**
  * Las tandas de mercadería de cada producto: lo que entró junto y al
@@ -57,6 +58,7 @@ export interface ProductoTomado {
   id: number;
   comercioId: number;
   nombre: string;
+  medida: Medida;
   stock: number | null;
   costo: Prisma.Decimal | null;
   costoPromedio: Prisma.Decimal | null;
@@ -86,6 +88,7 @@ export async function tomarProducto(
       id: true,
       comercioId: true,
       nombre: true,
+      medida: true,
       stock: true,
       costo: true,
       costoPromedio: true,

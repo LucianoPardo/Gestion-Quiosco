@@ -3,6 +3,7 @@ import { textoOpcionalSchema, unidadesSchema } from '../comun/esquemas.js';
 import { paginacionSchema } from '../comun/paginacion.js';
 import type { PersonaResumen } from '../comun/respuestas.js';
 import type {
+  Medida,
   MetodoCosto,
   OrigenTanda,
   TipoMovimientoStock,
@@ -32,7 +33,9 @@ export type FiltroMovimientos = z.infer<typeof filtroMovimientosSchema>;
 /** Un renglón del libro de movimientos de un producto. */
 export interface MovimientoStockRespuesta {
   tipo: TipoMovimientoStock;
-  /** Unidades que entraron (+) o salieron (−). */
+  /** Dice si la cantidad son unidades o gramos. */
+  medida: Medida;
+  /** Unidades (o gramos) que entraron (+) o salieron (−). */
   cantidad: number;
   /** Cuántas quedaron; null si el producto seguía sin contar. */
   stockResultante: number | null;

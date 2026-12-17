@@ -19,8 +19,8 @@ function venta(
     ([productoId, descripcion, cantidad, precio, costo]) => ({
       productoId,
       descripcion,
+      medida: 'UNIDAD' as const,
       cantidad,
-      precioUnitario: $(precio),
       costoUnitario: costo === null ? null : $(costo),
       subtotal: $(precio).times(cantidad),
     }),
@@ -102,9 +102,66 @@ describe('armarResumenDelMes', () => {
 
   it('los productos más vendidos, por unidades, sin los renglones libres', () => {
     expect(resumen.productos).toEqual([
-      { nombre: 'Alfajor', unidades: 7, importe: '8400.00' },
-      { nombre: 'Gaseosa', unidades: 1, importe: '1500.00' },
+      {
+        nombre: 'Alfajor',
+        medida: 'UNIDAD',
+        cantidad: 7,
+        importe: '8400.00',
+      },
+      {
+        nombre: 'Gaseosa',
+        medida: 'UNIDAD',
+        cantidad: 1,
+        importe: '1500.00',
+      },
     ]);
+  });
+
+  it('lo que va por peso suma gramos, y en el puesto cada pesada cuenta una', () => {
+    const pan = (cantidad: number, subtotal: string) => ({
+      productoId: 9,
+      descripcion: 'Pan',
+      medida: 'KILO' as const,
+      cantidad,
+      costoUnitario: $('1500'),
+      subtotal: $(subtotal),
+    });
+    const conPan = armarResumenDelMes(
+      '2026-12',
+      '2026-12-03',
+      [
+        ...ventas,
+        {
+          ...ventas[0],
+          total: $('3600'),
+          items: [pan(740, '1850'), pan(700, '1750')],
+        },
+        // Del mismo pan, cuando todavía se vendía por unidad.
+        {
+          ...ventas[0],
+          total: $('500'),
+          items: [
+            {
+              ...pan(1, '500'),
+              medida: 'UNIDAD' as const,
+              costoUnitario: $('300'),
+            },
+          ],
+        },
+      ],
+      [],
+    );
+    expect(
+      conPan.productos.map((p) => [p.nombre, p.medida, p.cantidad, p.importe]),
+    ).toEqual([
+      ['Alfajor', 'UNIDAD', 7, '8400.00'],
+      // Dos pesadas: más que una gaseosa, menos que 7 alfajores.
+      ['Pan', 'KILO', 1440, '3600.00'],
+      ['Gaseosa', 'UNIDAD', 1, '1500.00'],
+      ['Pan', 'UNIDAD', 1, '500.00'],
+    ]);
+    // 3300 de antes + (1850 − 1110) + (1750 − 1050) + (500 − 300).
+    expect(conPan.ganancia.total).toBe('4940.00');
   });
 
   it('los clientes que más compraron, por importe (sin consumidor final)', () => {

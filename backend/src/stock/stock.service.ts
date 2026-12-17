@@ -47,6 +47,7 @@ export class StockService {
         ...limitesDePagina(filtro),
         select: {
           tipo: true,
+          medida: true,
           cantidad: true,
           stockResultante: true,
           nota: true,
@@ -61,6 +62,7 @@ export class StockService {
     return armarPagina(
       filas.map((fila) => ({
         tipo: fila.tipo,
+        medida: fila.medida,
         cantidad: fila.cantidad,
         stockResultante: fila.stockResultante,
         nota: fila.nota,

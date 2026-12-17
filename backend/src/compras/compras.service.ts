@@ -10,6 +10,7 @@ import { registrarAuditoria } from '../comun/auditoria.js';
 import { formatearImporte, IMPORTE_MAXIMO } from '../comun/dinero.js';
 import { columnaDeDia, diaDeColumna, hoyEnArgentina } from '../comun/fechas.js';
 import { nuevoIdPublico } from '../comun/id-publico.js';
+import { esPorPeso } from '../comun/medida.js';
 import { siguienteNumeroDeCompra } from '../comun/numeracion.js';
 import {
   armarPagina,
@@ -90,6 +91,8 @@ function aResumen(fila: FilaResumen | FilaDetalle): CompraResumen {
       fila.items.map((item) => ({
         descripcion: item.producto.nombre,
         cantidad: item.unidades,
+        // Por ahora solo se compra por unidad (ver calcularRenglones).
+        medida: 'UNIDAD',
       })),
     ),
     creadoEn: fila.creadoEn,
@@ -369,6 +372,7 @@ export class ComprasService {
         id: true,
         idPublico: true,
         nombre: true,
+        medida: true,
         precio: true,
         costo: true,
         activo: true,
@@ -386,6 +390,11 @@ export class ComprasService {
       if (!producto.activo) {
         throw new ConflictException(
           `El producto "${producto.nombre}" está dado de baja: reactivalo para cargarle compras`,
+        );
+      }
+      if (esPorPeso(producto.medida)) {
+        throw new ConflictException(
+          `"${producto.nombre}" se vende por peso: por ahora las compras se cargan solo de productos por unidad.`,
         );
       }
       const enCajas = item.presentacion === 'CAJA';

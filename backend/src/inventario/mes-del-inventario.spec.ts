@@ -65,7 +65,7 @@ describe('armarMesDelInventario', () => {
             producto: ALFAJOR,
             cantidad: 2,
             subtotal: $(2400),
-            precioUnitario: $(1200),
+            medida: 'UNIDAD',
             costoUnitario: $(700),
           },
         ],
@@ -79,7 +79,7 @@ describe('armarMesDelInventario', () => {
             producto: null,
             cantidad: 1,
             subtotal: $(500),
-            precioUnitario: $(500),
+            medida: 'UNIDAD',
             costoUnitario: null,
           },
           {
@@ -87,7 +87,7 @@ describe('armarMesDelInventario', () => {
             producto: YERBA,
             cantidad: 1,
             subtotal: $(1000),
-            precioUnitario: $(1000),
+            medida: 'UNIDAD',
             costoUnitario: null,
           },
         ],
@@ -153,6 +153,7 @@ describe('armarMesDelInventario', () => {
       {
         id: 'alfajor00001',
         nombre: 'Alfajor',
+        medida: 'UNIDAD',
         compradas: 12,
         comprado: '8400.00',
         vendidas: 2,
@@ -166,6 +167,7 @@ describe('armarMesDelInventario', () => {
       {
         id: 'yerba0000002',
         nombre: 'Yerba',
+        medida: 'UNIDAD',
         compradas: 6,
         comprado: '3000.00',
         vendidas: 1,
@@ -179,6 +181,7 @@ describe('armarMesDelInventario', () => {
       {
         id: 'chicle000003',
         nombre: 'Chicle',
+        medida: 'UNIDAD',
         compradas: 50,
         comprado: '1600.00',
         vendidas: 0,
@@ -211,5 +214,49 @@ describe('armarMesDelInventario', () => {
       sobrante: { unidades: 0, importe: '0.00' },
       productos: [],
     });
+  });
+});
+
+describe('armarMesDelInventario, con productos por peso', () => {
+  const PAN = { idPublico: 'pan000000004', nombre: 'Pan' };
+
+  it('el costo y la ganancia salen de los gramos y de lo cobrado', () => {
+    const mes = armarMesDelInventario({
+      mes: '2026-12',
+      compras: [],
+      ajustes: [],
+      ventas: [
+        {
+          total: $(2350),
+          items: [
+            {
+              productoId: 4,
+              producto: PAN,
+              medida: 'KILO',
+              cantidad: 740,
+              subtotal: $(1850),
+              costoUnitario: $(1500),
+            },
+            // Vendido antes, cuando iba por unidad: un renglón aparte.
+            {
+              productoId: 4,
+              producto: PAN,
+              medida: 'UNIDAD',
+              cantidad: 1,
+              subtotal: $(500),
+              costoUnitario: $(300),
+            },
+          ],
+        },
+      ],
+    });
+    expect(mes.costoDeLoVendido).toBe('1410.00');
+    expect(mes.ganancia).toBe('940.00');
+    expect(
+      mes.productos.map((p) => [p.medida, p.vendidas, p.vendido, p.ganancia]),
+    ).toEqual([
+      ['KILO', 740, '1850.00', '740.00'],
+      ['UNIDAD', 1, '500.00', '200.00'],
+    ]);
   });
 });
