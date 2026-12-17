@@ -8,6 +8,7 @@ import {
   CalendarDays,
   CircleCheck,
   CircleDollarSign,
+  ClipboardList,
   CreditCard,
   Lightbulb,
   Package,
@@ -34,7 +35,9 @@ import {
   primerNombre,
   saludo,
 } from '../../utiles/formato';
+import { textoDePendientes } from '../../utiles/pedidos';
 import { textoStock, VARIANTE_STOCK, estadoStock } from '../../utiles/stock';
+import { useResumenPedidos } from '../pedidos/useResumenPedidos';
 import { TIPS } from './tips';
 import estilos from './Dashboard.module.css';
 
@@ -58,6 +61,8 @@ export function Dashboard() {
         bajada="¿Qué necesitás hacer hoy?"
         derecha={<TarjetaComercio enLinea={!resumen.isError} />}
       />
+
+      <AvisoPedidos />
 
       {resumen.isPending && <Cargando />}
       {resumen.isError && (
@@ -169,6 +174,30 @@ export function Dashboard() {
 
       <TipDelDia />
     </>
+  );
+}
+
+/**
+ * "2 para preparar y 1 listo para retirar": lleva a los pedidos (en el
+ * celular es la única entrada). Si el comercio no los recibe y no quedó
+ * ninguno, no aparece.
+ */
+function AvisoPedidos() {
+  const { data } = useResumenPedidos();
+  if (!data) return null;
+  const hay = data.pendientes + data.listos > 0;
+  if (!hay && !data.recibePedidos) return null;
+  return (
+    <Link
+      to="/panel/pedidos"
+      className={`${estilos.pedidos} ${hay ? estilos.conPedidos : ''}`}
+    >
+      <ClipboardList size={26} aria-hidden />
+      <span>
+        <strong>Pedidos</strong> {textoDePendientes(data)}
+      </span>
+      <ArrowRight size={20} aria-hidden />
+    </Link>
   );
 }
 

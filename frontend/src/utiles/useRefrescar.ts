@@ -21,6 +21,7 @@ export type Datos =
   | 'miCuenta'
   | 'ventas'
   | 'resumen'
+  | 'pedidos'
   | 'whatsapp';
 
 export function useRefrescar() {

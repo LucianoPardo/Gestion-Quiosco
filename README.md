@@ -3,12 +3,14 @@
 **Sistema web de gestión comercial para quioscos y almacenes de barrio**, pensado
 para reemplazar la libreta de fiado y centralizar las operaciones del comercio:
 ventas, cuentas de clientes con control de crédito (límite de deuda y fecha
-para pagar), pagos, inventario y compras a proveedores.
+para pagar), pagos, inventario, compras a proveedores y pedidos de los clientes
+para pasar a buscar.
 
 Es un proyecto académico individual desarrollado de forma incremental. Comenzó
 como un MVP para administrar ventas al contado y fiadas, y evolucionó hasta
 incorporar notificaciones por WhatsApp, seguimiento de costos y ganancias,
-control de stock, gestión de compras y reportes para el contador.
+control de stock, gestión de compras, reportes para el contador y pedidos de
+los clientes.
 
 La aplicación contempla tres perfiles —dueño, empleado y cliente— y permite
 que una misma persona utilice una cuenta en distintos comercios, manteniendo
@@ -56,7 +58,8 @@ La app tiene tres tipos de usuario:
 - **Empleado.** Hace lo que el dueño le habilite: vender, cobrar, anular,
   manejar productos o manejar clientes.
 - **Cliente.** Desde su celular ve, en cada comercio donde compra, lo que
-  compró, lo que pagó y cuánto debe.
+  compró, lo que pagó y cuánto debe. Si el comercio recibe pedidos, también
+  puede encargar productos y pasar a buscarlos.
 
 Una misma persona usa **una sola cuenta** para todo: puede ser dueña de un
 comercio, empleada en otro y clienta en varios. Para que un comercio la agregue
@@ -155,6 +158,32 @@ descuento, el stock quedaría mal.
 Llevar lo que se le debe a cada proveedor (la cuenta corriente) queda para más
 adelante.
 
+Lo más nuevo, los **pedidos para pasar a buscar**:
+
+- **El dueño decide si los recibe**, en Configuración → Recibir pedidos. Viene
+  apagado. Si lo apaga, no entran pedidos nuevos y los que estaban en curso se
+  pueden terminar.
+- **El cliente pide desde su celular.** Entra a uno de sus comercios, elige
+  productos y cantidades viendo el precio y el total, y dice si lo paga al
+  retirar o lo pide fiado (solo si el comercio le fía, y hasta lo que le
+  queda). Después ve si está enviado, listo para retirar o entregado, y lo
+  puede cancelar mientras no esté listo.
+- **Solo ve los productos y los precios del comercio que eligió**, y nunca los
+  costos, la ganancia ni cuántas unidades quedan. Lo que figura sin stock no se
+  puede pedir; lo que está "sin contar", sí.
+- **El comercio los ve en Pedidos**, con un contador de los que faltan
+  preparar: marca cada uno como listo, le avisa al cliente desde su propio
+  WhatsApp, o lo rechaza con un motivo. Puede hacerlo el dueño y cualquier
+  empleado que pueda vender.
+- **Entregar abre "Registrar venta" ya cargada** con lo que se pidió. Se puede
+  cambiar antes de confirmar.
+- **Un pedido no es una venta.** El stock y la deuda cambian recién al
+  entregarlo. Se cobra el precio que el cliente vio al pedir, aunque después
+  haya cambiado, y el límite de fiado se controla dos veces: al pedir y al
+  entregar.
+- Cada cliente puede tener hasta 3 pedidos en curso por comercio. Si dos
+  personas entregan el mismo pedido a la vez, se registra una sola venta.
+
 Funciona en la compu, en la tablet y en el celular.
 
 ## Reglas de negocio
@@ -202,10 +231,10 @@ Funciona en la compu, en la tablet y en el celular.
 - **Notificaciones desacopladas:** con el patrón **Observer**, las ventas y los
   pagos anuncian lo ocurrido y el comprobante por WhatsApp se envía sin que el
   registro de la operación dependa del envío del mensaje.
-- **Pruebas automáticas:** 494 pruebas, unitarias en backend y frontend y de
+- **Pruebas automáticas:** 536 pruebas, unitarias en backend y frontend y de
   punta a punta contra MySQL real. Entre otras cosas, verifican que un comercio
-  no pueda ver los datos de otro y que dos ventas simultáneas del mismo
-  producto no descuadren el stock.
+  no pueda ver los datos de otro, que dos ventas simultáneas del mismo producto
+  no descuadren el stock y que un pedido no se pueda entregar dos veces.
 
 ## Cómo está organizado
 
@@ -268,10 +297,11 @@ npm run start:dev
 
 `db:seed` carga lo mínimo (lo que usan las pruebas). `db:demo` suma datos para
 mostrar la app con vida: más productos, clientes con tres semanas de compras,
-fiados y pagos, una cuenta de cliente lista para usar, y dos proveedores con
-ocho compras. Con eso hay productos con stock, costo y tandas, y en Productos →
-Números se ve mercadería parada, una tanda que ya se vendió toda y una pérdida
-por leche vencida.
+fiados y pagos, una cuenta de cliente lista para usar con tres pedidos (uno
+para preparar, uno listo y uno entregado), y dos proveedores con ocho compras.
+Con eso hay productos con stock, costo y tandas, y en Productos → Números se ve
+mercadería parada, una tanda que ya se vendió toda y una pérdida por leche
+vencida.
 
 La API queda en <http://localhost:3000/api>, y su documentación interactiva
 (Swagger) en <http://localhost:3000/api/docs>.
@@ -381,9 +411,9 @@ que esperar un minuto.
 
 | Dónde      | Comando            | Qué prueba |
 |------------|--------------------|------------|
-| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, stock, tandas, PEPS y promedio, números del inventario, la planilla de Excel, formato de las fotos… |
+| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, stock, tandas, PEPS y promedio, números del inventario, la planilla de Excel, pedidos, formato de las fotos… |
 | `backend`  | `npm run test:e2e` | La API completa, como la usa el front, contra la base `gestion_quiosco_test` (la vacía y la recarga en cada corrida; tarda unos 10 minutos) |
-| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, stock, compras en cajas y aviso de ganancia, textos de los números del inventario, recorte de la foto, mensajes de error… |
+| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, stock, compras en cajas y aviso de ganancia, textos de los números del inventario, pedidos, recorte de la foto, mensajes de error… |
 
 En las dos carpetas, `npm run lint` revisa el código y `npm run build` arma la
 versión final.
@@ -402,5 +432,5 @@ versión final.
 ## Fuera de esta versión
 
 Facturación electrónica, integración con bancos o billeteras virtuales,
-informes contables formales, la cuenta corriente con los proveedores y grupos
-familiares.
+informes contables formales, la cuenta corriente con los proveedores, grupos
+familiares, y envío a domicilio o pago por adelantado de los pedidos.

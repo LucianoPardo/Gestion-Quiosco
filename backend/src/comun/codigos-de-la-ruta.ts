@@ -23,12 +23,12 @@ import { idPublicoSchema } from './id-publico.js';
  * ningún orden (ver id-publico.ts).
  *
  * Este guard traduce los códigos de la dirección (:comercioId, :clienteId,
- * :productoId, :ventaId, :pagoId, :empleadoId, :proveedorId, :compraId) a
- * los ids de la base apenas llega el pedido, ANTES de revisar los
- * permisos, y los deja en el pedido. Los permisos (ComercioPolicy) y los
+ * :productoId, :ventaId, :pagoId, :empleadoId, :proveedorId, :compraId,
+ * :pedidoId) a los ids de la base apenas llega el pedido, ANTES de revisar
+ * los permisos, y los deja en el pedido. Los permisos (ComercioPolicy) y los
  * servicios siguen trabajando con los ids de siempre; los controladores
  * los leen con @IdComercio(), @IdCliente(), @IdProducto(), @IdVenta(),
- * @IdPago(), @IdEmpleado(), @IdProveedor() e @IdCompra().
+ * @IdPago(), @IdEmpleado(), @IdProveedor(), @IdCompra() e @IdPedido().
  *
  * Todo lo que no es el comercio se busca DENTRO del comercio de la
  * dirección: el código de una venta de otro comercio no se encuentra.
@@ -100,6 +100,15 @@ const DEL_COMERCIO = {
     nombre: 'de la compra',
     buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
       db.compra.findFirst({
+        where: { idPublico, comercioId },
+        select: { id: true },
+      }),
+  },
+  // El pedido de un cliente (no confundir con el pedido HTTP).
+  pedidoId: {
+    nombre: 'del pedido',
+    buscar: (db: PrismaService, comercioId: number, idPublico: string) =>
+      db.pedido.findFirst({
         where: { idPublico, comercioId },
         select: { id: true },
       }),
@@ -255,6 +264,12 @@ export const IdProveedor = createParamDecorator(
 export const IdCompra = createParamDecorator(
   (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'compraId'),
   [documentar('compraId', 'Código de la compra (12 letras y números).')],
+);
+
+/** El id de la base del pedido de un cliente de la dirección (:pedidoId). */
+export const IdPedido = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => idDeLaRuta(context, 'pedidoId'),
+  [documentar('pedidoId', 'Código del pedido (12 letras y números).')],
 );
 
 /**

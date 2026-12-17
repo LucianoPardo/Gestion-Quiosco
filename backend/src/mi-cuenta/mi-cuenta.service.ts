@@ -101,7 +101,15 @@ export class MiCuentaService {
       orderBy: { comercioId: 'asc' },
       select: {
         id: true,
-        comercio: { select: { id: true, idPublico: true, nombre: true } },
+        activo: true,
+        comercio: {
+          select: {
+            id: true,
+            idPublico: true,
+            nombre: true,
+            recibePedidos: true,
+          },
+        },
       },
     });
     return Promise.all(
@@ -119,6 +127,7 @@ export class MiCuentaService {
           saldo: formatearImporte(saldo),
           puedeFiar: evaluacion.puedeFiar,
           motivo: evaluacion.motivo,
+          recibePedidos: ficha.activo && ficha.comercio.recibePedidos,
         };
       }),
     );

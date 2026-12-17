@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import {
+  ClipboardList,
   History,
   House,
   LogOut,
@@ -16,6 +17,7 @@ import { Avatar } from '../componentes/Avatar';
 import { Logo } from '../componentes/Logo';
 import { useComercio } from '../sesion/comercio-actual';
 import { useCerrarSesion, usePerfil } from '../sesion/sesion';
+import { useResumenPedidos } from '../paginas/pedidos/useResumenPedidos';
 import estilos from './LayoutPanel.module.css';
 
 interface Seccion {
@@ -29,13 +31,23 @@ interface Seccion {
   soloDueno?: boolean;
 }
 
+const INICIO = '/panel';
+const PEDIDOS = '/panel/pedidos';
+
 const SECCIONES: Seccion[] = [
-  { ruta: '/panel', texto: 'Inicio', corto: 'Inicio', icono: House },
+  { ruta: INICIO, texto: 'Inicio', corto: 'Inicio', icono: House },
   {
     ruta: '/panel/vender',
     texto: 'Registrar venta',
     corto: 'Vender',
     icono: ShoppingCart,
+    permiso: 'vender',
+  },
+  {
+    ruta: PEDIDOS,
+    texto: 'Pedidos',
+    corto: 'Pedidos',
+    icono: ClipboardList,
     permiso: 'vender',
   },
   {
@@ -75,14 +87,27 @@ const SECCIONES: Seccion[] = [
  * Esqueleto del panel del comercio: menú lateral terracota y el contenido
  * de cada sección a la derecha. El menú solo muestra lo que la persona
  * puede hacer. En el celular, el menú pasa a ser una barra abajo.
+ *
+ * "Pedidos" aparece si el comercio los recibe (o si le quedó alguno por
+ * terminar). En la barra del celular no entra un botón más: ahí se llega
+ * desde Inicio, que lleva el número.
  */
 export function LayoutPanel() {
   const { data: perfil } = usePerfil();
   const { comercio, puede, esDueno } = useComercio();
   const cerrarSesion = useCerrarSesion();
 
+  const { data: pedidos } = useResumenPedidos();
+  const pendientes = pedidos?.pendientes ?? 0;
+  const conPedidos =
+    pedidos !== undefined &&
+    (pedidos.recibePedidos || pendientes + pedidos.listos > 0);
+
   const visibles = SECCIONES.filter(
-    (s) => (!s.permiso || puede(s.permiso)) && (!s.soloDueno || esDueno),
+    (s) =>
+      (!s.permiso || puede(s.permiso)) &&
+      (!s.soloDueno || esDueno) &&
+      (s.ruta !== PEDIDOS || conPedidos),
   );
 
   const salir = () => cerrarSesion.mutate();
@@ -96,10 +121,13 @@ export function LayoutPanel() {
         <nav aria-label="Secciones">
           <ul className={estilos.secciones}>
             {visibles.map(({ ruta, texto, corto, icono: Icono }) => (
-              <li key={ruta}>
+              <li
+                key={ruta}
+                className={ruta === PEDIDOS ? estilos.soloCompu : undefined}
+              >
                 <NavLink
                   to={ruta}
-                  end={ruta === '/panel'}
+                  end={ruta === INICIO}
                   className={({ isActive }) =>
                     `${estilos.seccion} ${isActive ? estilos.activa : ''}`
                   }
@@ -107,6 +135,18 @@ export function LayoutPanel() {
                   <Icono size={22} aria-hidden />
                   <span className={estilos.textoLargo}>{texto}</span>
                   <span className={estilos.textoCorto}>{corto}</span>
+                  {pendientes > 0 && (ruta === PEDIDOS || ruta === INICIO) && (
+                    <span
+                      className={`${estilos.contador} ${ruta === INICIO ? estilos.soloCelular : ''}`}
+                    >
+                      {pendientes}
+                      <span className="solo-lector">
+                        {pendientes === 1
+                          ? ' pedido para preparar'
+                          : ' pedidos para preparar'}
+                      </span>
+                    </span>
+                  )}
                 </NavLink>
               </li>
             ))}

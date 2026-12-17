@@ -79,6 +79,30 @@ describe('carrito', () => {
     ]);
   });
 
+  it('cargar un pedido reemplaza lo que había, con el precio acordado', () => {
+    const carrito = armar(
+      { tipo: 'agregarProducto', producto: gaseosa },
+      {
+        tipo: 'cargarPedido',
+        items: [
+          {
+            productoId: alfajor.id,
+            descripcion: 'Alfajor triple',
+            precioUnitario: '1000.00',
+            cantidad: 3,
+            subtotal: '3000.00',
+          },
+        ],
+      },
+      // Uno más del mismo: se suma al renglón, al precio del pedido.
+      { tipo: 'agregarProducto', producto: alfajor },
+    );
+    expect(carrito.map((r) => [r.nombre, r.precio, r.cantidad])).toEqual([
+      ['Alfajor triple', '1000.00', 4],
+    ]);
+    expect(totalEnCentavos(carrito)).toBe(400000);
+  });
+
   it('quitar y vaciar', () => {
     const carrito = armar(
       { tipo: 'agregarProducto', producto: alfajor },

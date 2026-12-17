@@ -1,4 +1,4 @@
-import type { Codigo, ItemVentaNuevo } from '../../api/tipos';
+import type { Codigo, ItemVentaNuevo, RenglonPedido } from '../../api/tipos';
 import { aCentavos } from '../../utiles/formato';
 
 /**
@@ -6,7 +6,8 @@ import { aCentavos } from '../../utiles/formato';
  * pantalla), así se puede probar aparte.
  *
  * El precio que se muestra de cada producto es el de la lista; al
- * registrar, la API usa el precio vigente en ese momento (regla 6).
+ * registrar, la API usa el precio vigente en ese momento (regla 6). La
+ * excepción es un pedido: vale el precio que vio el cliente al pedir.
  */
 
 export const CANTIDAD_MAXIMA = 999;
@@ -36,6 +37,7 @@ export type AccionCarrito =
   | { tipo: 'agregarLibre'; descripcion: string; precio: string }
   | { tipo: 'cambiarCantidad'; clave: string; cantidad: number }
   | { tipo: 'quitar'; clave: string }
+  | { tipo: 'cargarPedido'; items: RenglonPedido[] }
   | { tipo: 'vaciar' };
 
 let siguienteLibre = 1;
@@ -89,6 +91,15 @@ export function carritoReducer(
       );
     case 'quitar':
       return renglones.filter((r) => r.clave !== accion.clave);
+    case 'cargarPedido':
+      return accion.items.map((item) => ({
+        clave: `producto-${item.productoId}`,
+        tipo: 'producto',
+        productoId: item.productoId,
+        nombre: item.descripcion,
+        precio: item.precioUnitario,
+        cantidad: item.cantidad,
+      }));
     case 'vaciar':
       return [];
   }

@@ -262,3 +262,8 @@
   font-size: 0.88rem;
   color: var(--texto-suave);
 }
+
+.notaMetodo a {
+  font-weight: 700;
+  color: var(--terracota-oscuro);
+}

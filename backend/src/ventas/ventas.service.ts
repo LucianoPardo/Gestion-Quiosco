@@ -16,6 +16,7 @@ import {
   type Pagina,
 } from '../comun/paginacion.js';
 import { siguienteNumeroDeVenta } from '../comun/numeracion.js';
+import { tomarPedidoParaEntregar } from '../pedidos/estado-pedido.js';
 import { aAnulacion, aPersona, CAMPOS_PERSONA } from '../comun/respuestas.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { ComercioPolicy } from '../comercios/comercio.policy.js';
@@ -184,6 +185,17 @@ export class VentasService {
       // Primero el número: ver src/comun/numeracion.ts.
       const numero = await siguienteNumeroDeVenta(tx, comercioId);
       const clienteId = await clienteDeLaVenta(tx, comercioId, datos);
+      // Si se entrega un pedido, se toma ahora: si otro ya lo entregó, no
+      // hay venta; y si la venta no se puede hacer, el pedido queda como
+      // estaba (todo está en la misma transacción).
+      const pedido = datos.pedidoId
+        ? await tomarPedidoParaEntregar(tx, {
+            comercioId,
+            codigo: datos.pedidoId,
+            clienteId,
+            usuarioId,
+          })
+        : null;
       const venta = await this.crearVenta(
         tx,
         comercioId,
@@ -192,7 +204,22 @@ export class VentasService {
         clienteId,
         numero,
         null,
+        pedido?.precios,
       );
+      if (pedido) {
+        await tx.pedido.update({
+          where: { id: pedido.id },
+          data: { ventaId: venta.id },
+        });
+        await registrarAuditoria(tx, {
+          comercioId,
+          usuarioId,
+          accion: 'PEDIDO_ENTREGADO',
+          entidad: 'pedido',
+          entidadId: pedido.id,
+          despues: { numero: pedido.numero, ventaNumero: numero },
+        });
+      }
       return { venta, clienteId };
     }, TX_CON_BLOQUEO);
 
@@ -288,6 +315,12 @@ export class VentasService {
         numero,
         original.id,
       );
+      // Si la original entregó un pedido, ahora lo entrega la correcta: el
+      // cliente abre la que vale, no la anulada.
+      await tx.pedido.updateMany({
+        where: { comercioId, ventaId: original.id },
+        data: { ventaId: nueva.id },
+      });
       await this.tipos[original.tipo].validarAnulacion(tx, {
         ...original,
         comercioId,
@@ -352,11 +385,13 @@ export class VentasService {
     clienteId: number | null,
     numero: number,
     reemplazaAVentaId: number | null,
+    preciosAcordados?: ReadonlyMap<number, Prisma.Decimal>,
   ): Promise<{ id: number; detalle: VentaDetalle }> {
     const { renglones, total } = await armarRenglones(
       tx,
       comercioId,
       datos.items,
+      preciosAcordados,
     );
 
     // Se elige la estrategia según el tipo, y se la usa sin saber cuál es.

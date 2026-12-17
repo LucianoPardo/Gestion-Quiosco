@@ -70,6 +70,50 @@
   color: var(--terracota);
 }
 
+/* ----- Aviso de pedidos ----- */
+
+.pedidos {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding: 14px 18px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--crema);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.pedidos:hover {
+  border-color: var(--terracota-claro);
+}
+
+.pedidos > svg {
+  flex-shrink: 0;
+  color: var(--terracota);
+}
+
+.pedidos span {
+  flex: 1;
+}
+
+.pedidos strong {
+  margin-right: 6px;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--cafe);
+}
+
+/* Hay alguno esperando: se tiene que ver de un vistazo. */
+.conPedidos {
+  border: 2px solid var(--terracota);
+  background: var(--durazno);
+  font-weight: 700;
+  color: var(--cafe);
+}
+
 /* ----- Indicadores ----- */
 
 .indicadores {

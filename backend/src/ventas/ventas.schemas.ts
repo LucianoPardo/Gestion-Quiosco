@@ -72,7 +72,7 @@ export type ItemVenta =
   | { productoId: string; cantidad: number }
   | { descripcion: string; precioUnitario: string; cantidad: number };
 
-export const crearVentaSchema = z.strictObject({
+const ventaSchema = z.strictObject({
   tipo: tipoVentaSchema.meta({
     description: 'CONTADO o CREDITO (fiado)',
     example: 'CREDITO',
@@ -93,13 +93,21 @@ export const crearVentaSchema = z.strictObject({
       ],
     }),
 });
+
+export const crearVentaSchema = ventaSchema.extend({
+  pedidoId: idPublicoSchema.optional().meta({
+    description:
+      'Código del pedido que se entrega con esta venta. Sus productos se cobran al precio que vio el cliente al pedir, y el pedido queda como entregado.',
+    example: '5d20c7be91f4',
+  }),
+});
 export type CrearVenta = z.infer<typeof crearVentaSchema>;
 
 /**
  * Corrección: la venta como tenía que ser, más el motivo. La original se
  * anula y queda enlazada con la nueva (regla 8).
  */
-export const corregirVentaSchema = crearVentaSchema.extend({
+export const corregirVentaSchema = ventaSchema.extend({
   motivo: motivoSchema,
 });
 export type CorregirVenta = z.infer<typeof corregirVentaSchema>;

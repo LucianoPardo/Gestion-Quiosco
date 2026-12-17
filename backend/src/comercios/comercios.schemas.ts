@@ -20,6 +20,11 @@ export const modificarComercioSchema = z
         'Qué costo se anota en cada venta: PEPS (el de la tanda de donde sale) o PROMEDIO. Las ventas ya hechas no cambian.',
       example: 'PEPS',
     }),
+    recibePedidos: z.boolean().optional().meta({
+      description:
+        'Si los clientes pueden hacerle pedidos desde su panel. Al apagarlo no entran nuevos; los que ya están se pueden terminar.',
+      example: true,
+    }),
   })
   .refine(tieneAlgunCampo, MENSAJE_SIN_CAMBIOS);
 export type ModificarComercio = z.infer<typeof modificarComercioSchema>;
@@ -32,5 +37,7 @@ export interface ComercioRespuesta {
   direccion: string | null;
   /** Qué costo se anota en cada venta: PEPS o PROMEDIO. */
   metodoCosto: MetodoCosto;
+  /** Si los clientes pueden hacerle pedidos desde su panel. */
+  recibePedidos: boolean;
   creadoEn: Date;
 }

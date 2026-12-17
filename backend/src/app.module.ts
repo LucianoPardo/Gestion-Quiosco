@@ -20,6 +20,7 @@ import { CreditoModule } from './credito/credito.module.js';
 import { VentasModule } from './ventas/ventas.module.js';
 import { PagosModule } from './pagos/pagos.module.js';
 import { MiCuentaModule } from './mi-cuenta/mi-cuenta.module.js';
+import { PedidosModule } from './pedidos/pedidos.module.js';
 import { ResumenModule } from './resumen/resumen.module.js';
 import { FotosModule } from './fotos/fotos.module.js';
 import { WhatsappModule } from './whatsapp/whatsapp.module.js';
@@ -56,6 +57,7 @@ import { SaludController } from './salud/salud.controller.js';
     VentasModule,
     PagosModule,
     MiCuentaModule,
+    PedidosModule,
     ResumenModule,
     FotosModule,
     WhatsappModule,

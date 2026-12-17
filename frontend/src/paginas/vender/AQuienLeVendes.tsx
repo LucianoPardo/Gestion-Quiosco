@@ -40,7 +40,8 @@ export function AQuienLeVendes({
   alConsumidorFinal: () => void;
   alBuscarCliente: () => void;
   alElegirCliente: (cliente: Cliente) => void;
-  alCambiar: () => void;
+  /** Sin esto no se puede cambiar (un pedido es de quien lo hizo). */
+  alCambiar?: () => void;
 }) {
   const { puede } = useComercio();
   const [agregando, setAgregando] = useState(false);
@@ -92,7 +93,7 @@ export function AQuienLeVendes({
             <strong>Consumidor final</strong>
             <small>Paga en el momento: la venta es al contado.</small>
           </span>
-          <Cambiar alCambiar={alCambiar} />
+          {alCambiar && <Cambiar alCambiar={alCambiar} />}
         </div>
       )}
 
@@ -140,7 +141,7 @@ export function AQuienLeVendes({
               </small>
             )}
           </span>
-          <Cambiar alCambiar={alCambiar} />
+          {alCambiar && <Cambiar alCambiar={alCambiar} />}
         </div>
       )}
 

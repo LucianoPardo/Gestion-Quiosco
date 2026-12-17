@@ -27,6 +27,7 @@ describe('Aislamiento entre comercios', () => {
   let duenoB: Agente;
   let comercioB: string;
   let productoB: string;
+  let clienteB: string;
   // Datos del comercio de ejemplo (A).
   let clienteA: string;
   let productoA: string;
@@ -35,6 +36,7 @@ describe('Aislamiento entre comercios', () => {
   let empleadoA: string;
   let proveedorA: string;
   let compraA: string;
+  let pedidoA: string;
   let antesDeA: string;
   const nombresDeA: string[] = [];
 
@@ -53,6 +55,7 @@ describe('Aislamiento entre comercios', () => {
       `/api/comercios/${COMERCIO}/proveedores?incluirInactivos=true`,
       `/api/comercios/${COMERCIO}/compras`,
       `/api/comercios/${COMERCIO}/compras/${compraA}`,
+      `/api/comercios/${COMERCIO}/pedidos`,
     ];
     const partes = [];
     for (const ruta of rutas) {
@@ -95,15 +98,20 @@ describe('Aislamiento entre comercios', () => {
       .send({ nombre: 'Alfajor', precio: '1000.00', costo: '700.00' })
       .expect(201);
     productoB = (producto as { id: string }).id;
+    const { body: cliente } = await duenoB
+      .post(`/api/comercios/${comercioB}/clientes`)
+      .send({ nombre: 'Cliente de Bruno' })
+      .expect(201);
+    clienteB = (cliente as { id: string }).id;
 
     const lista = async <T>(ruta: string) =>
       (await duenoA.get(ruta).expect(200)).body as T;
     const clientes = await lista<{ id: string; nombre: string }[]>(
       `/api/comercios/${COMERCIO}/clientes?incluirInactivos=true`,
     );
-    const productos = await lista<{ id: string; nombre: string }[]>(
-      `/api/comercios/${COMERCIO}/productos`,
-    );
+    const productos = await lista<
+      { id: string; nombre: string; precio: string }[]
+    >(`/api/comercios/${COMERCIO}/productos`);
     const carlos = clientes.find((c) => c.nombre === 'Carlos Ruiz')!;
     clienteA = carlos.id;
     productoA = productos[0].id;
@@ -136,6 +144,39 @@ describe('Aislamiento entre comercios', () => {
           .send({
             proveedorId: proveedorA,
             items: [{ productoId: productoA, cantidad: 6, costo: '500.00' }],
+          })
+          .expect(201)
+      ).body as { id: string }
+    ).id;
+    // Un pedido de Carlos, desde su cuenta.
+    await duenoA
+      .patch(`/api/comercios/${COMERCIO}`)
+      .send({ recibePedidos: true })
+      .expect(200);
+    const cuentaDeCarlos = request.agent(app.getHttpServer());
+    await cuentaDeCarlos
+      .post('/api/auth/registro-cliente')
+      .send({
+        nombre: 'Carlos Ruiz',
+        email: 'carlos@ejemplo.test',
+        password: PASSWORD_DEMO,
+      })
+      .expect(201);
+    const { body: codigo } = await duenoA
+      .post(`/api/comercios/${COMERCIO}/clientes/${clienteA}/codigo`)
+      .expect(201);
+    await cuentaDeCarlos
+      .post('/api/mi-cuenta/vincular')
+      .send({ codigo: (codigo as { codigo: string }).codigo })
+      .expect(201);
+    pedidoA = (
+      (
+        await cuentaDeCarlos
+          .post(`/api/mi-cuenta/comercios/${COMERCIO}/pedidos`)
+          .send({
+            tipo: 'CONTADO',
+            items: [{ productoId: productoA, cantidad: 1 }],
+            total: Number(productos[0].precio).toFixed(2),
           })
           .expect(201)
       ).body as { id: string }
@@ -260,6 +301,15 @@ describe('Aislamiento entre comercios', () => {
             motivo: MOTIVO,
           },
         ],
+        ['get', `/comercios/${COMERCIO}/pedidos`],
+        ['get', `/comercios/${COMERCIO}/pedidos/resumen`],
+        ['get', `/comercios/${COMERCIO}/pedidos/${pedidoA}`],
+        ['post', `/comercios/${COMERCIO}/pedidos/${pedidoA}/listo`],
+        [
+          'post',
+          `/comercios/${COMERCIO}/pedidos/${pedidoA}/rechazar`,
+          { motivo: MOTIVO },
+        ],
         ['get', `/comercios/${COMERCIO}/pagos`],
         [
           'post',
@@ -347,6 +397,20 @@ describe('Aislamiento entre comercios', () => {
             motivo: MOTIVO,
           },
         ],
+        ['get', `${b}/pedidos/${pedidoA}`],
+        ['post', `${b}/pedidos/${pedidoA}/listo`],
+        ['post', `${b}/pedidos/${pedidoA}/rechazar`, { motivo: MOTIVO }],
+        // Entregar un pedido de A como una venta suya.
+        [
+          'post',
+          `${b}/ventas`,
+          {
+            tipo: 'CONTADO',
+            clienteId: clienteB,
+            pedidoId: pedidoA,
+            items: [{ productoId: productoB, cantidad: 1 }],
+          },
+        ],
         ['post', `${b}/pagos/${pagoA}/anular`, { motivo: MOTIVO }],
         ['patch', `${b}/empleados/${empleadoA}`, { activo: false }],
         [
@@ -399,6 +463,8 @@ describe('Aislamiento entre comercios', () => {
       `${b}/compras?proveedorId=${proveedorA}`,
       `${b}/inventario`,
       `${b}/inventario/mes`,
+      `${b}/pedidos`,
+      `${b}/pedidos?estado=CERRADOS`,
       '/api/auth/yo',
       '/api/mi-cuenta/comercios',
     ]) {
@@ -423,6 +489,21 @@ describe('Aislamiento entre comercios', () => {
       [
         ['get', `/mi-cuenta/comercios/${COMERCIO}`],
         ['get', `/mi-cuenta/comercios/${COMERCIO}/ventas/${ventaA}`],
+        ['get', `/mi-cuenta/comercios/${COMERCIO}/productos`],
+        ['get', `/mi-cuenta/comercios/${COMERCIO}/pedidos`],
+        [
+          'post',
+          `/mi-cuenta/comercios/${COMERCIO}/pedidos`,
+          {
+            tipo: 'CONTADO',
+            items: [{ productoId: productoA, cantidad: 1 }],
+            total: '1.00',
+          },
+        ],
+        [
+          'post',
+          `/mi-cuenta/comercios/${COMERCIO}/pedidos/${pedidoA}/cancelar`,
+        ],
       ],
       404,
     );
@@ -457,6 +538,7 @@ describe('Aislamiento entre comercios', () => {
       empleadoA,
       proveedorA,
       compraA,
+      pedidoA,
     ]) {
       expect(codigo).toMatch(/^[0-9a-f]{12}$/);
     }

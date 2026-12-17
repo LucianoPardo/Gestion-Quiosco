@@ -28,6 +28,8 @@ export interface ComercioDelCliente {
   puedeFiar: boolean;
   /** Por qué no puede fiar; null si puede. */
   motivo: string | null;
+  /** Si puede hacerle pedidos (ver src/pedidos/). */
+  recibePedidos: boolean;
 }
 
 /**
