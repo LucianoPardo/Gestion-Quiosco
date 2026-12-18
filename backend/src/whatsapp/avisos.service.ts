@@ -8,6 +8,7 @@ import type {
   MensajeWhatsappRespuesta,
   ResultadoAvisoRespuesta,
 } from './whatsapp.schemas.js';
+import { APAGADA, exigirFuncion } from '../comercios/funciones.js';
 
 /** Cuántos mensajes se muestran en la ficha del cliente. */
 const MENSAJES_EN_HISTORIAL = 10;
@@ -41,6 +42,12 @@ export class AvisosService {
     clienteId: number,
     usuarioId: number,
   ): Promise<ResultadoAvisoRespuesta> {
+    await exigirFuncion(
+      this.prisma,
+      comercioId,
+      'usaWhatsapp',
+      APAGADA.whatsapp,
+    );
     // 404 si el cliente no es de este comercio.
     const cliente = await buscarClienteDelComercio(
       this.prisma,

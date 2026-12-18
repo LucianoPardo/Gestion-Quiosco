@@ -10,6 +10,11 @@ export const OPCIONES_FILTRO = [
   ['baja', 'Dados de baja'],
 ] as const;
 
+/** Sin fiado no se filtra por deuda. */
+export const OPCIONES_SIN_FIADO = OPCIONES_FILTRO.filter(
+  ([valor]) => valor === 'activos' || valor === 'baja',
+);
+
 /** ¿Debe algo? */
 export function tieneDeuda(cliente: Pick<Cliente, 'saldo'>): boolean {
   return aCentavos(cliente.saldo) > 0;

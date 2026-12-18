@@ -228,6 +228,15 @@ model Comercio {
   /// Si los clientes pueden hacerle pedidos desde su panel. Lo activa el
   /// dueño; arranca apagado.
   recibePedidos      Boolean     @default(false) @map("recibe_pedidos")
+  /// Las otras funciones que el dueño elige usar ("Qué usás en tu
+  /// comercio", en Configuración). Apagar una solo la oculta: no se borra
+  /// ningún dato, y al prenderla vuelve todo como estaba. Los comercios
+  /// que ya existían las tienen todas prendidas (src/comercios/funciones.ts).
+  usaFiado           Boolean     @default(true) @map("usa_fiado")
+  usaStock           Boolean     @default(true) @map("usa_stock")
+  usaCosto           Boolean     @default(true) @map("usa_costo")
+  usaWhatsapp        Boolean     @default(true) @map("usa_whatsapp")
+  vendePorPeso       Boolean     @default(true) @map("vende_por_peso")
   /// Lo mismo que con las ventas: los pedidos se numeran desde el 1.
   ultimoPedidoNumero Int         @default(0) @map("ultimo_pedido_numero")
 

@@ -24,19 +24,19 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { CLAVE_PERFIL } from '../../sesion/consultas';
-import { PERMISOS } from '../../sesion/permisos';
+import { permisosQueSeUsan } from '../../sesion/permisos';
 import { AvisosAutomaticos } from './AvisosAutomaticos';
 import { MetodoDeCosto } from './MetodoDeCosto';
-import { RecibirPedidos } from './RecibirPedidos';
+import { FuncionesDelComercio } from './FuncionesDelComercio';
 import { AgregarEmpleado } from './VentanaEmpleado';
 import { VentanaPasswordEmpleado } from './VentanaPasswordEmpleado';
 import formularios from '../../componentes/Formulario.module.css';
 import estilos from './Configuracion.module.css';
 
 /**
- * Configuración (solo el dueño): los datos del comercio, si recibe
- * pedidos, cómo se calcula el costo de lo que se vende, los avisos y los
- * empleados.
+ * Configuración (solo el dueño): los datos del comercio, qué funciones usa,
+ * cómo se calcula el costo de lo que se vende, los avisos y los empleados.
+ * El método de costo y los avisos aparecen solo si se usan.
  */
 export function Configuracion() {
   const { comercio } = useComercio();
@@ -76,9 +76,12 @@ export function Configuracion() {
               />
             )}
           </section>
-          {datos.data && <RecibirPedidos datos={datos.data} />}
-          {datos.data && <MetodoDeCosto datos={datos.data} />}
-          <AvisosAutomaticos />
+          {datos.data && <FuncionesDelComercio datos={datos.data} />}
+          {/* Cuál costo usar importa solo con compras y costos. */}
+          {datos.data?.usaStock && datos.data.usaCosto && (
+            <MetodoDeCosto datos={datos.data} />
+          )}
+          {datos.data?.usaWhatsapp && <AvisosAutomaticos />}
         </div>
         <Empleados />
       </div>
@@ -152,7 +155,7 @@ function DatosComercio({ datos }: { datos: Comercio }) {
 }
 
 function Empleados() {
-  const { comercio } = useComercio();
+  const { comercio, usa } = useComercio();
   const avisar = useAvisos();
   const consultas = useQueryClient();
   const [agregando, setAgregando] = useState(false);
@@ -199,8 +202,9 @@ function Empleados() {
         </Boton>
       </div>
       <p className={formularios.ayuda}>
-        Elegí qué puede hacer cada uno. El crédito de los clientes y la deuda de
-        la libreta los manejás solo vos.
+        Elegí qué puede hacer cada uno.
+        {usa('usaFiado') &&
+          ' El crédito de los clientes y la deuda de la libreta los manejás solo vos.'}
       </p>
 
       {empleados.isPending && <Cargando />}
@@ -247,7 +251,7 @@ function Empleados() {
 
               {empleado.activo && (
                 <div className={estilos.permisos}>
-                  {PERMISOS.map(([permiso, nombre, detalle]) => (
+                  {permisosQueSeUsan(usa).map(([permiso, nombre, detalle]) => (
                     <label
                       key={permiso}
                       className={estilos.permiso}

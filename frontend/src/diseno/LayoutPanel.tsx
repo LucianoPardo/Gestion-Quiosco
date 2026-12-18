@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Permisos } from '../api/tipos';
+import type { ClaveFuncion } from '../utiles/funciones';
 import { Avatar } from '../componentes/Avatar';
 import { Logo } from '../componentes/Logo';
 import { useComercio } from '../sesion/comercio-actual';
@@ -29,6 +30,8 @@ interface Seccion {
   /** Si hace falta un permiso para verla. */
   permiso?: keyof Permisos;
   soloDueno?: boolean;
+  /** Se ve si el comercio usa alguna de estas funciones. */
+  funciones?: ClaveFuncion[];
 }
 
 const INICIO = '/panel';
@@ -55,6 +58,8 @@ const SECCIONES: Seccion[] = [
     texto: 'Clientes',
     corto: 'Clientes',
     icono: Users,
+    // Sin fiado, igual hacen falta para darles el código de los pedidos.
+    funciones: ['usaFiado', 'recibePedidos'],
   },
   {
     ruta: '/panel/productos',
@@ -67,6 +72,7 @@ const SECCIONES: Seccion[] = [
     texto: 'Pagos y cuentas',
     corto: 'Pagos',
     icono: Wallet,
+    funciones: ['usaFiado'],
   },
   {
     ruta: '/panel/historial',
@@ -88,13 +94,13 @@ const SECCIONES: Seccion[] = [
  * de cada sección a la derecha. El menú solo muestra lo que la persona
  * puede hacer. En el celular, el menú pasa a ser una barra abajo.
  *
- * "Pedidos" aparece si el comercio los recibe (o si le quedó alguno por
- * terminar). En la barra del celular no entra un botón más: ahí se llega
+ * Lo que el dueño apagó en "Qué usás en tu comercio" no aparece. "Pedidos"
+ * aparece si el comercio los recibe (o si le quedó alguno por terminar). En la barra del celular no entra un botón más: ahí se llega
  * desde Inicio, que lleva el número.
  */
 export function LayoutPanel() {
   const { data: perfil } = usePerfil();
-  const { comercio, puede, esDueno } = useComercio();
+  const { comercio, puede, usa, esDueno } = useComercio();
   const cerrarSesion = useCerrarSesion();
 
   const { data: pedidos } = useResumenPedidos();
@@ -107,6 +113,7 @@ export function LayoutPanel() {
     (s) =>
       (!s.permiso || puede(s.permiso)) &&
       (!s.soloDueno || esDueno) &&
+      (!s.funciones || s.funciones.some(usa)) &&
       (s.ruta !== PEDIDOS || conPedidos),
   );
 

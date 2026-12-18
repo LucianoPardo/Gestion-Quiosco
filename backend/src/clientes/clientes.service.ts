@@ -41,6 +41,7 @@ import type {
   ModificarCliente,
   ProductoFrecuente,
 } from './clientes.schemas.js';
+import { APAGADA, exigirFuncion } from '../comercios/funciones.js';
 
 /** Cuántos productos frecuentes se muestran de cada cliente. */
 const MAXIMO_FRECUENTES = 5;
@@ -238,6 +239,10 @@ export class ClientesService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      // La deuda de la libreta es fiado: con el fiado apagado, no se carga.
+      if (datos.saldoInicial) {
+        await exigirFuncion(tx, comercioId, 'usaFiado', APAGADA.fiado);
+      }
       const fila = await tx.cliente.create({
         data: {
           idPublico: nuevoIdPublico(),
@@ -319,6 +324,9 @@ export class ClientesService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        if (datos.saldoInicial) {
+          await exigirFuncion(tx, comercioId, 'usaFiado', APAGADA.fiado);
+        }
         const cuenta = await cuentaDelCodigo(tx, datos.codigo);
         await exigirQueNoSeaCliente(tx, comercioId, cuenta);
 
@@ -411,6 +419,7 @@ export class ClientesService {
     datos: FijarSaldoInicial,
   ): Promise<ClienteRespuesta> {
     return this.prisma.$transaction(async (tx) => {
+      await exigirFuncion(tx, comercioId, 'usaFiado', APAGADA.fiado);
       await bloquearCliente(tx, comercioId, clienteId);
       const fila = await this.buscar(tx, comercioId, clienteId);
       const actual = await tx.venta.findFirst({

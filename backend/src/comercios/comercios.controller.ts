@@ -8,6 +8,7 @@ import { ComerciosService } from './comercios.service.js';
 import {
   modificarComercioSchema,
   type ComercioRespuesta,
+  type ImpedimentosRespuesta,
   type ModificarComercio,
 } from './comercios.schemas.js';
 
@@ -25,8 +26,22 @@ export class ComerciosController {
   }
 
   @ApiOperation({
+    summary: 'Lo que impide apagar una función',
+    description:
+      'Solo el dueño. Por qué hoy no se puede apagar el fiado (deudas o pedidos para fiar) o la venta por peso (productos por kilo); null si se puede.',
+  })
+  @PermisoComercio('administrar')
+  @Get('impedimentos')
+  impedimentos(
+    @IdComercio() comercioId: number,
+  ): Promise<ImpedimentosRespuesta> {
+    return this.comercios.impedimentos(comercioId);
+  }
+
+  @ApiOperation({
     summary: 'Modificar los datos del comercio',
-    description: 'Solo el dueño.',
+    description:
+      'Solo el dueño. También prende o apaga las funciones que usa: apagar una no borra ningún dato.',
   })
   @PermisoComercio('administrar')
   @Patch()

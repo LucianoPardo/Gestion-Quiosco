@@ -122,10 +122,13 @@ function ArmarPedido({
   );
 }
 
+/** Un comercio que no fía: solo se paga al retirar. */
+const SIN_FIADO = { puede: false, disponible: null };
+
 function Formulario({
   comercioId,
   comercio,
-  catalogo: { productos, fiado },
+  catalogo: { productos, fiado: fiadoDelComercio },
   alFallar,
 }: {
   comercioId: Codigo;
@@ -179,6 +182,8 @@ function Formulario({
     ];
   }, [productos, busqueda]);
 
+  // Si el comercio no fía (lo apagó), es como no tener crédito.
+  const fiado = fiadoDelComercio ?? SIN_FIADO;
   // Si mientras tanto le sacaron el crédito, paga al retirar.
   const tipo = fiado.puede ? tipoElegido : 'CONTADO';
   const renglones = renglonesElegidos(productos, eleccion);

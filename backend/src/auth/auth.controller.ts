@@ -55,7 +55,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Registrar un dueño y su comercio',
     description:
-      'Crea la cuenta del dueño, su comercio y lo deja con la sesión iniciada.',
+      'Crea la cuenta del dueño, su comercio (con las funciones que eligió usar) y lo deja con la sesión iniciada. 400 si prende los avisos por WhatsApp sin el fiado.',
   })
   @Public()
   @Throttle(LIMITE_INTENTOS)

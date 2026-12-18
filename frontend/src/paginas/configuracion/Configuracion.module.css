@@ -267,3 +267,42 @@
   font-weight: 700;
   color: var(--terracota-oscuro);
 }
+
+/* ----- Qué usás en tu comercio ----- */
+
+.funciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.funcion:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.funcion:has(input:disabled) input {
+  cursor: not-allowed;
+}
+
+.iconoFuncion {
+  flex-shrink: 0;
+  color: var(--terracota);
+}
+
+/* "No se borra ningún dato", para que el dueño esté tranquilo. */
+.tranquilo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radio);
+  background: var(--salvia-claro);
+  color: var(--cafe);
+  font-weight: 600;
+}
+
+.tranquilo svg {
+  flex-shrink: 0;
+  color: var(--salvia-oscuro);
+}

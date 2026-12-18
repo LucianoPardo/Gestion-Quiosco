@@ -18,7 +18,7 @@ import { Campo } from '../../componentes/Campo';
 import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
-import { PERMISOS } from '../../sesion/permisos';
+import { permisosQueSeUsan } from '../../sesion/permisos';
 import { primerNombre } from '../../utiles/formato';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { CampoClave } from '../acceso/CampoClave';
@@ -99,10 +99,11 @@ function CamposPermisos({
   permisos: Permisos;
   alCambiar: (permisos: Permisos) => void;
 }) {
+  const { usa } = useComercio();
   return (
     <fieldset className={estilos.permisosFormulario}>
       <legend>Qué puede hacer</legend>
-      {PERMISOS.map(([permiso, nombreCorto, detalle]) => (
+      {permisosQueSeUsan(usa).map(([permiso, nombreCorto, detalle]) => (
         <label key={permiso} className={estilos.permiso}>
           <input
             type="checkbox"

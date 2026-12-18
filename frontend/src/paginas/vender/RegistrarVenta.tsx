@@ -58,7 +58,9 @@ const MAXIMO_VISIBLES = 60;
  * cliente y los productos ya cargados, y se puede sumar o sacar algo.
  */
 export function RegistrarVenta() {
-  const { comercio } = useComercio();
+  const { comercio, usa } = useComercio();
+  // Sin fiado se vende solo al contado: no se pregunta cómo paga.
+  const conFiado = usa('usaFiado');
   const consultas = useQueryClient();
   const avisar = useAvisos();
   const navegar = useNavigate();
@@ -118,7 +120,7 @@ export function RegistrarVenta() {
   const credito = useQuery({
     queryKey: ['credito', comercio.id, cliente?.id],
     queryFn: () => api.clientes.credito(comercio.id, cliente!.id),
-    enabled: cliente !== null,
+    enabled: cliente !== null && conFiado,
   });
   const frecuentes = useQuery({
     queryKey: ['frecuentes', comercio.id, cliente?.id],
@@ -183,7 +185,9 @@ export function RegistrarVenta() {
       // A un fiado, si el cliente aceptó avisos, la app le manda sola el
       // comprobante por WhatsApp (ver el backend: comun/eventos.ts).
       const conComprobante =
-        venta.tipo === 'CREDITO' && cliente?.aceptaWhatsapp === true;
+        venta.tipo === 'CREDITO' &&
+        usa('usaWhatsapp') &&
+        cliente?.aceptaWhatsapp === true;
       avisar(
         `${pedido ? `Pedido #${pedido.numero} entregado` : 'Venta registrada'}: ${pesos(venta.total)}${
           venta.tipo === 'CREDITO' ? ` fiado a ${venta.cliente?.nombre}` : ''
@@ -260,7 +264,9 @@ export function RegistrarVenta() {
         bajada={
           pedido
             ? 'Podés sumar o sacar productos antes de registrarlo'
-            : 'Elegí a quién le vendés, los productos y cómo paga'
+            : conFiado
+              ? 'Elegí a quién le vendés, los productos y cómo paga'
+              : 'Elegí a quién le vendés y los productos'
         }
       />
 
@@ -364,7 +370,7 @@ export function RegistrarVenta() {
                   onClick={() => agregarProducto(p)}
                 >
                   <span className={estilos.nombreProducto}>{p.nombre}</span>
-                  <AvisoStock producto={p} />
+                  {usa('usaStock') && <AvisoStock producto={p} />}
                   <span className={estilos.precioProducto}>
                     {textoPrecio(p.precio, p.medida)}
                   </span>
@@ -408,62 +414,66 @@ export function RegistrarVenta() {
 
           <ListaRenglones renglones={renglones} despachar={despachar} />
 
-          <p className={estilos.etiquetaModalidad}>¿Cómo paga?</p>
-          <div
-            className={estilos.modalidad}
-            role="radiogroup"
-            aria-label="Cómo paga"
-          >
-            {(
-              [
-                ['CONTADO', 'Contado'],
-                ['CREDITO', 'Fiado'],
-              ] as const
-            ).map(([valor, texto]) => (
-              <button
-                key={valor}
-                type="button"
-                role="radio"
-                aria-checked={tipo === valor}
-                className={`${estilos.opcion} ${tipo === valor ? estilos.opcionActiva : ''}`}
-                onClick={() => {
-                  setTipo(valor);
-                  registrar.reset();
-                }}
-                disabled={valor === 'CREDITO' && !cliente}
-                title={
-                  valor === 'CREDITO' && !cliente
-                    ? 'Para fiar, elegí un cliente anotado o nuevo'
-                    : undefined
-                }
+          {conFiado && (
+            <>
+              <p className={estilos.etiquetaModalidad}>¿Cómo paga?</p>
+              <div
+                className={estilos.modalidad}
+                role="radiogroup"
+                aria-label="Cómo paga"
               >
-                {texto}
-              </button>
-            ))}
-          </div>
+                {(
+                  [
+                    ['CONTADO', 'Contado'],
+                    ['CREDITO', 'Fiado'],
+                  ] as const
+                ).map(([valor, texto]) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    role="radio"
+                    aria-checked={tipo === valor}
+                    className={`${estilos.opcion} ${tipo === valor ? estilos.opcionActiva : ''}`}
+                    onClick={() => {
+                      setTipo(valor);
+                      registrar.reset();
+                    }}
+                    disabled={valor === 'CREDITO' && !cliente}
+                    title={
+                      valor === 'CREDITO' && !cliente
+                        ? 'Para fiar, elegí un cliente anotado o nuevo'
+                        : undefined
+                    }
+                  >
+                    {texto}
+                  </button>
+                ))}
+              </div>
 
-          {fiado && cliente && credito.data && (
-            <p
-              className={
-                credito.data.puedeFiar
-                  ? estilos.estadoCredito
-                  : estilos.estadoCreditoMal
-              }
-            >
-              {credito.data.puedeFiar ? (
-                <>
-                  <CircleCheck size={18} aria-hidden />
-                  {credito.data.disponible === null
-                    ? 'Puede fiar sin límite'
-                    : `Puede fiar hasta ${pesos(credito.data.disponible)}`}
-                </>
-              ) : (
-                <>
-                  <TriangleAlert size={18} aria-hidden />
-                  {credito.data.motivo}
-                </>
+              {fiado && cliente && credito.data && (
+                <p
+                  className={
+                    credito.data.puedeFiar
+                      ? estilos.estadoCredito
+                      : estilos.estadoCreditoMal
+                  }
+                >
+                  {credito.data.puedeFiar ? (
+                    <>
+                      <CircleCheck size={18} aria-hidden />
+                      {credito.data.disponible === null
+                        ? 'Puede fiar sin límite'
+                        : `Puede fiar hasta ${pesos(credito.data.disponible)}`}
+                    </>
+                  ) : (
+                    <>
+                      <TriangleAlert size={18} aria-hidden />
+                      {credito.data.motivo}
+                    </>
+                  )}
+                </p>
               )}
-            </p>
+            </>
           )}
 
           <div className={estilos.total}>

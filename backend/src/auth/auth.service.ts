@@ -17,6 +17,11 @@ import type {
   Registro,
   RegistroCliente,
 } from './auth.schemas.js';
+import {
+  CAMPOS_FUNCIONES,
+  soloFunciones,
+  type Funciones,
+} from '../comercios/funciones.js';
 
 export interface ComercioDelUsuario {
   /** El código del comercio (lo que va en las direcciones). */
@@ -24,6 +29,8 @@ export interface ComercioDelUsuario {
   nombre: string;
   rol: RolMiembro;
   permisos: MapaPermisos;
+  /** Qué funciones usa: la app muestra solo esas (ver funciones.ts). */
+  funciones: Funciones;
 }
 
 export interface PerfilUsuario {
@@ -59,8 +66,9 @@ export class AuthService {
   ) {}
 
   /**
-   * Registra a un dueño junto con su comercio. Todo ocurre en una
-   * transacción: si algo falla, no queda nada a medio crear.
+   * Registra a un dueño junto con su comercio, con las funciones que eligió
+   * usar (si no contestó, las de siempre). Todo ocurre en una transacción:
+   * si algo falla, no queda nada a medio crear.
    */
   async registrar(datos: Registro): Promise<PerfilUsuario> {
     const passwordHash = await this.passwordHasher.hash(datos.password);
@@ -80,6 +88,7 @@ export class AuthService {
             idPublico: nuevoIdPublico(),
             nombre: datos.nombreComercio,
             creadoPorId: usuario.id,
+            ...datos.funciones,
           },
         });
         await tx.miembroComercio.create({
@@ -98,7 +107,11 @@ export class AuthService {
             accion: 'COMERCIO_REGISTRADO',
             entidad: 'comercio',
             entidadId: comercio.id,
-            datosDespues: { nombre: comercio.nombre, dueno: usuario.email },
+            datosDespues: {
+              nombre: comercio.nombre,
+              dueno: usuario.email,
+              ...soloFunciones(comercio),
+            },
           },
         });
         return usuario.id;
@@ -248,7 +261,9 @@ export class AuthService {
             puedeAnular: true,
             puedeGestionarProductos: true,
             puedeGestionarClientes: true,
-            comercio: { select: { idPublico: true, nombre: true } },
+            comercio: {
+              select: { idPublico: true, nombre: true, ...CAMPOS_FUNCIONES },
+            },
           },
         },
         fichasCliente: {
@@ -267,12 +282,16 @@ export class AuthService {
       email: usuario.email,
       debeCambiarPassword: usuario.debeCambiarPassword,
       foto: rutaFoto(usuario.idPublico, usuario.foto),
-      comercios: usuario.membresias.map((m) => ({
-        id: m.comercio.idPublico,
-        nombre: m.comercio.nombre,
-        rol: m.rol,
-        permisos: permisosDe(m),
-      })),
+      comercios: usuario.membresias.map((m) => {
+        const { idPublico, nombre, ...funciones } = m.comercio;
+        return {
+          id: idPublico,
+          nombre,
+          rol: m.rol,
+          permisos: permisosDe(m),
+          funciones,
+        };
+      }),
       cuentasCliente: usuario.fichasCliente.map((f) => ({
         comercioId: f.comercio.idPublico,
         nombre: f.comercio.nombre,

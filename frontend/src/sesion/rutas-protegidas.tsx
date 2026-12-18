@@ -3,7 +3,9 @@ import type { Permisos } from '../api/tipos';
 import { Cargando } from '../componentes/Cargando';
 import { MensajeError } from '../componentes/MensajeError';
 import { ElegirPassword } from '../paginas/acceso/ElegirPassword';
+import { FuncionApagada } from '../paginas/FuncionApagada';
 import { SinPermiso } from '../paginas/SinPermiso';
+import type { ClaveFuncion } from '../utiles/funciones';
 import { ProveedorComercio, useComercio } from './comercio-actual';
 import { destinoInicial, usePerfil } from './sesion';
 
@@ -56,6 +58,24 @@ export function ConComercio() {
 export function ConPermiso({ permiso }: { permiso: keyof Permisos }) {
   const { puede } = useComercio();
   return puede(permiso) ? <Outlet /> : <SinPermiso />;
+}
+
+/**
+ * Una sección que necesita funciones del comercio: `todas` prendidas, o
+ * `alguna` de ellas. Si el dueño las apagó, avisa en vez de mostrarla
+ * (por ejemplo, a quien entra por un link guardado).
+ */
+export function ConFuncion({
+  todas = [],
+  alguna = [],
+}: {
+  todas?: ClaveFuncion[];
+  alguna?: ClaveFuncion[];
+}) {
+  const { usa } = useComercio();
+  const prendida =
+    todas.every(usa) && (alguna.length === 0 || alguna.some(usa));
+  return prendida ? <Outlet /> : <FuncionApagada />;
 }
 
 /** Una sección solo para el dueño. */

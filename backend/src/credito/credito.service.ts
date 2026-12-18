@@ -15,6 +15,7 @@ import {
   type FilaCondicion,
 } from './estado-credito.js';
 import type { CreditoRespuesta, FijarCredito } from './credito.schemas.js';
+import { APAGADA, exigirFuncion } from '../comercios/funciones.js';
 
 /** La condición tal como se guarda en la auditoría. */
 interface CondicionAuditable {
@@ -66,6 +67,7 @@ export class CreditoService {
     datos: FijarCredito,
   ): Promise<CreditoRespuesta> {
     return this.prisma.$transaction(async (tx) => {
+      await exigirFuncion(tx, comercioId, 'usaFiado', APAGADA.fiado);
       await bloquearCliente(tx, comercioId, clienteId);
       const vigente = await condicionVigente(tx, clienteId);
       const antes = vigente ? aAuditable(vigente) : null;

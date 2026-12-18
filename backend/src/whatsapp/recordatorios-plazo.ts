@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { leerCredito } from '../credito/estado-credito.js';
+import { APAGADA, exigirFuncion } from '../comercios/funciones.js';
 import {
   diaParaMensaje,
   hoyEnArgentina,
@@ -99,6 +100,15 @@ export class RecordatoriosPlazo
       enviadoPorId?: number | null;
     } = {},
   ): Promise<ResumenRecordatorios> {
+    // A mano, desde un comercio que apagó los avisos: 409.
+    if (opciones.comercioId !== undefined) {
+      await exigirFuncion(
+        this.prisma,
+        opciones.comercioId,
+        'usaWhatsapp',
+        APAGADA.whatsapp,
+      );
+    }
     const ahora = opciones.ahora ?? new Date();
     const resumen: ResumenRecordatorios = {
       porRecordar: 0,
@@ -117,6 +127,8 @@ export class RecordatoriosPlazo
     const clientes = await this.prisma.cliente.findMany({
       where: {
         aceptaWhatsapp: true,
+        // Solo en los comercios que usan los avisos (y con eso, el fiado).
+        comercio: { usaWhatsapp: true },
         ...(opciones.comercioId !== undefined && {
           comercioId: opciones.comercioId,
         }),

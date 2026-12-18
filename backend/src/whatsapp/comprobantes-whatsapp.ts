@@ -96,10 +96,11 @@ export class ComprobantesWhatsapp implements OnModuleInit {
       select: {
         nombre: true,
         aceptaWhatsapp: true,
-        comercio: { select: { nombre: true } },
+        comercio: { select: { nombre: true, usaWhatsapp: true } },
       },
     });
-    if (!fila?.aceptaWhatsapp) return null;
+    // Tampoco si el dueño apagó los avisos por WhatsApp.
+    if (!fila?.aceptaWhatsapp || !fila.comercio.usaWhatsapp) return null;
     return { cliente: fila.nombre, comercio: fila.comercio.nombre };
   }
 }

@@ -209,3 +209,85 @@
   border-radius: var(--radio-chico);
   background: var(--salvia-claro);
 }
+
+/* ----- "¿Qué vas a usar?" (crear la cuenta de un comercio) ----- */
+
+/* "No te preocupes": se puede cambiar después y no se borra nada. */
+.tranquilo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: -8px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--salvia);
+  border-radius: var(--radio-chico);
+  background: var(--salvia-claro);
+  color: var(--cafe);
+}
+
+.tranquilo svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--salvia-oscuro);
+}
+
+.preguntas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Una pregunta: ícono, pregunta (y para qué sirve, si dijo que sí) y la
+   respuesta con su llave, a la derecha. */
+.preguntaFuncion {
+  align-items: flex-start;
+}
+
+.preguntaFuncion:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.preguntaFuncion:has(input:disabled) input {
+  cursor: not-allowed;
+}
+
+.iconoFuncion {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--terracota);
+}
+
+.preguntaFuncion > span:nth-of-type(1) {
+  flex: 1;
+}
+
+.respuesta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 0.92rem;
+  color: var(--texto-suave);
+}
+
+.preguntaFuncion:has(input:checked) .respuesta {
+  color: var(--salvia-oscuro);
+}
+
+/* "Volver" y "Crear mi cuenta", uno al lado del otro. */
+.botonesPaso {
+  display: flex;
+  gap: 12px;
+}
+
+.botonesPaso > :last-child {
+  flex: 1;
+}
+
+/* En el celular no entran juntos: "Crear mi cuenta" arriba, a lo ancho. */
+@media (max-width: 480px) {
+  .botonesPaso {
+    flex-direction: column-reverse;
+  }
+}

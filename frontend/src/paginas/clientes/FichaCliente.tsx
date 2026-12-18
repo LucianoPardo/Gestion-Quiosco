@@ -117,7 +117,11 @@ function VolverALista() {
 }
 
 function Ficha({ cliente }: { cliente: Cliente }) {
-  const { comercio, puede, esDueno } = useComercio();
+  const { comercio, puede, esDueno, usa } = useComercio();
+  // Lo apagado en Configuración no se muestra (los datos siguen guardados).
+  const conFiado = usa('usaFiado');
+  const conWhatsapp = usa('usaWhatsapp');
+  const puedeCobrar = conFiado && puede('cobrar');
   const avisar = useAvisos();
   const refrescar = useRefrescar();
   const [ventana, setVentana] = useState<Ventana | null>(null);
@@ -189,7 +193,7 @@ function Ficha({ cliente }: { cliente: Cliente }) {
                 <Smartphone size={12} aria-hidden /> Usa la app
               </Insignia>
             )}
-            {cliente.aceptaWhatsapp && (
+            {conWhatsapp && cliente.aceptaWhatsapp && (
               <Insignia variante="bien">
                 <MessageCircle size={12} aria-hidden /> Avisos por WhatsApp
               </Insignia>
@@ -218,9 +222,9 @@ function Ficha({ cliente }: { cliente: Cliente }) {
         </div>
       </header>
 
-      {(puede('cobrar') || puedeVenderle) && (
+      {(puedeCobrar || puedeVenderle) && (
         <div className={estilos.accionesPrincipales}>
-          {puede('cobrar') && (
+          {puedeCobrar && (
             <Boton
               icono={HandCoins}
               variante={debe ? 'primario' : 'secundario'}
@@ -236,7 +240,7 @@ function Ficha({ cliente }: { cliente: Cliente }) {
               <ShoppingCart size={18} aria-hidden /> Venderle
             </Link>
           )}
-          {puede('cobrar') && (
+          {conWhatsapp && puede('cobrar') && (
             <Boton
               icono={MessageCircle}
               variante="secundario"
@@ -251,16 +255,18 @@ function Ficha({ cliente }: { cliente: Cliente }) {
       )}
 
       {/* ----- Saldo y crédito ----- */}
-      <section className={estilos.saldo} aria-label="Saldo pendiente">
-        <span className={estilos.iconoSaldo} aria-hidden>
-          <Coins size={34} />
-        </span>
-        <div>
-          <p className={estilos.tituloSaldo}>Saldo pendiente</p>
-          <p className={estilos.montoSaldo}>{pesos(cliente.saldo)}</p>
-        </div>
-      </section>
-      {estadoCredito && credito && (
+      {conFiado && (
+        <section className={estilos.saldo} aria-label="Saldo pendiente">
+          <span className={estilos.iconoSaldo} aria-hidden>
+            <Coins size={34} />
+          </span>
+          <div>
+            <p className={estilos.tituloSaldo}>Saldo pendiente</p>
+            <p className={estilos.montoSaldo}>{pesos(cliente.saldo)}</p>
+          </div>
+        </section>
+      )}
+      {conFiado && estadoCredito && credito && (
         <div className={estilos.credito}>
           <p
             className={
@@ -290,9 +296,12 @@ function Ficha({ cliente }: { cliente: Cliente }) {
           <h3 id="titulo-historial" className={estilos.tituloSeccion}>
             <History size={22} aria-hidden /> Historial de compras
           </h3>
-          <Link to={rutaLibreta} className={estilos.verMas}>
-            Ver historial <ArrowRight size={16} aria-hidden />
-          </Link>
+          {/* La libreta completa es parte del fiado. */}
+          {conFiado && (
+            <Link to={rutaLibreta} className={estilos.verMas}>
+              Ver historial <ArrowRight size={16} aria-hidden />
+            </Link>
+          )}
         </div>
         {cuenta.isPending && <Cargando />}
         {cuenta.isError && (
@@ -344,7 +353,7 @@ function Ficha({ cliente }: { cliente: Cliente }) {
       </section>
 
       {/* ----- Avisos por WhatsApp ----- */}
-      <AvisosWhatsapp cliente={cliente} />
+      {conWhatsapp && <AvisosWhatsapp cliente={cliente} />}
 
       {/* ----- Lista personal de compras ----- */}
       <section className={estilos.listaPersonal} aria-labelledby="titulo-lista">
@@ -398,7 +407,7 @@ function Ficha({ cliente }: { cliente: Cliente }) {
                 Editar datos
               </Boton>
             )}
-            {esDueno && (
+            {esDueno && conFiado && (
               <Boton
                 variante="suave"
                 tamano="chico"
@@ -409,7 +418,7 @@ function Ficha({ cliente }: { cliente: Cliente }) {
                 Crédito
               </Boton>
             )}
-            {esDueno && (
+            {esDueno && conFiado && (
               <Boton
                 variante="suave"
                 tamano="chico"

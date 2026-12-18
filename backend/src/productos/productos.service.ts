@@ -16,7 +16,7 @@ import type {
 } from './productos.schemas.js';
 import { nuevoIdPublico } from '../comun/id-publico.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
-import { bloquearComercio } from '../pedidos/estado-pedido.js';
+import { APAGADA, funcionesConBloqueo } from '../comercios/funciones.js';
 import { ESTADOS_ABIERTOS } from '../pedidos/reglas-pedidos.js';
 import {
   olvidarStockPorCambioDeMedida,
@@ -26,6 +26,10 @@ import {
   aRespuestaProducto as aRespuesta,
   CAMPOS_PRODUCTO,
 } from './respuesta-producto.js';
+
+/** 400 al cargar un producto sin costo, si el comercio usa costos. */
+const FALTA_EL_COSTO =
+  'Falta el costo: cargá cuánto te cuesta, así la app calcula la ganancia.';
 
 /**
  * Lista de precios del comercio, con el stock de cada producto. Los
@@ -60,6 +64,14 @@ export class ProductosService {
     datos: CrearProducto,
   ): Promise<ProductoRespuesta> {
     return this.prisma.$transaction(async (tx) => {
+      const funciones = await funcionesConBloqueo(tx, comercioId);
+      if (esPorPeso(datos.medida) && !funciones.vendePorPeso) {
+        throw new ConflictException(APAGADA.peso);
+      }
+      // El costo se pide solo a quien usa "Costo y ganancia".
+      if (datos.costo === undefined && funciones.usaCosto) {
+        throw new BadRequestException(FALTA_EL_COSTO);
+      }
       const fila = await tx.producto.create({
         data: {
           idPublico: nuevoIdPublico(),
@@ -121,8 +133,12 @@ export class ProductosService {
   ): Promise<ProductoRespuesta> {
     return this.prisma.$transaction(async (tx) => {
       // Cambiar la medida espera a las ventas y los pedidos en curso (que
-      // toman el comercio primero): ninguno queda a medio camino.
-      if (datos.medida !== undefined) await bloquearComercio(tx, comercioId);
+      // toman el comercio primero): ninguno queda a medio camino. También
+      // reactivar, que puede devolver a la venta algo que va por peso.
+      const funciones =
+        datos.medida !== undefined || datos.activo === true
+          ? await funcionesConBloqueo(tx, comercioId)
+          : null;
       const fila = await tx.producto.findFirst({
         where: { id: productoId, comercioId },
         select: CAMPOS_PRODUCTO,
@@ -149,8 +165,22 @@ export class ProductosService {
       const exceso = excesoDeStock(datos.stockMinimo ?? 0, medida);
       if (exceso) throw new BadRequestException(exceso);
       const cambiaLaMedida = !seMidenIgual(medida, actual.medida);
+      // Con la venta por peso apagada, no vuelve a venderse nada por kilo.
+      if (
+        funciones &&
+        !funciones.vendePorPeso &&
+        esPorPeso(medida) &&
+        (datos.activo ?? actual.activo)
+      ) {
+        throw new ConflictException(APAGADA.peso);
+      }
       if (cambiaLaMedida) {
-        await this.exigirQuePuedaCambiarDeMedida(tx, productoId, datos);
+        await this.exigirQuePuedaCambiarDeMedida(
+          tx,
+          productoId,
+          datos,
+          funciones?.usaCosto ?? true,
+        );
         await olvidarStockPorCambioDeMedida(tx, {
           comercioId,
           productoId,
@@ -174,6 +204,11 @@ export class ProductosService {
         data: {
           ...cambios.despues,
           ...(conPromedio ? { costoPromedio: datos.costo } : {}),
+          // Sin costo nuevo (quien no usa costos), el de antes no sirve:
+          // era de cada uno, o del kilo.
+          ...(cambiaLaMedida && datos.costo === undefined
+            ? { costo: null, costoPromedio: null }
+            : {}),
           // El cambio de medida borró el mínimo de antes: vale el que llega,
           // aunque el número sea el mismo (5 unidades no son 5 gramos).
           ...(cambiaLaMedida ? { stockMinimo: datos.stockMinimo ?? null } : {}),
@@ -204,8 +239,16 @@ export class ProductosService {
     tx: Prisma.TransactionClient,
     productoId: number,
     datos: ModificarProducto,
+    pideCosto: boolean,
   ): Promise<void> {
-    if (datos.precio === undefined || datos.costo === undefined) {
+    if (datos.precio === undefined) {
+      throw new BadRequestException(
+        pideCosto
+          ? 'Al cambiar cómo se vende hay que cargar de nuevo el precio y el costo'
+          : 'Al cambiar cómo se vende hay que cargar de nuevo el precio',
+      );
+    }
+    if (pideCosto && datos.costo === undefined) {
       throw new BadRequestException(
         'Al cambiar cómo se vende hay que cargar de nuevo el precio y el costo',
       );

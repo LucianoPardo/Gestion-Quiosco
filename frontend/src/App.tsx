@@ -5,6 +5,7 @@ import { ErrorDePantalla, Raiz } from './diseno/Raiz';
 import { NoEncontrada } from './paginas/NoEncontrada';
 import {
   ConComercio,
+  ConFuncion,
   ConPermiso,
   ConSesion,
   SoloDueno,
@@ -115,36 +116,56 @@ const rutas = createBrowserRouter([
                     ],
                   },
                   {
-                    // Lista + ficha del cliente elegido (ruta hija).
-                    path: 'clientes',
-                    ...pantalla(
-                      'Clientes',
-                      () => import('./paginas/clientes/Clientes'),
+                    // Sin fiado, los clientes hacen falta para los pedidos.
+                    element: (
+                      <ConFuncion alguna={['usaFiado', 'recibePedidos']} />
                     ),
                     children: [
                       {
-                        index: true,
+                        // Lista + ficha del cliente elegido (ruta hija).
+                        path: 'clientes',
                         ...pantalla(
-                          'SinClienteElegido',
+                          'Clientes',
                           () => import('./paginas/clientes/Clientes'),
                         ),
-                      },
-                      {
-                        // El código al azar del cliente (ver Codigo en api/tipos.ts).
-                        path: ':clienteRef',
-                        ...pantalla(
-                          'FichaCliente',
-                          () => import('./paginas/clientes/FichaCliente'),
-                        ),
+                        children: [
+                          {
+                            index: true,
+                            ...pantalla(
+                              'SinClienteElegido',
+                              () => import('./paginas/clientes/Clientes'),
+                            ),
+                          },
+                          {
+                            // El código al azar del cliente (ver Codigo en api/tipos.ts).
+                            path: ':clienteRef',
+                            ...pantalla(
+                              'FichaCliente',
+                              () => import('./paginas/clientes/FichaCliente'),
+                            ),
+                          },
+                        ],
                       },
                     ],
                   },
                   {
-                    path: 'clientes/:clienteRef/libreta',
-                    ...pantalla(
-                      'Libreta',
-                      () => import('./paginas/clientes/Libreta'),
-                    ),
+                    element: <ConFuncion todas={['usaFiado']} />,
+                    children: [
+                      {
+                        path: 'clientes/:clienteRef/libreta',
+                        ...pantalla(
+                          'Libreta',
+                          () => import('./paginas/clientes/Libreta'),
+                        ),
+                      },
+                      {
+                        path: 'pagos',
+                        ...pantalla(
+                          'PagosYCuentas',
+                          () => import('./paginas/pagos/PagosYCuentas'),
+                        ),
+                      },
+                    ],
                   },
                   {
                     path: 'productos',
@@ -159,41 +180,48 @@ const rutas = createBrowserRouter([
                     element: <ConPermiso permiso="gestionarProductos" />,
                     children: [
                       {
-                        path: 'productos/compras',
-                        ...pantalla(
-                          'Compras',
-                          () => import('./paginas/productos/Compras'),
-                        ),
+                        element: <ConFuncion todas={['usaStock']} />,
+                        children: [
+                          {
+                            path: 'productos/compras',
+                            ...pantalla(
+                              'Compras',
+                              () => import('./paginas/productos/Compras'),
+                            ),
+                          },
+                          {
+                            path: 'productos/compras/nueva',
+                            ...pantalla(
+                              'CargarCompra',
+                              () => import('./paginas/productos/CargarCompra'),
+                            ),
+                          },
+                          {
+                            path: 'productos/proveedores',
+                            ...pantalla(
+                              'Proveedores',
+                              () => import('./paginas/productos/Proveedores'),
+                            ),
+                          },
+                        ],
                       },
                       {
-                        path: 'productos/compras/nueva',
-                        ...pantalla(
-                          'CargarCompra',
-                          () => import('./paginas/productos/CargarCompra'),
+                        // El valor de la mercadería sale del stock y del costo.
+                        element: (
+                          <ConFuncion todas={['usaStock', 'usaCosto']} />
                         ),
-                      },
-                      {
-                        path: 'productos/proveedores',
-                        ...pantalla(
-                          'Proveedores',
-                          () => import('./paginas/productos/Proveedores'),
-                        ),
-                      },
-                      {
-                        path: 'productos/numeros',
-                        ...pantalla(
-                          'NumerosInventario',
-                          () => import('./paginas/productos/NumerosInventario'),
-                        ),
+                        children: [
+                          {
+                            path: 'productos/numeros',
+                            ...pantalla(
+                              'NumerosInventario',
+                              () =>
+                                import('./paginas/productos/NumerosInventario'),
+                            ),
+                          },
+                        ],
                       },
                     ],
-                  },
-                  {
-                    path: 'pagos',
-                    ...pantalla(
-                      'PagosYCuentas',
-                      () => import('./paginas/pagos/PagosYCuentas'),
-                    ),
                   },
                   {
                     path: 'historial',

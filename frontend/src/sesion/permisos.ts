@@ -1,4 +1,5 @@
 import type { Permisos } from '../api/tipos';
+import type { ClaveFuncion } from '../utiles/funciones';
 
 /** Cada permiso del empleado, con su nombre corto y qué le deja hacer. */
 export const PERMISOS: ReadonlyArray<
@@ -18,3 +19,11 @@ export const PERMISOS: ReadonlyArray<
     'Agregar y editar clientes, y darles el código para su panel.',
   ],
 ];
+
+/** Los permisos que tienen sentido con lo que usa el comercio. */
+export function permisosQueSeUsan(usa: (funcion: ClaveFuncion) => boolean) {
+  // Sin fiado no hay pagos que cobrar.
+  return PERMISOS.filter(
+    ([permiso]) => permiso !== 'cobrar' || usa('usaFiado'),
+  );
+}

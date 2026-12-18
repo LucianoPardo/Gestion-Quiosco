@@ -37,7 +37,7 @@ import estilos from './Pagos.module.css';
  * Historial.
  */
 export function PagosYCuentas() {
-  const { comercio, puede } = useComercio();
+  const { comercio, puede, usa } = useComercio();
   const [cliente, setCliente] = useState<Cliente | null>(null);
   /** A quién se le está por mandar el aviso de deuda por WhatsApp. */
   const [avisarA, setAvisarA] = useState<Cliente | null>(null);
@@ -156,7 +156,7 @@ export function PagosYCuentas() {
                 <span className={estilos.saldoDeudor}>{pesos(c.saldo)}</span>
                 {puedeCobrar && (
                   <span className={estilos.accionesDeudor}>
-                    {c.aceptaWhatsapp && (
+                    {usa('usaWhatsapp') && c.aceptaWhatsapp && (
                       <Boton
                         variante="suave"
                         tamano="chico"

@@ -30,7 +30,7 @@ export function FormularioCliente({
   alCerrar: () => void;
   alGuardar?: (cliente: Cliente) => void;
 }) {
-  const { comercio, esDueno } = useComercio();
+  const { comercio, esDueno, usa } = useComercio();
   const avisar = useAvisos();
   const refrescar = useRefrescar();
   const [datos, setDatos] = useState<Record<CampoTexto, string>>({
@@ -145,21 +145,24 @@ export function FormularioCliente({
             error={porCampo.direccion}
           />
         </div>
-        <label className={formularios.llave}>
-          <input
-            type="checkbox"
-            checked={aceptaWhatsapp}
-            onChange={(e) => setAceptaWhatsapp(e.target.checked)}
-          />
-          <span className={formularios.textoLlave}>
-            Acepta avisos por WhatsApp
-            <span className={formularios.detalleLlave}>
-              {aceptaWhatsapp
-                ? 'Le pueden llegar avisos de deuda y comprobantes a ese teléfono. Necesita el código de área.'
-                : 'No se le manda ningún mensaje. Marcalo solo si el cliente lo aceptó.'}
+        {/* Sin los avisos por WhatsApp prendidos, no se pregunta. */}
+        {usa('usaWhatsapp') && (
+          <label className={formularios.llave}>
+            <input
+              type="checkbox"
+              checked={aceptaWhatsapp}
+              onChange={(e) => setAceptaWhatsapp(e.target.checked)}
+            />
+            <span className={formularios.textoLlave}>
+              Acepta avisos por WhatsApp
+              <span className={formularios.detalleLlave}>
+                {aceptaWhatsapp
+                  ? 'Le pueden llegar avisos de deuda y comprobantes a ese teléfono. Necesita el código de área.'
+                  : 'No se le manda ningún mensaje. Marcalo solo si el cliente lo aceptó.'}
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+        )}
         <label className={formularios.areaTexto}>
           Notas (opcional)
           <textarea
@@ -169,7 +172,7 @@ export function FormularioCliente({
             onChange={cambiar('notas')}
           />
         </label>
-        {!cliente && esDueno && (
+        {!cliente && esDueno && usa('usaFiado') && (
           <Campo
             etiqueta="Deuda que ya tenía en la libreta (opcional)"
             placeholder="Ej.: 12.500"

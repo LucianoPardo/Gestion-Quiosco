@@ -9,7 +9,8 @@ import {
   type Pagina,
 } from '../comun/paginacion.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
-import { bloquearComercio, cambiarEstado } from './estado-pedido.js';
+import { bloquearComercio } from '../comun/bloqueo-comercio.js';
+import { cambiarEstado } from './estado-pedido.js';
 import { ESTADOS_ABIERTOS } from './reglas-pedidos.js';
 import { pesarRenglones } from './renglones-pedido.js';
 import { aPedidoDelComercio, CAMPOS_PEDIDO } from './respuesta-pedido.js';

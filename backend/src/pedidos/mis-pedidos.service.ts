@@ -12,7 +12,8 @@ import { nuevoIdPublico } from '../comun/id-publico.js';
 import { siguienteNumeroDePedido } from '../comun/numeracion.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { leerCredito } from '../credito/estado-credito.js';
-import { bloquearComercio, cambiarEstado } from './estado-pedido.js';
+import { bloquearComercio } from '../comun/bloqueo-comercio.js';
+import { cambiarEstado } from './estado-pedido.js';
 import {
   cantidadParaPedir,
   cuantoOcupa,
@@ -27,6 +28,7 @@ import {
   type RenglonDePedido,
 } from './renglones-pedido.js';
 import { aMiPedido, CAMPOS_PEDIDO } from './respuesta-pedido.js';
+import { APAGADA } from '../comercios/funciones.js';
 import type {
   CatalogoParaPedir,
   CrearPedido,
@@ -42,6 +44,10 @@ interface Ficha {
   id: number;
   /** El comercio los recibe y el cliente no está dado de baja. */
   recibePedidos: boolean;
+  /** Si el comercio fía: si no, solo se paga al retirar. */
+  usaFiado: boolean;
+  /** Si lleva el stock: si no, no se sabe si hay y no se revisa. */
+  usaStock: boolean;
 }
 
 /**
@@ -88,17 +94,23 @@ export class MisPedidosService {
         nombre: producto.nombre,
         medida: producto.medida,
         precio: formatearImporte(producto.precio),
+        // Sin el stock a la vista, no se sabe si hay: se puede pedir.
         disponible:
+          !ficha.usaStock ||
           cantidadParaPedir(
             producto.stock,
             encargadas.get(producto.id) ?? 0,
           ) !== 0,
       })),
-      fiado: {
-        puede: fiado.puede,
-        disponible:
-          fiado.disponible === null ? null : formatearImporte(fiado.disponible),
-      },
+      fiado: ficha.usaFiado
+        ? {
+            puede: fiado.puede,
+            disponible:
+              fiado.disponible === null
+                ? null
+                : formatearImporte(fiado.disponible),
+          }
+        : null,
     };
   }
 
@@ -160,8 +172,11 @@ export class MisPedidosService {
         comercioId,
         datos.items,
       );
-      await exigirQueHaya(tx, comercioId, renglones);
+      if (ficha.usaStock) await exigirQueHaya(tx, comercioId, renglones);
       if (!total.equals(datos.total)) throw cambioElPrecio();
+      if (datos.tipo === 'CREDITO' && !ficha.usaFiado) {
+        throw new ConflictException(APAGADA.fiadoEnPedido);
+      }
       if (datos.tipo === 'CREDITO') {
         const { evaluacion } = await leerCredito(tx, comercioId, ficha.id);
         const motivo = motivoParaNoPedirFiado(
@@ -244,7 +259,9 @@ export class MisPedidosService {
       select: {
         id: true,
         activo: true,
-        comercio: { select: { recibePedidos: true } },
+        comercio: {
+          select: { recibePedidos: true, usaFiado: true, usaStock: true },
+        },
       },
     });
     if (!ficha) {
@@ -253,6 +270,8 @@ export class MisPedidosService {
     return {
       id: ficha.id,
       recibePedidos: ficha.activo && ficha.comercio.recibePedidos,
+      usaFiado: ficha.comercio.usaFiado,
+      usaStock: ficha.comercio.usaStock,
     };
   }
 

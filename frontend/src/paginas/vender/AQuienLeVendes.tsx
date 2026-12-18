@@ -43,7 +43,7 @@ export function AQuienLeVendes({
   /** Sin esto no se puede cambiar (un pedido es de quien lo hizo). */
   alCambiar?: () => void;
 }) {
-  const { puede } = useComercio();
+  const { puede, usa } = useComercio();
   const [agregando, setAgregando] = useState(false);
 
   return (
@@ -114,12 +114,15 @@ export function AQuienLeVendes({
           <Avatar nombre={cliente.nombre} foto={cliente.foto} tamano={48} />
           <span className={estilos.datosElegido}>
             <strong>{cliente.nombre}</strong>
-            <small>
-              {aCentavos(cliente.saldo) > 0
-                ? `Debe ${pesos(cliente.saldo)}`
-                : 'Está al día'}
-            </small>
-            {credito && (
+            {/* La deuda y el crédito, solo si el comercio fía. */}
+            {usa('usaFiado') && (
+              <small>
+                {aCentavos(cliente.saldo) > 0
+                  ? `Debe ${pesos(cliente.saldo)}`
+                  : 'Está al día'}
+              </small>
+            )}
+            {usa('usaFiado') && credito && (
               <small
                 className={
                   credito.puedeFiar ? estilos.puedeFiar : estilos.noPuedeFiar

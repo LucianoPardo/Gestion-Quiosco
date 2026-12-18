@@ -32,9 +32,9 @@ export const crearProductoSchema = z
       example: '1200.00',
     }),
     /** Lo que le cuesta al comercio: con eso se calcula la ganancia. */
-    costo: importePositivoSchema.meta({
+    costo: importePositivoSchema.optional().meta({
       description:
-        'Lo que le cuesta al comercio cada unidad (o el kilo). Obligatorio: con el costo, la app calcula la ganancia.',
+        'Lo que le cuesta al comercio cada unidad (o el kilo). Obligatorio si el comercio usa "Costo y ganancia" (400 si falta); si no, opcional.',
       example: '800.00',
     }),
     /** Sin este campo, el producto queda "sin contar" hasta que se cuente. */
