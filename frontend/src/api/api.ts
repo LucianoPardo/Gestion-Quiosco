@@ -29,6 +29,7 @@ import type {
   FiltroPagos,
   FiltroPedidos,
   FiltroVentas,
+  ImpedimentosFunciones,
   Inventario,
   InventarioDelMes,
   MensajeWhatsapp,
@@ -425,6 +426,11 @@ export const api = {
       pedir<Comercio>('PATCH', `/comercios/${comercioId}`, {
         cuerpo: cambios,
       }),
+    impedimentos: (comercioId: Codigo) =>
+      pedir<ImpedimentosFunciones>(
+        'GET',
+        `/comercios/${comercioId}/impedimentos`,
+      ),
   },
 
   empleados: {

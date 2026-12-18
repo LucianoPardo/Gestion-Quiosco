@@ -717,6 +717,12 @@ export interface Comercio {
   metodoCosto: MetodoCosto;
   /** Si los clientes pueden mandar pedidos desde su panel. */
   recibePedidos: boolean;
+  /** Las otras funciones que usa (ver utiles/funciones.ts). */
+  usaFiado: boolean;
+  usaStock: boolean;
+  usaCosto: boolean;
+  usaWhatsapp: boolean;
+  vendePorPeso: boolean;
   creadoEn: string;
 }
 
@@ -725,6 +731,17 @@ export interface CambiosComercio {
   direccion?: string | null;
   metodoCosto?: MetodoCosto;
   recibePedidos?: boolean;
+  usaFiado?: boolean;
+  usaStock?: boolean;
+  usaCosto?: boolean;
+  usaWhatsapp?: boolean;
+  vendePorPeso?: boolean;
+}
+
+/** Por qué hoy no se puede apagar el fiado o la venta por peso (null: se puede). */
+export interface ImpedimentosFunciones {
+  usaFiado: string | null;
+  vendePorPeso: string | null;
 }
 
 // ---------------------------------------------------------------------
