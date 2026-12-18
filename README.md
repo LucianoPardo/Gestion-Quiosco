@@ -2,15 +2,15 @@
 
 **Sistema web de gestión comercial para quioscos y almacenes de barrio**, pensado
 para reemplazar la libreta de fiado y centralizar las operaciones del comercio:
-ventas, cuentas de clientes con control de crédito (límite de deuda y fecha
-para pagar), pagos, inventario, compras a proveedores y pedidos de los clientes
-para pasar a buscar.
+ventas (también de lo que se pesa, como el pan o el fiambre), cuentas de
+clientes con control de crédito (límite de deuda y fecha para pagar), pagos,
+inventario, compras a proveedores y pedidos de los clientes para pasar a buscar.
 
 Es un proyecto académico individual desarrollado de forma incremental. Comenzó
 como un MVP para administrar ventas al contado y fiadas, y evolucionó hasta
 incorporar notificaciones por WhatsApp, seguimiento de costos y ganancias,
-control de stock, gestión de compras, reportes para el contador y pedidos de
-los clientes.
+control de stock, gestión de compras, reportes para el contador, pedidos de
+los clientes y venta por peso.
 
 La aplicación contempla tres perfiles —dueño, empleado y cliente— y permite
 que una misma persona utilice una cuenta en distintos comercios, manteniendo
@@ -44,6 +44,26 @@ los datos y movimientos de cada negocio aislados.
   &nbsp;&nbsp;&nbsp;
   <img src="docs/capturas/celular-cliente.png" width="260" alt="Vista del cliente en el celular: cuánto debe en cada comercio y si puede comprar fiado">
   <br><sub>En el celular: el panel del dueño y lo que ve el cliente</sub>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/capturas/pedidos.png" alt="Pedidos de los clientes para pasar a buscar: un pedido con alfajores, yerba, 300 g de jamón y 5 panes, con el total más lo que se pese">
+      <br><sub>Los pedidos de los clientes, para preparar</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/capturas/pesar-pedido.png" alt="Ventana para pesar el pedido: se copia el importe que marca la balanza de cada cosa y se ve el total confirmado">
+      <br><sub>Pesar el pedido copiando lo que marca la balanza</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/capturas/celular-pedir-peso.png" width="260" alt="El cliente pide medio kilo de pan desde el celular y ve que son unos $1.400">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/capturas/celular-pedido-listo.png" width="260" alt="El pedido listo para retirar en el celular del cliente: lo que pesó cada cosa, lo que había pedido y el total confirmado">
+  <br><sub>El cliente pide por peso y ve el total justo cuando su pedido está listo</sub>
 </p>
 
 ## Qué se puede hacer
@@ -97,7 +117,8 @@ Lo nuevo de la versión 3:
 - **Contar y ajustar**, desde el botón "Stock" de cada producto: un conteo, o
   lo que se rompió, se venció o falta, con una nota. Cada movimiento queda
   anotado con quién lo hizo y cuándo, como en un libro de caja: el stock nunca
-  se cambia sin dejar rastro.
+  se cambia sin dejar rastro. Lo que aparece de más al contar vale lo que
+  costaba ese día, así los números de un mes cerrado no cambian después.
 - **Avisos de "Queda poco" y "Sin stock"** en la lista de productos y al
   vender, y en Inicio una tarjeta **"Para reponer"**.
 - Se puede vender aunque figure sin stock, porque el dato del sistema a veces
@@ -158,7 +179,7 @@ descuento, el stock quedaría mal.
 Llevar lo que se le debe a cada proveedor (la cuenta corriente) queda para más
 adelante.
 
-Lo más nuevo, los **pedidos para pasar a buscar**:
+Lo nuevo de la versión 4. Primero, los **pedidos para pasar a buscar**:
 
 - **El dueño decide si los recibe**, en Configuración → Recibir pedidos. Viene
   apagado. Si lo apaga, no entran pedidos nuevos y los que estaban en curso se
