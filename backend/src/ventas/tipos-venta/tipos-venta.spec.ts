@@ -13,6 +13,7 @@ import { leerCredito } from '../../credito/estado-credito.js';
 import { evaluarCredito } from '../../credito/evaluar-credito.js';
 import { VentaAlContado } from './venta-al-contado.js';
 import { VentaACredito } from './venta-a-credito.js';
+import { APAGADA, exigirFuncion } from '../../comercios/funciones.js';
 
 // Las estrategias se prueban sin base: se reemplazan las funciones que la
 // leen por respuestas fijas.
@@ -22,6 +23,11 @@ vi.mock('../../clientes/bloqueo-cliente.js', () => ({
 }));
 vi.mock('../../clientes/saldos.js', () => ({ saldoDeCliente: vi.fn() }));
 vi.mock('../../credito/estado-credito.js', () => ({ leerCredito: vi.fn() }));
+// El interruptor del fiado: por defecto, prendido (no frena nada).
+vi.mock('../../comercios/funciones.js', async (original) => ({
+  ...(await original<typeof import('../../comercios/funciones.js')>()),
+  exigirFuncion: vi.fn(),
+}));
 
 const $ = (valor: string) => new Prisma.Decimal(valor);
 const tx = {} as Prisma.TransactionClient;
@@ -105,6 +111,26 @@ describe('VentaAlContado', () => {
 
 describe('VentaACredito', () => {
   const estrategia = new VentaACredito();
+
+  it('con el fiado apagado no se fía, y ni se mira al cliente', async () => {
+    vi.mocked(exigirFuncion).mockRejectedValue(
+      new ConflictException(APAGADA.fiadoEnVenta),
+    );
+    await expect(
+      estrategia.validarRegistro(tx, {
+        comercioId: 1,
+        clienteId: 2,
+        total: $('500'),
+      }),
+    ).rejects.toThrow(APAGADA.fiadoEnVenta);
+    expect(exigirFuncion).toHaveBeenCalledWith(
+      tx,
+      1,
+      'usaFiado',
+      APAGADA.fiadoEnVenta,
+    );
+    expect(bloquearCliente).not.toHaveBeenCalled();
+  });
 
   it('sin cliente no se puede fiar', async () => {
     await expect(

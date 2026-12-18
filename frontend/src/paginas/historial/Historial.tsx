@@ -53,9 +53,13 @@ const SIN_FILTROS: Filtros = {
  * rápida es el Dashboard). Desde el detalle se anula o se corrige.
  */
 export function Historial() {
+  const { usa } = useComercio();
+  // Sin fiado no hay pagos que buscar (los de antes siguen guardados).
+  const conFiado = usa('usaFiado');
   const [parametros, setParametros] = useSearchParams();
   const ver = parametros.get('ver');
-  const vista: Vista = ver === 'pagos' || ver === 'mes' ? ver : 'ventas';
+  const vista: Vista =
+    (ver === 'pagos' && conFiado) || ver === 'mes' ? ver : 'ventas';
   const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS);
   const [pagina, setPagina] = useState(1);
 
@@ -80,7 +84,11 @@ export function Historial() {
       <Encabezado
         icono={History}
         titulo="Historial"
-        bajada="Buscá ventas y pagos anteriores"
+        bajada={
+          conFiado
+            ? 'Buscá ventas y pagos anteriores'
+            : 'Buscá ventas anteriores'
+        }
       />
 
       <div className={estilos.pestanas} role="tablist" aria-label="Qué buscar">
@@ -90,18 +98,20 @@ export function Historial() {
             ['pagos', 'Pagos'],
             ['mes', 'Resumen del mes'],
           ] as const
-        ).map(([valor, texto]) => (
-          <button
-            key={valor}
-            type="button"
-            role="tab"
-            aria-selected={vista === valor}
-            className={`${estilos.pestana} ${vista === valor ? estilos.pestanaActiva : ''}`}
-            onClick={() => cambiarVista(valor)}
-          >
-            {texto}
-          </button>
-        ))}
+        )
+          .filter(([valor]) => valor !== 'pagos' || conFiado)
+          .map(([valor, texto]) => (
+            <button
+              key={valor}
+              type="button"
+              role="tab"
+              aria-selected={vista === valor}
+              className={`${estilos.pestana} ${vista === valor ? estilos.pestanaActiva : ''}`}
+              onClick={() => cambiarVista(valor)}
+            >
+              {texto}
+            </button>
+          ))}
       </div>
 
       {vista === 'mes' && <ResumenDelMes />}
@@ -134,16 +144,18 @@ export function Historial() {
             />
           </div>
           {vista === 'ventas' ? (
-            <Desplegable
-              etiqueta="Contado o fiado"
-              valor={filtros.tipo}
-              alCambiar={(tipo) => filtrar({ tipo })}
-              opciones={[
-                ['TODOS', 'Contado y fiado'],
-                ['CONTADO', 'Contado'],
-                ['CREDITO', 'Fiado'],
-              ]}
-            />
+            conFiado && (
+              <Desplegable
+                etiqueta="Contado o fiado"
+                valor={filtros.tipo}
+                alCambiar={(tipo) => filtrar({ tipo })}
+                opciones={[
+                  ['TODOS', 'Contado y fiado'],
+                  ['CONTADO', 'Contado'],
+                  ['CREDITO', 'Fiado'],
+                ]}
+              />
+            )
           ) : (
             <Desplegable
               etiqueta="Medio de pago"

@@ -29,7 +29,9 @@ export function SelectorCliente({
   /** Solo fichas que todavía no tienen una cuenta vinculada. */
   soloSinCuenta?: boolean;
 }) {
-  const { comercio } = useComercio();
+  const { comercio, usa } = useComercio();
+  // La deuda, solo si el comercio fía.
+  const conFiado = usa('usaFiado');
   const [texto, setTexto] = useState('');
   const buscar = useDemora(texto.trim());
 
@@ -50,7 +52,9 @@ export function SelectorCliente({
         <Avatar nombre={cliente.nombre} foto={cliente.foto} tamano={44} />
         <div className={estilos.datosCliente}>
           <p className={estilos.nombreCliente}>{cliente.nombre}</p>
-          <p className={estilos.saldoCliente}>Debe {pesos(cliente.saldo)}</p>
+          {conFiado && (
+            <p className={estilos.saldoCliente}>Debe {pesos(cliente.saldo)}</p>
+          )}
         </div>
         <button
           type="button"
@@ -93,7 +97,11 @@ export function SelectorCliente({
               >
                 <Avatar nombre={c.nombre} foto={c.foto} tamano={34} />
                 <span className={estilos.nombreResultado}>{c.nombre}</span>
-                <span className={estilos.saldoResultado}>{pesos(c.saldo)}</span>
+                {conFiado && (
+                  <span className={estilos.saldoResultado}>
+                    {pesos(c.saldo)}
+                  </span>
+                )}
               </button>
             </li>
           ))}

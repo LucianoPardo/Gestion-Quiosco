@@ -25,6 +25,8 @@ export interface ComercioDelCliente {
   comercio: { id: string; nombre: string };
   /** Lo que debe hoy en ese comercio. */
   saldo: string;
+  /** Si el comercio fía: si no, no hay cuenta que mostrar ni fiado. */
+  usaFiado: boolean;
   puedeFiar: boolean;
   /** Por qué no puede fiar; null si puede. */
   motivo: string | null;

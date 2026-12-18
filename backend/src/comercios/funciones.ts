@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { saldosDeClientes } from '../clientes/saldos.js';
 import { importeEnPesos } from '../comun/dinero.js';
@@ -27,6 +27,75 @@ export const CLAVES_FUNCIONES = [
   'recibePedidos',
   'vendePorPeso',
 ] as const satisfies ReadonlyArray<keyof Funciones>;
+
+/** Para leerlas con Prisma: `select: CAMPOS_FUNCIONES`. */
+export const CAMPOS_FUNCIONES = {
+  usaFiado: true,
+  usaStock: true,
+  usaCosto: true,
+  usaWhatsapp: true,
+  recibePedidos: true,
+  vendePorPeso: true,
+} as const satisfies Record<keyof Funciones, true>;
+
+/** Lo que responde la API cuando se usa algo que el dueño apagó (409). */
+export const APAGADA = {
+  fiadoEnVenta:
+    'El fiado está apagado en este comercio: la venta tiene que ser al contado. El dueño lo puede prender en Configuración.',
+  fiado:
+    'El fiado está apagado en este comercio. El dueño lo puede prender en Configuración.',
+  fiadoEnPedido: 'Este comercio no fía por ahora: elegí pagar al retirar.',
+  whatsapp:
+    'Los avisos por WhatsApp están apagados en este comercio. El dueño los puede prender en Configuración.',
+  peso: 'La venta por peso está apagada en este comercio. El dueño la puede prender en Configuración.',
+} as const;
+
+interface FilaFunciones {
+  usa_fiado: unknown;
+  usa_stock: unknown;
+  usa_costo: unknown;
+  usa_whatsapp: unknown;
+  recibe_pedidos: unknown;
+  vende_por_peso: unknown;
+}
+
+/** MySQL devuelve los BOOLEAN como 0 y 1 (a veces como bigint). */
+const prendida = (valor: unknown) => Boolean(Number(valor));
+
+/**
+ * Las funciones del comercio, tomando su fila hasta que termine la
+ * transacción (SELECT ... FOR UPDATE, ver bloqueo-comercio.ts). Se leen
+ * así, y no con un SELECT común, para ver siempre la última versión: si
+ * el dueño la está apagando justo ahora, esto espera y ve el cambio.
+ */
+export async function funcionesConBloqueo(
+  db: Prisma.TransactionClient,
+  comercioId: number,
+): Promise<Funciones> {
+  const [fila] = await db.$queryRaw<FilaFunciones[]>`
+    SELECT usa_fiado, usa_stock, usa_costo, usa_whatsapp, recibe_pedidos, vende_por_peso
+    FROM comercios WHERE id = ${comercioId} FOR UPDATE`;
+  if (!fila) throw new NotFoundException('No existe ese comercio');
+  return {
+    usaFiado: prendida(fila.usa_fiado),
+    usaStock: prendida(fila.usa_stock),
+    usaCosto: prendida(fila.usa_costo),
+    usaWhatsapp: prendida(fila.usa_whatsapp),
+    recibePedidos: prendida(fila.recibe_pedidos),
+    vendePorPeso: prendida(fila.vende_por_peso),
+  };
+}
+
+/** 409 con `mensaje` si esa función está apagada en el comercio. */
+export async function exigirFuncion(
+  db: Prisma.TransactionClient,
+  comercioId: number,
+  clave: keyof Funciones,
+  mensaje: string,
+): Promise<void> {
+  const funciones = await funcionesConBloqueo(db, comercioId);
+  if (!funciones[clave]) throw new ConflictException(mensaje);
+}
 
 /**
  * Lo que hoy impide apagar una función, en palabras para el dueño; null si

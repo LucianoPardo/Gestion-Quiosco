@@ -71,14 +71,19 @@ export function MisComercios() {
                       <span className={estilos.nombreComercio}>
                         {c.comercio.nombre}
                       </span>
-                      <span className={debe ? estilos.debe : estilos.alDia}>
-                        {debe ? `Debés ${pesos(c.saldo)}` : 'Estás al día'}
-                      </span>
-                      <span className={estilos.estadoFiado}>
-                        {c.puedeFiar
-                          ? 'Podés comprar fiado'
-                          : (c.motivo ?? 'Comprás al contado')}
-                      </span>
+                      {/* La deuda, solo donde el comercio fía. */}
+                      {c.usaFiado && (
+                        <>
+                          <span className={debe ? estilos.debe : estilos.alDia}>
+                            {debe ? `Debés ${pesos(c.saldo)}` : 'Estás al día'}
+                          </span>
+                          <span className={estilos.estadoFiado}>
+                            {c.puedeFiar
+                              ? 'Podés comprar fiado'
+                              : (c.motivo ?? 'Comprás al contado')}
+                          </span>
+                        </>
+                      )}
                       {c.recibePedidos && (
                         <span className={estilos.recibePedidos}>
                           <ShoppingBasket size={16} aria-hidden /> Podés hacer

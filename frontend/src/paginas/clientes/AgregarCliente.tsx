@@ -108,7 +108,7 @@ function ConCodigo({
   alAgregar: (cliente: Cliente) => void;
   alVolver: () => void;
 }) {
-  const { comercio, esDueno } = useComercio();
+  const { comercio, esDueno, usa } = useComercio();
   const avisar = useAvisos();
   const refrescar = useRefrescar();
   const [codigo, setCodigo] = useState('');
@@ -306,7 +306,8 @@ function ConCodigo({
             )}
           </div>
         ) : (
-          esDueno && (
+          esDueno &&
+          usa('usaFiado') && (
             <Campo
               etiqueta="Deuda que ya tenía en la libreta (opcional)"
               placeholder="Ej.: 12.500"

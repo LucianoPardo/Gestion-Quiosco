@@ -17,6 +17,7 @@ import type {
   Registro,
   RegistroCliente,
 } from './auth.schemas.js';
+import { CAMPOS_FUNCIONES, type Funciones } from '../comercios/funciones.js';
 
 export interface ComercioDelUsuario {
   /** El código del comercio (lo que va en las direcciones). */
@@ -24,6 +25,8 @@ export interface ComercioDelUsuario {
   nombre: string;
   rol: RolMiembro;
   permisos: MapaPermisos;
+  /** Qué funciones usa: la app muestra solo esas (ver funciones.ts). */
+  funciones: Funciones;
 }
 
 export interface PerfilUsuario {
@@ -248,7 +251,9 @@ export class AuthService {
             puedeAnular: true,
             puedeGestionarProductos: true,
             puedeGestionarClientes: true,
-            comercio: { select: { idPublico: true, nombre: true } },
+            comercio: {
+              select: { idPublico: true, nombre: true, ...CAMPOS_FUNCIONES },
+            },
           },
         },
         fichasCliente: {
@@ -267,12 +272,16 @@ export class AuthService {
       email: usuario.email,
       debeCambiarPassword: usuario.debeCambiarPassword,
       foto: rutaFoto(usuario.idPublico, usuario.foto),
-      comercios: usuario.membresias.map((m) => ({
-        id: m.comercio.idPublico,
-        nombre: m.comercio.nombre,
-        rol: m.rol,
-        permisos: permisosDe(m),
-      })),
+      comercios: usuario.membresias.map((m) => {
+        const { idPublico, nombre, ...funciones } = m.comercio;
+        return {
+          id: idPublico,
+          nombre,
+          rol: m.rol,
+          permisos: permisosDe(m),
+          funciones,
+        };
+      }),
       cuentasCliente: usuario.fichasCliente.map((f) => ({
         comercioId: f.comercio.idPublico,
         nombre: f.comercio.nombre,

@@ -16,6 +16,7 @@ import { pesos } from '../../utiles/formato';
 import {
   filtrarClientes,
   OPCIONES_FILTRO,
+  OPCIONES_SIN_FIADO,
   type FiltroClientes,
 } from './filtro-clientes';
 import { AgregarCliente } from './AgregarCliente';
@@ -48,7 +49,9 @@ export function Clientes() {
 }
 
 function ListaClientes() {
-  const { comercio, puede } = useComercio();
+  const { comercio, puede, usa } = useComercio();
+  // Sin fiado no hay deudas que mostrar ni por las que filtrar.
+  const conFiado = usa('usaFiado');
   const navegar = useNavigate();
   const [texto, setTexto] = useState('');
   const [filtro, setFiltro] = useState<FiltroClientes>('activos');
@@ -80,7 +83,7 @@ function ListaClientes() {
           etiqueta="Filtrar clientes"
           valor={filtro}
           alCambiar={setFiltro}
-          opciones={OPCIONES_FILTRO}
+          opciones={conFiado ? OPCIONES_FILTRO : OPCIONES_SIN_FIADO}
         />
       </div>
 
@@ -115,10 +118,12 @@ function ListaClientes() {
                   {c.activo ? 'Activo' : 'Inactivo'}
                 </Insignia>
               </span>
-              <span className={estilos.saldoItem}>
-                <strong>{pesos(c.saldo)}</strong>
-                <small>Saldo pendiente</small>
-              </span>
+              {conFiado && (
+                <span className={estilos.saldoItem}>
+                  <strong>{pesos(c.saldo)}</strong>
+                  <small>Saldo pendiente</small>
+                </span>
+              )}
               <ChevronRight size={20} aria-hidden className={estilos.flecha} />
             </NavLink>
           </li>

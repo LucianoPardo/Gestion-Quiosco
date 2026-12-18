@@ -209,7 +209,7 @@ export function motivoParaNoMandar(
     return `Ya no queda "${agotado.producto.nombre}": sacalo para mandar el pedido.`;
   }
   if (tipo === 'CREDITO') {
-    if (!fiado.puede) return 'Por ahora no podés pedir fiado.';
+    if (!fiado?.puede) return 'Por ahora no podés pedir fiado.';
     if (
       fiado.disponible !== null &&
       totalElegido(renglones) > aCentavos(fiado.disponible)

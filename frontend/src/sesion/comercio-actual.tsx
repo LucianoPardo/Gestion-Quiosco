@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Codigo, ComercioDelUsuario, Permisos } from '../api/tipos';
+import type { ClaveFuncion } from '../utiles/funciones';
 import { CLAVE_COMERCIO_GUARDADO as CLAVE_GUARDADA } from './consultas';
 
 interface ComercioActual {
@@ -10,6 +11,11 @@ interface ComercioActual {
   elegir: (comercioId: Codigo) => void;
   /** ¿Puede hacer esto en el comercio actual? El dueño puede todo. */
   puede: (permiso: keyof Permisos) => boolean;
+  /**
+   * ¿El comercio usa esta función? Lo que el dueño apagó en Configuración
+   * no se muestra (no se borra: vuelve al prenderlo).
+   */
+  usa: (funcion: ClaveFuncion) => boolean;
   esDueno: boolean;
 }
 
@@ -58,6 +64,7 @@ export function ProveedorComercio({
       setElegido(comercioId);
     },
     puede: (permiso) => comercio.permisos[permiso],
+    usa: (funcion) => comercio.funciones[funcion],
     esDueno: comercio.rol === 'DUENO',
   };
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

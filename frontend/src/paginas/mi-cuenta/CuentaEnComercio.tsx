@@ -42,6 +42,14 @@ export function CuentaEnComercio() {
     placeholderData: (anterior) => anterior,
   });
   const nombreComercio = suyo?.nombre;
+  // Si el comercio no fía, no se le muestra la deuda ni el crédito. Sale
+  // de la lista de sus comercios (la misma que el inicio).
+  const comercios = useQuery({
+    queryKey: ['miCuenta', 'comercios'],
+    queryFn: () => api.miCuenta.comercios(),
+  });
+  const fia =
+    comercios.data?.find((c) => c.comercio.id === id)?.usaFiado === true;
 
   if (!suyo) {
     return (
@@ -70,34 +78,36 @@ export function CuentaEnComercio() {
 
       {cuenta.data && credito && (
         <>
-          <div className={estilos.resumen}>
-            <section
-              className={`${estilos.saldo} ${debe ? '' : estilos.saldoAlDia}`}
-              aria-label="Lo que debés"
-            >
-              <span>{debe ? 'Debés' : 'Estás al día'}</span>
-              <strong>{pesos(cuenta.data.saldo)}</strong>
-            </section>
-            <section className={estilos.credito} aria-label="Tu crédito">
-              <p
-                className={
-                  credito.puedeFiar ? estilos.creditoBien : estilos.creditoMal
-                }
+          {fia && (
+            <div className={estilos.resumen}>
+              <section
+                className={`${estilos.saldo} ${debe ? '' : estilos.saldoAlDia}`}
+                aria-label="Lo que debés"
               >
-                {credito.puedeFiar ? (
-                  <CircleCheck size={18} aria-hidden />
-                ) : (
-                  <TriangleAlert size={18} aria-hidden />
-                )}
-                {credito.texto}
-              </p>
-              {credito.detalles.map((detalle) => (
-                <p key={detalle} className={estilos.detalleCredito}>
-                  {detalle}
+                <span>{debe ? 'Debés' : 'Estás al día'}</span>
+                <strong>{pesos(cuenta.data.saldo)}</strong>
+              </section>
+              <section className={estilos.credito} aria-label="Tu crédito">
+                <p
+                  className={
+                    credito.puedeFiar ? estilos.creditoBien : estilos.creditoMal
+                  }
+                >
+                  {credito.puedeFiar ? (
+                    <CircleCheck size={18} aria-hidden />
+                  ) : (
+                    <TriangleAlert size={18} aria-hidden />
+                  )}
+                  {credito.texto}
                 </p>
-              ))}
-            </section>
-          </div>
+                {credito.detalles.map((detalle) => (
+                  <p key={detalle} className={estilos.detalleCredito}>
+                    {detalle}
+                  </p>
+                ))}
+              </section>
+            </div>
+          )}
 
           <TusPedidos comercioId={id} alAbrirCompra={setCompraAbierta} />
 

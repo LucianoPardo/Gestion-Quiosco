@@ -42,7 +42,7 @@ export function TarjetaPedido({
   alPesar: () => void;
   alRechazar: () => void;
 }) {
-  const { comercio } = useComercio();
+  const { comercio, usa } = useComercio();
   const { cliente } = pedido;
   const listo = pedido.estado === 'LISTO';
   const marcarListo = useMarcarListo(pedido);
@@ -83,7 +83,7 @@ export function TarjetaPedido({
                     <TriangleAlert size={14} aria-hidden /> {falta}
                   </small>
                 ) : (
-                  <small>{detalleDe(item)}</small>
+                  <small>{detalleDe(item, usa('usaStock'))}</small>
                 )}
               </span>
               <span className={faltaPesar(item) ? estilos.sinPesar : ''}>
@@ -143,11 +143,14 @@ export function TarjetaPedido({
   );
 }
 
-/** "Pidió 5 · Tenés 3,4 kg": lo que haya para decir de un renglón. */
-function detalleDe(item: RenglonPedidoDelComercio): string {
+/**
+ * "Pidió 5 · Tenés 3,4 kg": lo que haya para decir de un renglón. Lo que
+ * queda, solo si el comercio usa el stock.
+ */
+function detalleDe(item: RenglonPedidoDelComercio, conStock: boolean): string {
   const partes: string[] = [];
   if (item.pesado !== null) partes.push(`Pidió ${loPedido(item)}`);
-  if (item.quedan !== null) {
+  if (conStock && item.quedan !== null) {
     partes.push(`Tenés ${cantidadCorta(item.quedan, item.medida)}`);
   }
   return partes.join(' · ');

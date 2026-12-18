@@ -108,6 +108,7 @@ export class MiCuentaService {
             idPublico: true,
             nombre: true,
             recibePedidos: true,
+            usaFiado: true,
           },
         },
       },
@@ -125,8 +126,10 @@ export class MiCuentaService {
             nombre: ficha.comercio.nombre,
           },
           saldo: formatearImporte(saldo),
-          puedeFiar: evaluacion.puedeFiar,
-          motivo: evaluacion.motivo,
+          // Si el comercio no fía, no se le ofrece (y sin deuda, no debe).
+          usaFiado: ficha.comercio.usaFiado,
+          puedeFiar: ficha.comercio.usaFiado && evaluacion.puedeFiar,
+          motivo: ficha.comercio.usaFiado ? evaluacion.motivo : null,
           recibePedidos: ficha.activo && ficha.comercio.recibePedidos,
         };
       }),

@@ -39,7 +39,7 @@ export function FormularioCobro({
   alCobrar?: (pago: PagoRegistrado) => void;
   alCancelar?: () => void;
 }) {
-  const { comercio } = useComercio();
+  const { comercio, usa } = useComercio();
   const avisar = useAvisos();
   const refrescar = useRefrescar();
   const [monto, setMonto] = useState('');
@@ -58,8 +58,10 @@ export function FormularioCobro({
       }),
     onSuccess: (pago) => {
       const sigueDebiendo = aCentavos(pago.saldoRestante) > 0;
-      // Si aceptó avisos, la app le manda sola el comprobante por WhatsApp.
-      const comprobante = cliente.aceptaWhatsapp
+      // Si aceptó avisos (y están prendidos), la app le manda sola el
+      // comprobante por WhatsApp.
+      const conComprobante = usa('usaWhatsapp') && cliente.aceptaWhatsapp;
+      const comprobante = conComprobante
         ? ' Se le manda el comprobante por WhatsApp.'
         : '';
       avisar(
@@ -70,7 +72,7 @@ export function FormularioCobro({
       );
       refrescar('clientes', 'cuenta', 'credito', 'pagos', 'resumen');
       // El comprobante sale aparte, un momento después del cobro.
-      if (cliente.aceptaWhatsapp) {
+      if (conComprobante) {
         setTimeout(() => refrescar('whatsapp'), ESPERA_COMPROBANTE_MS);
       }
       alCobrar?.(pago);

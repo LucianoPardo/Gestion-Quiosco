@@ -43,6 +43,8 @@ export interface ComercioDelUsuario {
   nombre: string;
   rol: Rol;
   permisos: Permisos;
+  /** Qué funciones usa el comercio: la app muestra solo esas. */
+  funciones: FuncionesComercio;
 }
 
 export interface Perfil {
@@ -109,6 +111,8 @@ export interface ComercioDelCliente {
   comercio: { id: Codigo; nombre: string };
   /** Lo que debe hoy en ese comercio. */
   saldo: string;
+  /** Si el comercio fía: si no, no hay cuenta ni fiado que mostrar. */
+  usaFiado: boolean;
   puedeFiar: boolean;
   /** Por qué no puede fiar; null si puede. */
   motivo: string | null;
@@ -143,8 +147,11 @@ export interface ProductoParaPedir {
 /** Lo que hace falta para armar un pedido en un comercio. */
 export interface CatalogoParaPedir {
   productos: ProductoParaPedir[];
-  /** Hasta cuánto puede pedir fiado; `disponible` null = sin límite. */
-  fiado: { puede: boolean; disponible: string | null };
+  /**
+   * Hasta cuánto puede pedir fiado; `disponible` null = sin límite. null:
+   * el comercio no fía (apagó el fiado), solo se paga al retirar.
+   */
+  fiado: { puede: boolean; disponible: string | null } | null;
 }
 
 /**
@@ -505,8 +512,11 @@ export interface NuevoProducto {
   nombre: string;
   medida: Medida;
   precio: string;
-  /** Obligatorio: con el costo se calcula la ganancia. */
-  costo: string;
+  /**
+   * Con el costo se calcula la ganancia: obligatorio si el comercio usa
+   * "Costo y ganancia"; si no, opcional.
+   */
+  costo?: string;
   /** Unidades o gramos que hay ahora; sin esto queda "sin contar". */
   stock?: number;
   stockMinimo?: number | null;
@@ -725,6 +735,17 @@ export interface Comercio {
   vendePorPeso: boolean;
   creadoEn: string;
 }
+
+/** Las funciones que el comercio eligió usar (ver utiles/funciones.ts). */
+export type FuncionesComercio = Pick<
+  Comercio,
+  | 'usaFiado'
+  | 'usaWhatsapp'
+  | 'usaStock'
+  | 'usaCosto'
+  | 'vendePorPeso'
+  | 'recibePedidos'
+>;
 
 export interface CambiosComercio {
   nombre?: string;

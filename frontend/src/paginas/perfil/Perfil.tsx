@@ -25,7 +25,7 @@ import { Campo } from '../../componentes/Campo';
 import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
 import { Encabezado } from '../../diseno/Encabezado';
-import { PERMISOS } from '../../sesion/permisos';
+import { permisosQueSeUsan } from '../../sesion/permisos';
 import { useGuardarPerfil, usePerfil } from '../../sesion/sesion';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import { VentanaCambiarPassword } from '../acceso/VentanaCambiarPassword';
@@ -203,27 +203,29 @@ function LoQuePodes({ comercio }: { comercio: ComercioDelUsuario }) {
       ) : (
         <>
           <ul className={estilos.permisos}>
-            {PERMISOS.map(([permiso, nombre, detalle]) => {
-              const tiene = comercio.permisos[permiso];
-              const Icono = tiene ? CircleCheck : CircleX;
-              return (
-                <li
-                  key={permiso}
-                  className={tiene ? estilos.tiene : estilos.noTiene}
-                >
-                  <Icono size={20} aria-hidden />
-                  <span>
-                    <strong>
-                      {nombre}
-                      <span className="solo-lector">
-                        {tiene ? ': podés' : ': no podés'}
-                      </span>
-                    </strong>
-                    <small>{detalle}</small>
-                  </span>
-                </li>
-              );
-            })}
+            {permisosQueSeUsan((f) => comercio.funciones[f]).map(
+              ([permiso, nombre, detalle]) => {
+                const tiene = comercio.permisos[permiso];
+                const Icono = tiene ? CircleCheck : CircleX;
+                return (
+                  <li
+                    key={permiso}
+                    className={tiene ? estilos.tiene : estilos.noTiene}
+                  >
+                    <Icono size={20} aria-hidden />
+                    <span>
+                      <strong>
+                        {nombre}
+                        <span className="solo-lector">
+                          {tiene ? ': podés' : ': no podés'}
+                        </span>
+                      </strong>
+                      <small>{detalle}</small>
+                    </span>
+                  </li>
+                );
+              },
+            )}
           </ul>
           <p className={formularios.ayuda}>
             Si necesitás otro permiso, pedíselo al dueño.

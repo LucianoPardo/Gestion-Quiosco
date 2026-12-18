@@ -9,6 +9,7 @@ import { bloquearCliente } from '../../clientes/bloqueo-cliente.js';
 import { saldoDeCliente } from '../../clientes/saldos.js';
 import { leerCredito } from '../../credito/estado-credito.js';
 import { motivoParaNoFiar } from '../../credito/evaluar-credito.js';
+import { APAGADA, exigirFuncion } from '../../comercios/funciones.js';
 import {
   exigirClienteActivo,
   type TipoDeVenta,
@@ -31,6 +32,8 @@ export class VentaACredito implements TipoDeVenta {
     tx: Prisma.TransactionClient,
     venta: VentaNueva,
   ): Promise<void> {
+    // Si el dueño apagó el fiado, solo al contado.
+    await exigirFuncion(tx, venta.comercioId, 'usaFiado', APAGADA.fiadoEnVenta);
     if (venta.clienteId === null) {
       throw new BadRequestException(
         'Para vender fiado hay que indicar el cliente',

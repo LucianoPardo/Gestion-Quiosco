@@ -195,6 +195,7 @@ export interface ProductoParaPedir {
 /** Lo que hace falta para armar un pedido en UN comercio. */
 export interface CatalogoParaPedir {
   productos: ProductoParaPedir[];
+  /** null: el comercio no fía (apagó el fiado); solo se paga al retirar. */
   fiado: {
     puede: boolean;
     /**
@@ -202,7 +203,7 @@ export interface CatalogoParaPedir {
      * sin retirar. null = sin límite.
      */
     disponible: string | null;
-  };
+  } | null;
 }
 
 export interface RenglonPedido {

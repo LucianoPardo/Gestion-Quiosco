@@ -1,12 +1,13 @@
 import type { Prisma } from '../generated/prisma/client.js';
 
 /**
- * Candado sobre la fila del comercio hasta que termina la transacción (un
- * SELECT ... FOR UPDATE, como el de bloqueo-cliente.ts).
- *
- * Las ventas, los pagos y los pedidos ya toman esa fila al pedir su número
- * (numeracion.ts). Con este candado, apagar una función y registrar algo
- * que la usa no se cruzan: uno espera a que termine el otro.
+ * Toma el comercio hasta que termine la transacción (un SELECT ... FOR
+ * UPDATE, como el de bloqueo-cliente.ts). Las ventas, los pagos y los
+ * pedidos ya toman esa fila al pedir su número (numeracion.ts); lo que no
+ * pide número (cambiar un pedido o cómo se vende un producto, prender o
+ * apagar una función) la toma con esto, primero que nada. Así siempre se
+ * espera en el mismo orden, dos operaciones nunca se quedan esperando una
+ * a la otra, y apagar una función no se cruza con algo que la usa.
  */
 export async function bloquearComercio(
   tx: Prisma.TransactionClient,

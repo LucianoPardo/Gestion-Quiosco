@@ -102,7 +102,11 @@ function Formulario({
   alCancelar: () => void;
   alCorregir: (nueva: VentaDetalle) => void;
 }) {
-  const { comercio } = useComercio();
+  const { comercio, usa } = useComercio();
+  // Sin fiado, la venta queda al contado. Si era fiada (de antes de
+  // apagarlo), se muestra la opción para poder pasarla a contado.
+  const conFiado = usa('usaFiado');
+  const verComoPago = conFiado || venta.tipo === 'CREDITO';
   const avisar = useAvisos();
   const refrescar = useRefrescar();
   const [renglones, despachar] = useReducer(carritoReducer, null, () =>
@@ -157,6 +161,9 @@ function Formulario({
   if (renglones.length === 0) impedimento = 'La venta tiene que tener algo.';
   else if (tipo === 'CREDITO' && !cliente)
     impedimento = 'Para fiar, elegí un cliente.';
+  else if (tipo === 'CREDITO' && !conFiado)
+    impedimento =
+      'El fiado está apagado en este comercio: pasala a contado para corregirla.';
 
   const porCampo =
     corregir.error instanceof ErrorApi ? corregir.error.porCampo : {};
@@ -174,30 +181,32 @@ function Formulario({
             }}
             placeholder="Cliente (vacío = consumidor final)"
           />
-          <div
-            className={vender.modalidad}
-            role="radiogroup"
-            aria-label="Cómo pagó"
-          >
-            {(
-              [
-                ['CONTADO', 'Contado'],
-                ['CREDITO', 'Fiado'],
-              ] as const
-            ).map(([valor, texto]) => (
-              <button
-                key={valor}
-                type="button"
-                role="radio"
-                aria-checked={tipo === valor}
-                className={`${vender.opcion} ${tipo === valor ? vender.opcionActiva : ''}`}
-                onClick={() => setTipo(valor)}
-                disabled={valor === 'CREDITO' && !cliente}
-              >
-                {texto}
-              </button>
-            ))}
-          </div>
+          {verComoPago && (
+            <div
+              className={vender.modalidad}
+              role="radiogroup"
+              aria-label="Cómo pagó"
+            >
+              {(
+                [
+                  ['CONTADO', 'Contado'],
+                  ['CREDITO', 'Fiado'],
+                ] as const
+              ).map(([valor, texto]) => (
+                <button
+                  key={valor}
+                  type="button"
+                  role="radio"
+                  aria-checked={tipo === valor}
+                  className={`${vender.opcion} ${tipo === valor ? vender.opcionActiva : ''}`}
+                  onClick={() => setTipo(valor)}
+                  disabled={valor === 'CREDITO' && (!cliente || !conFiado)}
+                >
+                  {texto}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className={estilos.agregarProducto}>
             <Buscador

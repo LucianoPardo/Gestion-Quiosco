@@ -40,7 +40,8 @@
 
 .cifras {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* --columnas: cuántas cifras hay (sin fiado o sin costos son menos). */
+  grid-template-columns: repeat(var(--columnas, 3), minmax(0, 1fr));
   gap: 12px;
 }
 

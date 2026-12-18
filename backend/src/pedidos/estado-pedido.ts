@@ -3,19 +3,6 @@ import type { Prisma } from '../generated/prisma/client.js';
 import type { EstadoPedido } from '../generated/prisma/enums.js';
 import { ESTADOS_ABIERTOS } from './reglas-pedidos.js';
 
-/**
- * Toma el comercio hasta que termine la transacción. Todo lo que cambia un
- * pedido lo hace primero, igual que las ventas (que arrancan pidiendo el
- * número): así siempre se espera en el mismo orden y dos operaciones nunca
- * se quedan esperando una a la otra.
- */
-export async function bloquearComercio(
-  tx: Prisma.TransactionClient,
-  comercioId: number,
-): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM comercios WHERE id = ${comercioId} FOR UPDATE`;
-}
-
 /** Lo que se le dice a quien llega tarde: el pedido ya cambió. */
 const YA_ESTA: Record<EstadoPedido, string> = {
   PENDIENTE: 'todavía no está preparado',

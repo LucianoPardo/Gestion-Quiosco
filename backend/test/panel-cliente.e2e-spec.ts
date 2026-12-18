@@ -126,6 +126,7 @@ describe('Panel del cliente', () => {
         puedeFiar: true,
         motivo: null,
         recibePedidos: false,
+        usaFiado: true,
       },
     ]);
   });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Crown, Package } from 'lucide-react';
@@ -7,7 +7,7 @@ import type { ResumenDelMes as Resumen, VentasDelDia } from '../../api/tipos';
 import { Cargando } from '../../componentes/Cargando';
 import { MensajeError } from '../../componentes/MensajeError';
 import { useComercio } from '../../sesion/comercio-actual';
-import { fechaCorta, hoyIso, pesos } from '../../utiles/formato';
+import { aCentavos, fechaCorta, hoyIso, pesos } from '../../utiles/formato';
 import { textoCantidad } from '../../utiles/medida';
 import {
   mesAnterior,
@@ -69,32 +69,54 @@ export function ResumenDelMes() {
 }
 
 function Contenido({ resumen }: { resumen: Resumen }) {
+  const { usa } = useComercio();
   const sinCosto = resumen.ganancia.renglonesSinCosto;
+  // Lo fiado y lo cobrado, si el comercio fía o si ese mes hubo (los
+  // datos de antes de apagarlo no se esconden). La ganancia, si usa costos.
+  const verFiado =
+    usa('usaFiado') ||
+    aCentavos(resumen.fiado) > 0 ||
+    aCentavos(resumen.cobrado) > 0;
+  const verGanancia = usa('usaCosto');
+  const ventas = `${resumen.cantidadVentas} ${resumen.cantidadVentas === 1 ? 'venta' : 'ventas'}`;
   return (
     <>
-      <div className={estilos.cifras}>
+      <div
+        className={estilos.cifras}
+        style={
+          {
+            '--columnas': 1 + Number(verFiado) + Number(verGanancia),
+          } as CSSProperties
+        }
+      >
         <Cifra
           titulo="Vendido"
           valor={pesos(resumen.vendido)}
-          detalle={`${resumen.cantidadVentas} ${resumen.cantidadVentas === 1 ? 'venta' : 'ventas'} · ${pesos(resumen.fiado)} fiado`}
-        />
-        <Cifra
-          titulo="Cobrado"
-          valor={pesos(resumen.cobrado)}
-          detalle={`${resumen.cantidadCobros} ${resumen.cantidadCobros === 1 ? 'cobro' : 'cobros'}`}
-        />
-        <Cifra
-          titulo="Ganancia"
-          valor={pesos(resumen.ganancia.total)}
           detalle={
-            sinCosto === 0
-              ? 'Precio de venta − costo'
-              : `Sin contar ${sinCosto} ${sinCosto === 1 ? 'renglón' : 'renglones'} sin costo`
+            verFiado ? `${ventas} · ${pesos(resumen.fiado)} fiado` : ventas
           }
         />
+        {verFiado && (
+          <Cifra
+            titulo="Cobrado"
+            valor={pesos(resumen.cobrado)}
+            detalle={`${resumen.cantidadCobros} ${resumen.cantidadCobros === 1 ? 'cobro' : 'cobros'}`}
+          />
+        )}
+        {verGanancia && (
+          <Cifra
+            titulo="Ganancia"
+            valor={pesos(resumen.ganancia.total)}
+            detalle={
+              sinCosto === 0
+                ? 'Precio de venta − costo'
+                : `Sin contar ${sinCosto} ${sinCosto === 1 ? 'renglón' : 'renglones'} sin costo`
+            }
+          />
+        )}
       </div>
 
-      <GraficoPorDia dias={resumen.porDia} />
+      <GraficoPorDia dias={resumen.porDia} conFiado={verFiado} />
 
       <div className={estilos.rankings}>
         <article className={estilos.ranking}>
@@ -181,7 +203,14 @@ function nombreDelDia(dia: string): string {
  * día aparece arriba; el día de más ventas lleva su importe escrito. Debajo,
  * la misma información como tabla.
  */
-function GraficoPorDia({ dias }: { dias: VentasDelDia[] }) {
+function GraficoPorDia({
+  dias,
+  conFiado,
+}: {
+  dias: VentasDelDia[];
+  /** Si se separa lo de contado y lo fiado. */
+  conFiado: boolean;
+}) {
   const [elegido, setElegido] = useState<number | null>(null);
   const totales = dias.map((d) => Number(d.total));
   const maximo = Math.max(0, ...totales);
@@ -201,7 +230,7 @@ function GraficoPorDia({ dias }: { dias: VentasDelDia[] }) {
         <h3 className={estilos.tituloRanking}>Ventas de cada día</h3>
         <p className={estilos.detalleDia} aria-live="polite">
           {detalle
-            ? `${nombreDelDia(detalle.dia)}: ${pesos(detalle.total)} en ${detalle.cantidad} ${detalle.cantidad === 1 ? 'venta' : 'ventas'} (${pesos(detalle.contado)} contado, ${pesos(detalle.fiado)} fiado)`
+            ? `${nombreDelDia(detalle.dia)}: ${pesos(detalle.total)} en ${detalle.cantidad} ${detalle.cantidad === 1 ? 'venta' : 'ventas'}${conFiado ? ` (${pesos(detalle.contado)} contado, ${pesos(detalle.fiado)} fiado)` : ''}`
             : 'Pasá el mouse o tocá una barra para ver el día.'}
         </p>
       </div>
@@ -265,8 +294,8 @@ function GraficoPorDia({ dias }: { dias: VentasDelDia[] }) {
               <tr>
                 <th scope="col">Día</th>
                 <th scope="col">Ventas</th>
-                <th scope="col">Contado</th>
-                <th scope="col">Fiado</th>
+                {conFiado && <th scope="col">Contado</th>}
+                {conFiado && <th scope="col">Fiado</th>}
                 <th scope="col">Total</th>
               </tr>
             </thead>
@@ -275,8 +304,8 @@ function GraficoPorDia({ dias }: { dias: VentasDelDia[] }) {
                 <tr key={d.dia}>
                   <td>{nombreDelDia(d.dia)}</td>
                   <td>{d.cantidad}</td>
-                  <td>{pesos(d.contado)}</td>
-                  <td>{pesos(d.fiado)}</td>
+                  {conFiado && <td>{pesos(d.contado)}</td>}
+                  {conFiado && <td>{pesos(d.fiado)}</td>}
                   <td>{pesos(d.total)}</td>
                 </tr>
               ))}

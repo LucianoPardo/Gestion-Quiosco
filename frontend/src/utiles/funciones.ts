@@ -7,7 +7,7 @@ import {
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
-import type { Comercio } from '../api/tipos';
+import type { FuncionesComercio } from '../api/tipos';
 
 /**
  * Las funciones que cada comercio elige usar ("Qué usás en tu comercio").
@@ -15,15 +15,8 @@ import type { Comercio } from '../api/tipos';
  * Toggle): la instalación está siempre, y cada dueño prende lo que usa.
  * Apagar una solo la oculta: no se borra ningún dato.
  */
-export type ClaveFuncion =
-  | 'usaFiado'
-  | 'usaWhatsapp'
-  | 'usaStock'
-  | 'usaCosto'
-  | 'vendePorPeso'
-  | 'recibePedidos';
-
-export type Funciones = Pick<Comercio, ClaveFuncion>;
+export type Funciones = FuncionesComercio;
+export type ClaveFuncion = keyof Funciones;
 
 export interface Funcion {
   clave: ClaveFuncion;
@@ -63,8 +56,7 @@ export const FUNCIONES: readonly Funcion[] = [
       'Mandales a tus clientes lo que deben y avisales antes de que venza el plazo.',
     alPrender:
       'Vas a poder mandarles avisos de deuda, y la app recuerda sola los plazos que vencen.',
-    alApagar:
-      'No se mandan más recordatorios y se ocultan los botones de WhatsApp.',
+    alApagar: 'No se mandan más avisos de deuda ni recordatorios de plazo.',
     necesita: 'usaFiado',
   },
   {

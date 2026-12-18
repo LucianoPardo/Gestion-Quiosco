@@ -55,14 +55,17 @@ const SIN_RESULTADOS: Record<FiltroProductos, string> = {
  * da de baja y deja de aparecer al vender.
  */
 export function Productos() {
-  const { comercio, puede } = useComercio();
+  const { comercio, puede, usa } = useComercio();
   const avisar = useAvisos();
   const refrescar = useRefrescar();
   const [texto, setTexto] = useState('');
+  // Lo que el dueño apagó en Configuración no se muestra.
+  const conStock = usa('usaStock');
+  const conCosto = usa('usaCosto');
   // "Para reponer" de Inicio trae ?ver=reponer.
   const [parametros] = useSearchParams();
   const [filtro, setFiltro] = useState<FiltroProductos>(() =>
-    parametros.get('ver') === 'reponer' ? 'reponer' : 'activos',
+    parametros.get('ver') === 'reponer' && conStock ? 'reponer' : 'activos',
   );
   const [editando, setEditando] = useState<Producto | 'nuevo' | null>(null);
   const [viendoStock, setViendoStock] = useState<Producto | null>(null);
@@ -116,12 +119,19 @@ export function Productos() {
             etiqueta="Filtrar productos"
             valor={filtro}
             alCambiar={setFiltro}
-            opciones={[
-              ['activos', 'Activos'],
-              ['reponer', 'Para reponer'],
-              ['sin-contar', 'Sin contar'],
-              ['baja', 'Dados de baja'],
-            ]}
+            opciones={
+              conStock
+                ? [
+                    ['activos', 'Activos'],
+                    ['reponer', 'Para reponer'],
+                    ['sin-contar', 'Sin contar'],
+                    ['baja', 'Dados de baja'],
+                  ]
+                : [
+                    ['activos', 'Activos'],
+                    ['baja', 'Dados de baja'],
+                  ]
+            }
           />
           {puedeGestionar && (
             <Boton icono={Plus} onClick={() => setEditando('nuevo')}>
@@ -157,36 +167,40 @@ export function Productos() {
               <span className={estilos.nombre}>
                 {p.nombre}
                 {/* Solo quien maneja los productos ve el costo. */}
-                {puedeGestionar && p.costo !== null && (
+                {puedeGestionar && conCosto && p.costo !== null && (
                   <small className={estilos.ganancia}>
                     {textoGanancia(p.precio, p.costo, p.medida)}
                   </small>
                 )}
               </span>
               {/* Los cargados antes de que el costo fuera obligatorio. */}
-              {puedeGestionar && p.activo && p.costo === null && (
+              {puedeGestionar && conCosto && p.activo && p.costo === null && (
                 <Insignia variante="atencion">Falta el costo</Insignia>
               )}
               {!p.activo ? (
                 <Insignia variante="neutra">Dado de baja</Insignia>
               ) : (
-                <Insignia variante={VARIANTE_STOCK[estadoStock(p)]}>
-                  {textoStock(p)}
-                </Insignia>
+                conStock && (
+                  <Insignia variante={VARIANTE_STOCK[estadoStock(p)]}>
+                    {textoStock(p)}
+                  </Insignia>
+                )
               )}
               <span className={estilos.precio}>
                 {textoPrecio(p.precio, p.medida)}
               </span>
               <span className={estilos.acciones}>
-                <Boton
-                  variante="fantasma"
-                  tamano="chico"
-                  icono={Boxes}
-                  onClick={() => setViendoStock(p)}
-                  aria-label={`Stock de ${p.nombre}`}
-                >
-                  <span className={estilos.textoAccion}>Stock</span>
-                </Boton>
+                {conStock && (
+                  <Boton
+                    variante="fantasma"
+                    tamano="chico"
+                    icono={Boxes}
+                    onClick={() => setViendoStock(p)}
+                    aria-label={`Stock de ${p.nombre}`}
+                  >
+                    <span className={estilos.textoAccion}>Stock</span>
+                  </Boton>
+                )}
                 {puedeGestionar && (
                   <Boton
                     variante="fantasma"

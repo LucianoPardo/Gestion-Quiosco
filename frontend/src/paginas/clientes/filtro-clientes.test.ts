@@ -1,5 +1,9 @@
 import type { Cliente } from '../../api/tipos';
-import { deudores, filtrarClientes } from './filtro-clientes';
+import {
+  deudores,
+  filtrarClientes,
+  OPCIONES_SIN_FIADO,
+} from './filtro-clientes';
 
 function cliente(
   id: number,
@@ -69,5 +73,14 @@ describe('filtrarClientes', () => {
 describe('deudores', () => {
   it('de mayor a menor deuda, incluidos los dados de baja', () => {
     expect(nombres(deudores(todos))).toEqual(['Lucía Fernández', 'Ana Torres']);
+  });
+});
+
+describe('OPCIONES_SIN_FIADO', () => {
+  it('sin fiado no se filtra por deuda', () => {
+    expect(OPCIONES_SIN_FIADO.map(([valor]) => valor)).toEqual([
+      'activos',
+      'baja',
+    ]);
   });
 });

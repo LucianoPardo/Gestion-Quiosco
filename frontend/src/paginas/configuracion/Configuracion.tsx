@@ -24,7 +24,7 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { CLAVE_PERFIL } from '../../sesion/consultas';
-import { PERMISOS } from '../../sesion/permisos';
+import { permisosQueSeUsan } from '../../sesion/permisos';
 import { AvisosAutomaticos } from './AvisosAutomaticos';
 import { MetodoDeCosto } from './MetodoDeCosto';
 import { FuncionesDelComercio } from './FuncionesDelComercio';
@@ -155,7 +155,7 @@ function DatosComercio({ datos }: { datos: Comercio }) {
 }
 
 function Empleados() {
-  const { comercio } = useComercio();
+  const { comercio, usa } = useComercio();
   const avisar = useAvisos();
   const consultas = useQueryClient();
   const [agregando, setAgregando] = useState(false);
@@ -202,8 +202,9 @@ function Empleados() {
         </Boton>
       </div>
       <p className={formularios.ayuda}>
-        Elegí qué puede hacer cada uno. El crédito de los clientes y la deuda de
-        la libreta los manejás solo vos.
+        Elegí qué puede hacer cada uno.
+        {usa('usaFiado') &&
+          ' El crédito de los clientes y la deuda de la libreta los manejás solo vos.'}
       </p>
 
       {empleados.isPending && <Cargando />}
@@ -250,7 +251,7 @@ function Empleados() {
 
               {empleado.activo && (
                 <div className={estilos.permisos}>
-                  {PERMISOS.map(([permiso, nombre, detalle]) => (
+                  {permisosQueSeUsan(usa).map(([permiso, nombre, detalle]) => (
                     <label
                       key={permiso}
                       className={estilos.permiso}

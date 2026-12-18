@@ -38,13 +38,15 @@ import {
 import { textoDePendientes } from '../../utiles/pedidos';
 import { textoStock, VARIANTE_STOCK, estadoStock } from '../../utiles/stock';
 import { useResumenPedidos } from '../pedidos/useResumenPedidos';
-import { TIPS } from './tips';
+import { tipsPara } from './tips';
 import estilos from './Dashboard.module.css';
 
 /** Panel de gestión (Figma: "Panel de gestión"). */
 export function Dashboard() {
   const { data: perfil } = usePerfil();
-  const { comercio, puede } = useComercio();
+  const { comercio, puede, usa } = useComercio();
+  // Lo apagado en Configuración no se muestra.
+  const conFiado = usa('usaFiado');
   const resumen = useQuery({
     queryKey: ['resumen', comercio.id],
     queryFn: () => api.resumen(comercio.id),
@@ -80,29 +82,40 @@ export function Dashboard() {
             valor={pesos(resumen.data.ventasHoy.total)}
             cambio={porcentaje(resumen.data.ventasHoy.variacion, true)}
             color="durazno"
-            extra={textoGananciaHoy(resumen.data.gananciaHoy)}
+            extra={
+              usa('usaCosto')
+                ? textoGananciaHoy(resumen.data.gananciaHoy)
+                : null
+            }
           />
-          <Indicador
-            icono={CircleDollarSign}
-            titulo="Deuda pendiente"
-            valor={pesos(resumen.data.deudaPendiente.total)}
-            cambio={porcentaje(resumen.data.deudaPendiente.variacion, false)}
-            color="salvia"
-          />
-          <Indicador
-            icono={Users}
-            titulo="Clientes con deuda"
-            valor={String(resumen.data.clientesConDeuda.cantidad)}
-            cambio={diferencia(resumen.data.clientesConDeuda.diferencia)}
-            color="durazno"
-          />
-          <Indicador
-            icono={CircleCheck}
-            titulo="Pagos recibidos hoy"
-            valor={pesos(resumen.data.pagosHoy.total)}
-            cambio={porcentaje(resumen.data.pagosHoy.variacion, true)}
-            color="salvia"
-          />
+          {conFiado && (
+            <>
+              <Indicador
+                icono={CircleDollarSign}
+                titulo="Deuda pendiente"
+                valor={pesos(resumen.data.deudaPendiente.total)}
+                cambio={porcentaje(
+                  resumen.data.deudaPendiente.variacion,
+                  false,
+                )}
+                color="salvia"
+              />
+              <Indicador
+                icono={Users}
+                titulo="Clientes con deuda"
+                valor={String(resumen.data.clientesConDeuda.cantidad)}
+                cambio={diferencia(resumen.data.clientesConDeuda.diferencia)}
+                color="durazno"
+              />
+              <Indicador
+                icono={CircleCheck}
+                titulo="Pagos recibidos hoy"
+                valor={pesos(resumen.data.pagosHoy.total)}
+                cambio={porcentaje(resumen.data.pagosHoy.variacion, true)}
+                color="salvia"
+              />
+            </>
+          )}
         </section>
       )}
 
@@ -121,16 +134,18 @@ export function Dashboard() {
                 <ShoppingCart size={26} aria-hidden />+ Registrar venta
               </Link>
             )}
-            {puede('cobrar') && (
+            {conFiado && puede('cobrar') && (
               <Link to="/panel/pagos" className={estilos.accion}>
                 <CreditCard size={26} aria-hidden />
                 Registrar pago
               </Link>
             )}
-            <Link to="/panel/clientes" className={estilos.accion}>
-              <Users size={26} aria-hidden />
-              Clientes
-            </Link>
+            {(conFiado || usa('recibePedidos')) && (
+              <Link to="/panel/clientes" className={estilos.accion}>
+                <Users size={26} aria-hidden />
+                Clientes
+              </Link>
+            )}
             <Link to="/panel/productos" className={estilos.accion}>
               <Package size={26} aria-hidden />
               Productos
@@ -157,7 +172,11 @@ export function Dashboard() {
           </div>
           {resumen.data &&
             (resumen.data.movimientosRecientes.length === 0 ? (
-              <p className={estilos.vacio}>Todavía no hay ventas ni pagos.</p>
+              <p className={estilos.vacio}>
+                {conFiado
+                  ? 'Todavía no hay ventas ni pagos.'
+                  : 'Todavía no hay ventas.'}
+              </p>
             ) : (
               <ul className={estilos.movimientos}>
                 {resumen.data.movimientosRecientes.map((m) => (
@@ -168,9 +187,11 @@ export function Dashboard() {
         </section>
       </div>
 
-      {resumen.data && resumen.data.paraReponer.total > 0 && (
-        <ParaReponer {...resumen.data.paraReponer} />
-      )}
+      {usa('usaStock') &&
+        resumen.data &&
+        resumen.data.paraReponer.total > 0 && (
+          <ParaReponer {...resumen.data.paraReponer} />
+        )}
 
       <TipDelDia />
     </>
@@ -396,20 +417,24 @@ function ParaReponer({ productos, total }: Resumen['paraReponer']) {
 }
 
 function TipDelDia() {
+  const { usa } = useComercio();
+  // Solo los consejos de lo que el comercio usa.
+  const tips = tipsPara(usa);
   // Un tip distinto cada día; "Ver más consejos" pasa al siguiente.
   const diaDelAnio = Math.floor(Date.now() / 86_400_000);
-  const [indice, setIndice] = useState(diaDelAnio % TIPS.length);
+  const [paso, setPaso] = useState(0);
+  const indice = (diaDelAnio + paso) % tips.length;
   return (
     <aside className={estilos.tip}>
       <Lightbulb size={44} className={estilos.iconoTip} aria-hidden />
       <div className={estilos.textoTip}>
         <h2 className={estilos.tituloTip}>Tip del día:</h2>
-        <p>{TIPS[indice]}</p>
+        <p>{tips[indice]}</p>
       </div>
       <button
         type="button"
         className={clasesBoton('secundario', 'chico')}
-        onClick={() => setIndice((i) => (i + 1) % TIPS.length)}
+        onClick={() => setPaso((p) => p + 1)}
       >
         Ver más consejos <ArrowRight size={16} aria-hidden />
       </button>
