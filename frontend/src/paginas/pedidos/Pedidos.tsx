@@ -10,11 +10,12 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Paginador } from '../../componentes/Paginador';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
-import { cuandoFue, pesos } from '../../utiles/formato';
-import { ESTADO_PARA_COMERCIO, resumenDeRenglones } from '../../utiles/pedidos';
+import { cuandoFue } from '../../utiles/formato';
+import { ESTADO_PARA_COMERCIO, resumenDelPedido } from '../../utiles/pedidos';
 import { DetalleVenta } from '../historial/DetalleVenta';
 import { TarjetaPedido } from './TarjetaPedido';
 import { useResumenPedidos } from './useResumenPedidos';
+import { VentanaPesar } from './VentanaPesar';
 import { VentanaRechazar } from './VentanaRechazar';
 import historial from '../historial/Historial.module.css';
 import estilos from './Pedidos.module.css';
@@ -34,6 +35,7 @@ export function Pedidos() {
     parametros.get('ver') === 'anteriores' ? 'CERRADOS' : 'ABIERTOS';
   const [pagina, setPagina] = useState(1);
   const [rechazando, setRechazando] = useState<PedidoDelComercio | null>(null);
+  const [pesando, setPesando] = useState<PedidoDelComercio | null>(null);
   const [ventaAbierta, setVentaAbierta] = useState<Codigo | null>(null);
 
   const resumen = useResumenPedidos();
@@ -122,11 +124,13 @@ export function Pedidos() {
               <Grupo
                 titulo="Para preparar"
                 pedidos={lista.filter((p) => p.estado === 'PENDIENTE')}
+                alPesar={setPesando}
                 alRechazar={setRechazando}
               />
               <Grupo
                 titulo="Listos para retirar"
                 pedidos={lista.filter((p) => p.estado === 'LISTO')}
+                alPesar={setPesando}
                 alRechazar={setRechazando}
               />
             </>
@@ -158,6 +162,9 @@ export function Pedidos() {
         <Paginador {...pedidos.data} alCambiar={setPagina} />
       )}
 
+      {pesando && (
+        <VentanaPesar pedido={pesando} alCerrar={() => setPesando(null)} />
+      )}
       {rechazando && (
         <VentanaRechazar
           pedido={rechazando}
@@ -179,10 +186,12 @@ export function Pedidos() {
 function Grupo({
   titulo,
   pedidos,
+  alPesar,
   alRechazar,
 }: {
   titulo: string;
   pedidos: PedidoDelComercio[];
+  alPesar: (pedido: PedidoDelComercio) => void;
   alRechazar: (pedido: PedidoDelComercio) => void;
 }) {
   if (pedidos.length === 0) return null;
@@ -196,6 +205,7 @@ function Grupo({
           <TarjetaPedido
             key={pedido.id}
             pedido={pedido}
+            alPesar={() => alPesar(pedido)}
             alRechazar={() => alRechazar(pedido)}
           />
         ))}
@@ -221,9 +231,7 @@ function PedidoCerrado({
         </strong>
         <Insignia variante={variante}>{texto}</Insignia>
       </div>
-      <p>
-        {resumenDeRenglones(pedido.items)} · {pesos(pedido.total)}
-      </p>
+      <p>{resumenDelPedido(pedido)}</p>
       <p className={estilos.dato}>
         {cuandoFue(pedido.cerradoEn ?? pedido.creadoEn)}
         {pedido.cerradoPor &&

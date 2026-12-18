@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
+import type { Medida } from '../generated/prisma/enums.js';
 
 /**
  * Las tandas de mercadería de cada producto: lo que entró junto y al
@@ -7,6 +8,11 @@ import type { Prisma } from '../generated/prisma/client.js';
  * Las salidas sacan siempre de la tanda más vieja (PEPS), con cualquier
  * método de costo: así se sabe qué queda de cada compra y cuánto tarda
  * en venderse.
+ *
+ * Las cantidades van en la medida del producto: unidades, o gramos si se
+ * vende por peso (y entonces el costo de la tanda es el del kilo). Todas
+ * las tandas abiertas de un producto se miden igual: si cambia de medida,
+ * las que tenía se cierran.
  *
  * La regla que se mantiene: lo que queda en las tandas de un producto
  * suma su stock (o 0, si el stock está en negativo o sin contar).
@@ -57,6 +63,7 @@ export interface ProductoTomado {
   id: number;
   comercioId: number;
   nombre: string;
+  medida: Medida;
   stock: number | null;
   costo: Prisma.Decimal | null;
   costoPromedio: Prisma.Decimal | null;
@@ -86,6 +93,7 @@ export async function tomarProducto(
       id: true,
       comercioId: true,
       nombre: true,
+      medida: true,
       stock: true,
       costo: true,
       costoPromedio: true,

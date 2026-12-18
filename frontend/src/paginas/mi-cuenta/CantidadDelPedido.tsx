@@ -1,7 +1,12 @@
-import { Minus, Plus, Trash2 } from 'lucide-react';
+import { Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Boton } from '../../componentes/Boton';
-import { MAXIMO_POR_PRODUCTO } from '../../utiles/pedidos';
+import {
+  MAXIMO_POR_PRODUCTO,
+  textoCuanto,
+  type Cuanto,
+} from '../../utiles/pedidos';
 import vender from '../vender/RegistrarVenta.module.css';
+import estilos from './HacerPedido.module.css';
 
 /**
  * Cuántos lleva de un producto: "Agregar" si no lo eligió; si no, los
@@ -17,17 +22,7 @@ export function CantidadDelPedido({
   alCambiar: (cantidad: number) => void;
 }) {
   if (cantidad === 0) {
-    return (
-      <Boton
-        variante="secundario"
-        tamano="chico"
-        icono={Plus}
-        onClick={() => alCambiar(1)}
-        aria-label={`Agregar ${nombre}`}
-      >
-        Agregar
-      </Boton>
-    );
+    return <Agregar nombre={nombre} alTocar={() => alCambiar(1)} />;
   }
   return (
     <div className={vender.cantidad}>
@@ -62,5 +57,60 @@ export function CantidadDelPedido({
         <Plus size={18} />
       </button>
     </div>
+  );
+}
+
+/**
+ * Lo mismo para algo que va por peso: no se suma de a uno, se dice cuánto
+ * ("500 g", "5 unidades") en una ventana aparte.
+ */
+export function CuantoPorPeso({
+  nombre,
+  cuanto,
+  alElegir,
+  alQuitar,
+}: {
+  nombre: string;
+  /** undefined = todavía no lo eligió. */
+  cuanto: Cuanto | undefined;
+  /** Abre la ventana para decir (o cambiar) cuánto. */
+  alElegir: () => void;
+  alQuitar: () => void;
+}) {
+  if (!cuanto) return <Agregar nombre={nombre} alTocar={alElegir} />;
+  return (
+    <div className={vender.cantidad}>
+      <button
+        type="button"
+        className={vender.botonIcono}
+        onClick={alQuitar}
+        aria-label={`Quitar ${nombre}`}
+      >
+        <Trash2 size={18} />
+      </button>
+      <span className={estilos.cuanto}>{textoCuanto(cuanto)}</span>
+      <button
+        type="button"
+        className={vender.botonIcono}
+        onClick={alElegir}
+        aria-label={`Cambiar cuánto de ${nombre}`}
+      >
+        <Pencil size={18} />
+      </button>
+    </div>
+  );
+}
+
+function Agregar({ nombre, alTocar }: { nombre: string; alTocar: () => void }) {
+  return (
+    <Boton
+      variante="secundario"
+      tamano="chico"
+      icono={Plus}
+      onClick={alTocar}
+      aria-label={`Agregar ${nombre}`}
+    >
+      Agregar
+    </Boton>
   );
 }

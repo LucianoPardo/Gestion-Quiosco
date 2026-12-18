@@ -1,6 +1,7 @@
 import { Prisma } from '../generated/prisma/client.js';
 import type {
   EstadoOperacion,
+  Medida,
   MedioPago,
   TipoVenta,
 } from '../generated/prisma/enums.js';
@@ -17,7 +18,7 @@ export interface VentaDeCuenta {
   esSaldoInicial: boolean;
   total: Prisma.Decimal;
   estado: EstadoOperacion;
-  items: Array<{ descripcion: string; cantidad: number }>;
+  items: Array<{ descripcion: string; cantidad: number; medida: Medida }>;
 }
 
 /** Pago tal como lo lee la cuenta corriente. */

@@ -10,6 +10,13 @@ export type EstadoOperacion = 'ACTIVA' | 'ANULADA';
 export type MedioPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'OTRO';
 
 /**
+ * Cómo se vende un producto. Por peso (KILO o CIEN_GRAMOS), las cantidades
+ * van en gramos, y el precio y el costo siempre por kilo: CIEN_GRAMOS solo
+ * cambia cómo se muestra el precio. Ver utiles/medida.ts.
+ */
+export type Medida = 'UNIDAD' | 'KILO' | 'CIEN_GRAMOS';
+
+/**
  * Comercios, clientes, productos, ventas, pagos, empleados y usuarios se
  * identifican con un código al azar de 12 letras y números ("7f3a9c2e41b8"),
  * no con el número de la base: es el `id` que manda la API y el que va en
@@ -73,6 +80,18 @@ export interface RegistroCliente {
 // Panel del cliente
 // ---------------------------------------------------------------------
 
+/** Un renglón de una venta ya hecha. */
+export interface RenglonVendido {
+  productoId: Codigo | null;
+  descripcion: string;
+  medida: Medida;
+  /** De cada unidad, o del kilo si se vendió por peso. */
+  precioUnitario: string;
+  /** Unidades, o gramos si se vendió por peso. */
+  cantidad: number;
+  subtotal: string;
+}
+
 /** Una compra vista por el cliente (sin datos internos del comercio). */
 export interface CompraDetalle {
   id: Codigo;
@@ -81,13 +100,7 @@ export interface CompraDetalle {
   estado: EstadoOperacion;
   total: string;
   esSaldoInicial: boolean;
-  items: Array<{
-    productoId: Codigo | null;
-    descripcion: string;
-    precioUnitario: string;
-    cantidad: number;
-    subtotal: string;
-  }>;
+  items: RenglonVendido[];
   /** Si el comercio la anuló, cuándo (el motivo es interno del comercio). */
   anulacion: { anuladaEn: string } | null;
 }
@@ -119,6 +132,9 @@ export type EstadoPedido =
 export interface ProductoParaPedir {
   id: Codigo;
   nombre: string;
+  /** Por peso, el cliente elige los gramos o cuántos quiere. */
+  medida: Medida;
+  /** De cada unidad, o del kilo si va por peso. */
   precio: string;
   /** false = figura sin stock, o ya está encargado todo lo que hay. */
   disponible: boolean;
@@ -131,10 +147,23 @@ export interface CatalogoParaPedir {
   fiado: { puede: boolean; disponible: string | null };
 }
 
+/**
+ * Un renglón de un pedido nuevo: unidades; o, de algo que va por peso, los
+ * gramos ("medio kilo") o las piezas ("5 bollitos", con el precio por kilo
+ * que está viendo, porque todavía no hay importe).
+ */
+export type ItemDePedido =
+  | { productoId: Codigo; cantidad: number }
+  | { productoId: Codigo; gramos: number }
+  | { productoId: Codigo; piezas: number; precioVisto: string };
+
 export interface NuevoPedido {
   tipo: TipoVenta;
-  items: Array<{ productoId: Codigo; cantidad: number }>;
-  /** El total que está viendo: si cambió un precio, la API avisa. */
+  items: ItemDePedido[];
+  /**
+   * El total que está viendo (sin lo que pidió por piezas): si cambió un
+   * precio, la API avisa.
+   */
   total: string;
   nota?: string;
 }
@@ -142,10 +171,17 @@ export interface NuevoPedido {
 export interface RenglonPedido {
   productoId: Codigo;
   descripcion: string;
-  /** El precio que vio el cliente al pedir: es el que vale. */
+  medida: Medida;
+  /** El precio que vio el cliente al pedir (por peso, del kilo): vale ese. */
   precioUnitario: string;
-  cantidad: number;
-  subtotal: string;
+  /** Unidades o gramos que pidió; null si pidió piezas. */
+  cantidad: number | null;
+  /** "5 bollitos" de algo que va por peso; null si no lo pidió así. */
+  piezas: number | null;
+  /** Los gramos que pesó al prepararlo; null = sin pesar (o no va). */
+  pesado: number | null;
+  /** Aproximado hasta que se pesa; null si pidió piezas sin pesar. */
+  subtotal: string | null;
 }
 
 /** Un pedido visto por el cliente que lo hizo. */
@@ -156,6 +192,8 @@ export interface MiPedido {
   tipo: TipoVenta;
   nota: string | null;
   total: string;
+  /** false = falta pesar algo: el total es aproximado. */
+  totalConfirmado: boolean;
   creadoEn: string;
   cerradoEn: string | null;
   /** Si el comercio no lo tomó, por qué. */
@@ -174,6 +212,20 @@ export interface MisPedidos {
   pedidos: MiPedido[];
 }
 
+export interface RenglonPedidoDelComercio extends RenglonPedido {
+  /** Unidades (o gramos) en stock; null = sin contar. */
+  quedan: number | null;
+  /** El de la lista, que puede no ser ya el del pedido. */
+  precioDeHoy: string;
+}
+
+/** Lo que marcó la balanza para algo de un pedido: uno de los dos. */
+export interface PesadaDelPedido {
+  productoId: Codigo;
+  importe?: string;
+  gramos?: number;
+}
+
 /** Un pedido visto por el comercio. */
 export interface PedidoDelComercio extends Omit<MiPedido, 'ventaId' | 'items'> {
   cliente: {
@@ -187,8 +239,7 @@ export interface PedidoDelComercio extends Omit<MiPedido, 'ventaId' | 'items'> {
   cerradoPor: PersonaResumen | null;
   /** La venta con la que se entregó. */
   venta: { id: Codigo; numero: number | null } | null;
-  /** `quedan`: unidades en stock; null = sin contar. */
-  items: Array<RenglonPedido & { quedan: number | null }>;
+  items: RenglonPedidoDelComercio[];
 }
 
 export interface FiltroPedidos {
@@ -252,17 +303,23 @@ export interface Resumen {
 export interface Producto {
   id: Codigo;
   nombre: string;
+  medida: Medida;
+  /** De cada unidad, o del kilo si va por peso (igual que el costo). */
   precio: string;
   /** Lo que le cuesta al comercio; null si no se cargó. */
   costo: string | null;
   /**
-   * Unidades que hay; null = "sin contar" (nunca se cargó cuántos hay).
-   * Puede ser negativo: se deja vender aunque figure sin stock.
+   * Unidades (o gramos, si va por peso) que hay; null = "sin contar" (nunca
+   * se cargó cuántos hay). Puede ser negativo: se deja vender aunque figure
+   * sin stock.
    */
   stock: number | null;
-  /** Avisar "queda poco" desde estas unidades; null = sin aviso. */
+  /** Avisar "queda poco" desde esta cantidad; null = sin aviso. */
   stockMinimo: number | null;
-  /** Cuántas trae la caja con que se compra (lo recuerda de la última). */
+  /**
+   * Cuántas trae la caja con que se compra, o cuántos gramos la bolsa o la
+   * horma (lo recuerda de la última).
+   */
   unidadesPorCaja: number | null;
   activo: boolean;
 }
@@ -277,12 +334,15 @@ export type TipoMovimientoStock =
   | 'CONTEO'
   | 'ROTURA'
   | 'VENCIDO'
-  | 'FALTANTE';
+  | 'FALTANTE'
+  /** Pasó de venderse por unidad a por peso, o al revés. */
+  | 'CAMBIO_DE_MEDIDA';
 
 /** Un renglón del libro de movimientos del stock de un producto. */
 export interface MovimientoStock {
   tipo: TipoMovimientoStock;
-  /** Unidades que entraron (+) o salieron (−). */
+  medida: Medida;
+  /** Unidades (o gramos) que entraron (+) o salieron (−). */
   cantidad: number;
   /** Cuántas quedaron; null si el producto seguía sin contar. */
   stockResultante: number | null;
@@ -298,7 +358,10 @@ export interface MovimientoStock {
 /** Cómo se calcula el costo de lo que se vende (lo elige el dueño). */
 export type MetodoCosto = 'PEPS' | 'PROMEDIO';
 
-/** Una tanda: lo que entró junto y al mismo costo (y cuánto queda). */
+/**
+ * Una tanda: lo que entró junto y al mismo costo (y cuánto queda). Se mide
+ * como el producto: unidades, o gramos con el costo del kilo.
+ */
 export interface Tanda {
   origen: 'INICIAL' | 'COMPRA' | 'CONTEO' | 'AJUSTE';
   cantidad: number;
@@ -321,19 +384,19 @@ export interface CostosDeProducto {
 }
 
 /**
- * Un ajuste a mano. CONTEO: `cantidad` es cuántas hay. ROTURA, VENCIDO y
- * FALTANTE: `cantidad` es cuántas salieron.
+ * Un ajuste a mano. CONTEO: la cantidad es lo que hay. ROTURA, VENCIDO y
+ * FALTANTE: lo que salió. De lo que va por peso se mandan los gramos.
  */
-export interface AjusteStock {
+export type AjusteStock = {
   motivo: 'CONTEO' | 'ROTURA' | 'VENCIDO' | 'FALTANTE';
-  cantidad: number;
   nota?: string;
-}
+} & ({ cantidad: number } | { gramos: number });
 
 /** Un producto de la tarjeta "Para reponer" de Inicio. */
 export interface ProductoParaReponer {
   id: Codigo;
   nombre: string;
+  medida: Medida;
   stock: number;
   stockMinimo: number | null;
 }
@@ -361,7 +424,9 @@ export interface Cliente {
 export interface ProductoFrecuente {
   productoId: Codigo;
   nombre: string;
+  medida: Medida;
   precio: string;
+  /** Unidades, o gramos si va por peso. */
   cantidadComprada: number;
 }
 
@@ -438,16 +503,22 @@ export interface CambiosCliente {
 
 export interface NuevoProducto {
   nombre: string;
+  medida: Medida;
   precio: string;
   /** Obligatorio: con el costo se calcula la ganancia. */
   costo: string;
-  /** Cuántos hay ahora; sin esto queda "sin contar". */
+  /** Unidades o gramos que hay ahora; sin esto queda "sin contar". */
   stock?: number;
   stockMinimo?: number | null;
 }
 
 export interface CambiosProducto {
   nombre?: string;
+  /**
+   * Pasar de unidad a peso (o al revés) pide también el precio y el costo,
+   * y deja el stock "sin contar".
+   */
+  medida?: Medida;
   precio?: string;
   /** Se puede cambiar, pero no quitar. */
   costo?: string;
@@ -561,6 +632,11 @@ export interface Pagina<T> {
 
 export type ItemVentaNuevo =
   | { productoId: Codigo; cantidad: number }
+  /**
+   * Por peso: el importe que marcó la balanza o los gramos. Los dos juntos,
+   * solo al corregir una venta (para no cambiarle el peso).
+   */
+  | { productoId: Codigo; importe?: string; gramos?: number }
   | { descripcion: string; precioUnitario: string; cantidad: number };
 
 export interface NuevaVenta {
@@ -618,13 +694,7 @@ export interface CorregirVenta extends Omit<NuevaVenta, 'pedidoId'> {
 
 export interface VentaDetalle extends VentaResumen {
   esSaldoInicial: boolean;
-  items: Array<{
-    productoId: Codigo | null;
-    descripcion: string;
-    precioUnitario: string;
-    cantidad: number;
-    subtotal: string;
-  }>;
+  items: RenglonVendido[];
   anulacion: {
     anuladaEn: string;
     anuladaPor: PersonaResumen;
@@ -682,19 +752,22 @@ export interface CambiosProveedor extends Partial<NuevoProveedor> {
 
 export type PresentacionCompra = 'UNIDAD' | 'CAJA';
 
-/** Un renglón de la factura: en unidades o en cajas. */
-export interface RenglonCompraNuevo {
+/**
+ * Un renglón de la factura: suelto (unidades, o gramos si va por peso) o en
+ * cajas (por peso, bolsas u hormas de tantos gramos).
+ */
+export type RenglonCompraNuevo = {
   productoId: Codigo;
-  presentacion: PresentacionCompra;
-  /** Unidades o cajas, según la presentación. */
-  cantidad: number;
-  /** Solo en cajas. */
-  unidadesPorCaja?: number;
-  /** Lo que se pagó por cada unidad o por cada caja. */
+  /** Lo que se pagó por cada unidad, por el kilo o por cada caja. */
   costo: string;
-  /** Para subir el precio de venta al cargarla. */
+  /** Para subir el precio de venta al cargarla (por kilo, si va por peso). */
   nuevoPrecio?: string;
-}
+} & (
+  | { presentacion: 'UNIDAD'; cantidad: number }
+  | { presentacion: 'UNIDAD'; gramos: number }
+  | { presentacion: 'CAJA'; cantidad: number; unidadesPorCaja: number }
+  | { presentacion: 'CAJA'; cantidad: number; gramosPorCaja: number }
+);
 
 export interface NuevaCompra {
   proveedorId?: Codigo | null;
@@ -718,7 +791,7 @@ export interface CompraDeMercaderia {
   numeroFactura: string | null;
   total: string;
   estado: EstadoOperacion;
-  /** "Alfajor x24, Chicle x40" */
+  /** "Alfajor x24, Pan 20 kg" */
   descripcion: string;
   creadoEn: string;
   cargadaPor: PersonaResumen;
@@ -727,13 +800,18 @@ export interface CompraDeMercaderia {
 export interface RenglonCompra {
   productoId: Codigo;
   descripcion: string;
+  /**
+   * Cómo se vendía el producto al cargarla: por peso, las cantidades (menos
+   * las de cajas) son gramos y el costo unitario es el del kilo.
+   */
+  medida: Medida;
   presentacion: PresentacionCompra;
   cantidad: number;
   unidadesPorCaja: number | null;
   costo: string;
-  /** Unidades que entraron. */
+  /** Unidades (o gramos) que entraron. */
   unidades: number;
-  /** Lo que costó cada unidad. */
+  /** Lo que costó cada unidad, o el kilo. */
   costoUnitario: string;
   subtotal: string;
   /** Si se subió el precio al cargarla: el de antes y el nuevo. */
@@ -832,8 +910,17 @@ export interface ResumenDelMes {
   ganancia: { total: string; renglonesSinCosto: number };
   /** Un renglón por día (hasta hoy, si es el mes en curso). */
   porDia: VentasDelDia[];
-  /** Los 5 más vendidos, por unidades. */
-  productos: Array<{ nombre: string; unidades: number; importe: string }>;
+  /**
+   * Los 5 más vendidos, por unidades; de lo que va por peso, cada vez que
+   * se pesó cuenta como una.
+   */
+  productos: Array<{
+    nombre: string;
+    medida: Medida;
+    /** Unidades, o gramos si va por peso. */
+    cantidad: number;
+    importe: string;
+  }>;
   /** Los 5 clientes que más compraron, por importe. */
   clientes: Array<{
     id: Codigo;
@@ -867,9 +954,11 @@ export interface Inventario {
   /** Lo mismo con el otro método, para comparar. */
   valorConOtroMetodo: string;
   unidades: number;
-  /** Productos sin contar: no se sabe cuántos hay, no suman. */
+  /** Lo que hay de lo que va por peso: aparte, porque no se suman. */
+  gramos: number;
+  /** Productos sin contar: no se sabe cuánto hay, no suman. */
   sinContar: number;
-  /** Productos con unidades sin costo (no suman). */
+  /** Productos con algo en stock sin costo (no suma). */
   conValorParcial: number;
   /** Con stock y sin ventas hace 30 días o más. */
   parada: { productos: number; valor: string };
@@ -881,11 +970,12 @@ export interface Inventario {
 export interface ProductoDelInventario {
   id: Codigo;
   nombre: string;
+  medida: Medida;
   /** null: sin contar. Puede ser negativo. */
   stock: number | null;
   valor: string;
   unidadesSinCosto: number;
-  /** Vendidas en los últimos 30 días. */
+  /** Unidades (o gramos) vendidas en los últimos 30 días. */
   vendidas: number;
   /** Días que alcanza lo que hay; 0 sin stock; null si no se sabe. */
   alcanzaPara: number | null;
@@ -927,17 +1017,23 @@ export interface InventarioDelMes {
     porMotivo: Array<{
       motivo: MotivoDePerdida;
       unidades: number;
+      gramos: number;
       importe: string;
     }>;
   };
-  /** Unidades que aparecieron al contar. */
-  sobrante: { unidades: number; importe: string };
+  /** Lo que apareció al contar. */
+  sobrante: { unidades: number; gramos: number; importe: string };
   productos: ProductoDelMesDelInventario[];
 }
 
 export interface ProductoDelMesDelInventario {
   id: Codigo;
   nombre: string;
+  /**
+   * Si las cantidades son unidades o gramos. Si en el mes pasó de una a la
+   * otra, el producto viene dos veces.
+   */
+  medida: Medida;
   compradas: number;
   comprado: string;
   vendidas: number;

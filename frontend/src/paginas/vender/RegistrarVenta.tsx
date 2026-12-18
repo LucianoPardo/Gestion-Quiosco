@@ -5,6 +5,7 @@ import {
   CircleCheck,
   ClipboardList,
   Plus,
+  Scale,
   ShoppingCart,
   Star,
   TriangleAlert,
@@ -12,7 +13,6 @@ import {
 import { api } from '../../api/api';
 import type {
   Cliente,
-  Codigo,
   PedidoDelComercio,
   Producto,
   TipoVenta,
@@ -25,12 +25,21 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Encabezado } from '../../diseno/Encabezado';
 import { useComercio } from '../../sesion/comercio-actual';
 import { aCentavos, deCentavos, normalizar, pesos } from '../../utiles/formato';
+import { esPorPeso, textoPrecio } from '../../utiles/medida';
 import { ESTADO_PARA_COMERCIO, estaAbierto } from '../../utiles/pedidos';
 import { estadoStock, textoStock } from '../../utiles/stock';
 import { AQuienLeVendes, type FormaDeVenta } from './AQuienLeVendes';
-import { aItemsDeVenta, carritoReducer, totalEnCentavos } from './carrito';
+import {
+  aItemsDeVenta,
+  carritoReducer,
+  cuantosProductos,
+  sinPesar,
+  totalEnCentavos,
+  type ProductoElegido,
+} from './carrito';
 import { ListaRenglones } from './ListaRenglones';
 import { RenglonLibre } from './RenglonLibre';
+import { VentanaPeso } from './VentanaPeso';
 import estilos from './RegistrarVenta.module.css';
 
 /** Cuánto esperar para mostrar el comprobante de WhatsApp en la ficha. */
@@ -42,6 +51,8 @@ const MAXIMO_VISIBLES = 60;
  * Registrar una venta: se eligen productos (o renglones libres), el
  * cliente y si es al contado o fiado. Al fiar, muestra si el cliente puede
  * y cuánto; la API vuelve a controlar todo al registrar.
+ *
+ * Lo que va por peso abre una ventana para copiar lo que marcó la balanza.
  *
  * También se entrega acá un pedido (?pedido=<su código>): llega con el
  * cliente y los productos ya cargados, y se puede sumar o sacar algo.
@@ -58,6 +69,8 @@ export function RegistrarVenta() {
   const [cliente, setCliente] = useState<Cliente | null>(null);
   const [tipo, setTipo] = useState<TipoVenta>('CONTADO');
   const [busqueda, setBusqueda] = useState('');
+  // El producto por peso que se acaba de tocar: falta saber cuánto es.
+  const [pesando, setPesando] = useState<ProductoElegido | null>(null);
   // El pedido que se está entregando, si vino de uno.
   const [pedido, setPedido] = useState<PedidoDelComercio | null>(null);
 
@@ -120,29 +133,28 @@ export function RegistrarVenta() {
     );
   }, [productos.data, busqueda]);
 
-  const agregarProducto = (producto: {
-    id: Codigo;
-    nombre: string;
-    precio: string;
-  }) => {
+  const agregarProducto = (producto: ProductoElegido) => {
     // Lo que estaba en el pedido se cobra siempre a su precio acordado,
     // aunque se haya sacado y vuelto a poner (la API hace lo mismo).
     const acordado = pedido?.items.find((i) => i.productoId === producto.id);
-    despachar({
-      tipo: 'agregarProducto',
-      producto: {
-        ...producto,
-        precio: acordado?.precioUnitario ?? producto.precio,
-      },
-    });
+    const conSuPrecio = acordado
+      ? {
+          ...producto,
+          precio: acordado.precioUnitario,
+          precioDeHoy: producto.precio,
+        }
+      : producto;
+    if (esPorPeso(producto.medida)) return setPesando(conSuPrecio);
+    despachar({ tipo: 'agregarProducto', producto: conSuPrecio });
   };
 
   const total = totalEnCentavos(renglones);
-  const cantidadTotal = renglones.reduce((suma, r) => suma + r.cantidad, 0);
+  const cantidadTotal = cuantosProductos(renglones);
   const refVenta = useRef<HTMLElement>(null);
   const fiado = tipo === 'CREDITO';
 
   // Avisos antes de mandar (la API igual vuelve a controlar todo).
+  const porPesar = sinPesar(renglones);
   let impedimento: string | null = null;
   if (forma === null) {
     impedimento = 'Primero elegí a quién le vendés (paso 1).';
@@ -157,7 +169,7 @@ export function RegistrarVenta() {
     total > aCentavos(credito.data.disponible)
   ) {
     impedimento = `Supera lo que puede fiar: hasta ${pesos(credito.data.disponible)}.`;
-  }
+  } else if (porPesar) impedimento = `Falta pesar ${porPesar.nombre}.`;
 
   const registrar = useMutation({
     mutationFn: () =>
@@ -305,11 +317,17 @@ export function RegistrarVenta() {
                       agregarProducto({
                         id: p.productoId,
                         nombre: p.nombre,
+                        medida: p.medida,
                         precio: p.precio,
                       })
                     }
                   >
-                    <Plus size={16} aria-hidden /> {p.nombre}
+                    {esPorPeso(p.medida) ? (
+                      <Scale size={16} aria-hidden />
+                    ) : (
+                      <Plus size={16} aria-hidden />
+                    )}{' '}
+                    {p.nombre}
                   </button>
                 ))}
               </div>
@@ -348,10 +366,14 @@ export function RegistrarVenta() {
                   <span className={estilos.nombreProducto}>{p.nombre}</span>
                   <AvisoStock producto={p} />
                   <span className={estilos.precioProducto}>
-                    {pesos(p.precio)}
+                    {textoPrecio(p.precio, p.medida)}
                   </span>
                   <span className={estilos.mas} aria-hidden>
-                    <Plus size={18} />
+                    {esPorPeso(p.medida) ? (
+                      <Scale size={16} />
+                    ) : (
+                      <Plus size={18} />
+                    )}
                   </span>
                 </button>
               </li>
@@ -486,6 +508,17 @@ export function RegistrarVenta() {
           )}
         </section>
       </div>
+
+      {pesando && (
+        <VentanaPeso
+          producto={pesando}
+          alListo={(pesada) => {
+            despachar({ tipo: 'agregarPesada', producto: pesando, pesada });
+            setPesando(null);
+          }}
+          alCerrar={() => setPesando(null)}
+        />
+      )}
 
       {/* En pantallas chicas la venta queda abajo de los productos: esta
           barrita muestra el total y lleva hasta la venta. */}

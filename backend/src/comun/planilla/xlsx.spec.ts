@@ -67,7 +67,10 @@ describe('armarXlsx', () => {
             ['Alfajor <triple> & cía', 12, '8400.50', '2026-12-01'],
             ['Chicle', null, 'sin costo', null],
           ],
-          total: ['Total', 12, '8400.50', null],
+          totales: [
+            ['Total', 12, '8400.50', null],
+            ['En kilos', 3.4, null, null],
+          ],
         },
         { nombre: 'Compras: diciembre', columnas: [], filas: [] },
       ],
@@ -119,6 +122,8 @@ describe('armarXlsx', () => {
       '<c r="A4" t="inlineStr" s="5"><is><t xml:space="preserve">Total</t></is></c>',
     );
     expect(hoja).toContain('<c r="C4" s="6"><v>8400.5</v></c>');
+    // Puede haber más de uno, uno abajo del otro.
+    expect(hoja).toContain('<c r="B5" s="7"><v>3.4</v></c>');
     // La fila de títulos queda fija al bajar.
     expect(hoja).toContain('state="frozen"');
     expect(hoja).toContain('<col min="1" max="1" width="30" customWidth="1"/>');

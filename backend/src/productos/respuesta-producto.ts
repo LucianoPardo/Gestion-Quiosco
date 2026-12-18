@@ -10,6 +10,7 @@ export const CAMPOS_PRODUCTO = {
   id: true,
   idPublico: true,
   nombre: true,
+  medida: true,
   precio: true,
   costo: true,
   stock: true,
@@ -26,6 +27,7 @@ export function aRespuestaProducto(fila: FilaProducto): ProductoRespuesta {
   return {
     id: fila.idPublico,
     nombre: fila.nombre,
+    medida: fila.medida,
     precio: formatearImporte(fila.precio),
     costo: fila.costo === null ? null : formatearImporte(fila.costo),
     stock: fila.stock,

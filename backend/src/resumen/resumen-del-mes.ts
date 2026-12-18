@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
-import type { TipoVenta } from '../generated/prisma/enums.js';
+import type { Medida, TipoVenta } from '../generated/prisma/enums.js';
 import { formatearImporte } from '../comun/dinero.js';
 import { hoyEnArgentina } from '../comun/fechas.js';
 import { gananciaDeRenglones } from '../comun/ganancia.js';
+import { esPorPeso } from '../comun/medida.js';
 
 /** Un mes como texto "AAAA-MM" (ej.: "2026-12"). */
 export const mesSchema = z
@@ -30,7 +31,10 @@ export interface ResumenDelMes {
   ganancia: { total: string; renglonesSinCosto: number };
   /** Un renglón por día del mes (hasta hoy, si es el mes en curso). */
   porDia: VentasDelDia[];
-  /** Los más vendidos (por unidades). Sin renglones libres. */
+  /**
+   * Los más vendidos, por unidades; de lo que va por peso, cada vez que se
+   * pesó cuenta como una. Sin renglones libres.
+   */
   productos: ProductoDelMes[];
   /** Los clientes que más compraron (por importe). */
   clientes: ClienteDelMes[];
@@ -47,7 +51,10 @@ export interface VentasDelDia {
 
 export interface ProductoDelMes {
   nombre: string;
-  unidades: number;
+  /** Cómo se vendió: dice si `cantidad` son unidades o gramos. */
+  medida: Medida;
+  /** Unidades, o gramos si va por peso. */
+  cantidad: number;
   importe: string;
 }
 
@@ -68,9 +75,9 @@ export interface VentaParaResumen {
   items: Array<{
     productoId: number | null;
     descripcion: string;
+    medida: Medida;
     cantidad: number;
     subtotal: Prisma.Decimal;
-    precioUnitario: Prisma.Decimal;
     costoUnitario: Prisma.Decimal | null;
   }>;
 }
@@ -119,9 +126,18 @@ export function armarResumenDelMes(
 
   let contado = CERO;
   let fiado = CERO;
+  // Por producto y por cómo se vendió: si en el mes pasó de unidad a peso,
+  // son dos renglones (3 unidades y 740 gramos no se pueden sumar).
   const productos = new Map<
-    number,
-    { nombre: string; unidades: number; importe: Prisma.Decimal }
+    string,
+    {
+      nombre: string;
+      medida: Medida;
+      cantidad: number;
+      /** Para ordenar: unidades, o veces que se pesó. */
+      puntos: number;
+      importe: Prisma.Decimal;
+    }
   >();
   const clientes = new Map<
     string,
@@ -141,14 +157,19 @@ export function armarResumenDelMes(
 
     for (const item of venta.items) {
       if (item.productoId === null) continue;
-      const producto = productos.get(item.productoId) ?? {
+      const porPeso = esPorPeso(item.medida);
+      const clave = `${item.productoId}-${porPeso ? 'peso' : 'unidad'}`;
+      const producto = productos.get(clave) ?? {
         nombre: item.descripcion,
-        unidades: 0,
+        medida: item.medida,
+        cantidad: 0,
+        puntos: 0,
         importe: CERO,
       };
-      producto.unidades += item.cantidad;
+      producto.cantidad += item.cantidad;
+      producto.puntos += porPeso ? 1 : item.cantidad;
       producto.importe = producto.importe.plus(item.subtotal);
-      productos.set(item.productoId, producto);
+      productos.set(clave, producto);
     }
 
     if (venta.cliente) {
@@ -186,13 +207,12 @@ export function armarResumenDelMes(
       cantidad: d.cantidad,
     })),
     productos: [...productos.values()]
-      .sort(
-        (a, b) => b.unidades - a.unidades || b.importe.comparedTo(a.importe),
-      )
+      .sort((a, b) => b.puntos - a.puntos || b.importe.comparedTo(a.importe))
       .slice(0, PUESTOS)
       .map((p) => ({
         nombre: p.nombre,
-        unidades: p.unidades,
+        medida: p.medida,
+        cantidad: p.cantidad,
         importe: formatearImporte(p.importe),
       })),
     clientes: [...clientes.entries()]

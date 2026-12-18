@@ -16,8 +16,13 @@ import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
-import { fechaDeDia, fechaYHora, pesos } from '../../utiles/formato';
-import { unidades } from '../../utiles/stock';
+import { fechaDeDia, fechaYHora, pesos, unidades } from '../../utiles/formato';
+import {
+  cantidadCorta,
+  esPorPeso,
+  textoCantidades,
+  textoPrecio,
+} from '../../utiles/medida';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import formularios from '../../componentes/Formulario.module.css';
 import historial from '../historial/Historial.module.css';
@@ -50,13 +55,25 @@ export function DetalleCompra({
   );
 }
 
-/** "2 cajas de 12" o "24 u." */
+/** "2 cajas de 12" o "24 u."; por peso, "2 de 10 kg" o "3,4 kg". */
 function cuanto(renglon: RenglonCompra): string {
+  const { medida, cantidad } = renglon;
+  const porPeso = esPorPeso(medida);
   if (renglon.presentacion === 'CAJA') {
-    const cajas = renglon.cantidad === 1 ? 'caja' : 'cajas';
-    return `${unidades(renglon.cantidad)} ${cajas} de ${renglon.unidadesPorCaja}`;
+    const trae = cantidadCorta(renglon.unidadesPorCaja ?? 0, medida);
+    if (porPeso) return `${unidades(cantidad)} de ${trae}`;
+    return `${unidades(cantidad)} ${cantidad === 1 ? 'caja' : 'cajas'} de ${trae}`;
   }
-  return `${unidades(renglon.cantidad)} u.`;
+  return porPeso ? cantidadCorta(cantidad, medida) : `${unidades(cantidad)} u.`;
+}
+
+/** Lo que ya salió de lo que trajo la compra (vendido, vencido…). */
+function loQueSalio(items: RenglonCompra[]): string | null {
+  const salio = { unidades: 0, gramos: 0 };
+  for (const r of items) {
+    salio[esPorPeso(r.medida) ? 'gramos' : 'unidades'] += r.unidades - r.quedan;
+  }
+  return salio.unidades + salio.gramos > 0 ? textoCantidades(salio) : null;
 }
 
 function Contenido({ compra }: { compra: CompraDeMercaderiaDetalle }) {
@@ -83,10 +100,7 @@ function Contenido({ compra }: { compra: CompraDeMercaderiaDetalle }) {
   });
 
   const anulada = compra.estado === 'ANULADA';
-  const vendidas = compra.items.reduce(
-    (suma, r) => suma + (r.unidades - r.quedan),
-    0,
-  );
+  const salio = loQueSalio(compra.items);
   const porCampo =
     anular.error instanceof ErrorApi ? anular.error.porCampo : {};
   const hayErrorGeneral = anular.isError && Object.keys(porCampo).length === 0;
@@ -150,18 +164,24 @@ function Contenido({ compra }: { compra: CompraDeMercaderiaDetalle }) {
                 {r.descripcion}
                 {r.precioNuevo && r.precioAnterior && (
                   <small className={estilos.cambioPrecio}>
-                    Precio de venta: {pesos(r.precioAnterior)} →{' '}
-                    {pesos(r.precioNuevo)}
+                    Precio de venta: {textoPrecio(r.precioAnterior, r.medida)} →{' '}
+                    {textoPrecio(r.precioNuevo, r.medida)}
                   </small>
                 )}
                 {!anulada && (
                   <small className={estilos.quedan}>
-                    Quedan {unidades(r.quedan)} de {unidades(r.unidades)}
+                    Quedan {cantidadCorta(r.quedan, r.medida)} de{' '}
+                    {cantidadCorta(r.unidades, r.medida)}
                   </small>
                 )}
               </td>
               <td className={historial.numero}>{cuanto(r)}</td>
-              <td className={historial.numero}>{pesos(r.costoUnitario)}</td>
+              <td className={historial.numero}>
+                {pesos(r.costoUnitario)}
+                {esPorPeso(r.medida) && (
+                  <small className={estilos.quedan}>el kilo</small>
+                )}
+              </td>
               <td className={historial.numero}>{pesos(r.subtotal)}</td>
             </tr>
           ))}
@@ -194,8 +214,8 @@ function Contenido({ compra }: { compra: CompraDeMercaderiaDetalle }) {
         <div className={formularios.formulario}>
           <p className={formularios.ayuda}>
             Se saca del stock todo lo que entró con esta compra
-            {vendidas > 0
-              ? `. Ya se vendieron ${unidades(vendidas)}: esas ventas no cambian, y el stock puede quedar en negativo hasta que cargues la compra bien`
+            {salio
+              ? `. De ahí ya salieron ${salio}: esas ventas no cambian, y el stock puede quedar en negativo hasta que cargues la compra bien`
               : ''}
             . Si el costo de algún producto era el de esta compra, vuelve al de
             antes.

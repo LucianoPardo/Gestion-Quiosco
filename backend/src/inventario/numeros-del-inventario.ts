@@ -1,7 +1,8 @@
 import { Prisma } from '../generated/prisma/client.js';
-import type { MetodoCosto } from '../generated/prisma/enums.js';
+import type { Medida, MetodoCosto } from '../generated/prisma/enums.js';
 import { formatearImporte } from '../comun/dinero.js';
 import { hoyEnArgentina } from '../comun/fechas.js';
+import { esPorPeso } from '../comun/medida.js';
 import { METODOS_DE_COSTO } from '../stock/costeo/metodos.js';
 
 /**
@@ -33,9 +34,11 @@ export interface Inventario {
   valorConOtroMetodo: string;
   /** Unidades que hay en total (sin contar el stock en negativo). */
   unidades: number;
-  /** Productos activos sin contar: no se sabe cuántos hay, no suman. */
+  /** Lo que hay de lo que va por peso: aparte, porque no se suman. */
+  gramos: number;
+  /** Productos activos sin contar: no se sabe cuánto hay, no suman. */
   sinContar: number;
-  /** Productos con unidades de las que no se sabe el costo. */
+  /** Productos con algo en stock de lo que no se sabe el costo. */
   conValorParcial: number;
   /** Mercadería parada: con stock y sin ventas hace 30 días o más. */
   parada: { productos: number; valor: string };
@@ -49,13 +52,15 @@ export interface ProductoDelInventario {
   /** Código del producto. */
   id: string;
   nombre: string;
+  /** Dice si el stock y lo vendido son unidades o gramos. */
+  medida: Medida;
   /** null: sin contar. Puede ser negativo. */
   stock: number | null;
   /** Lo que vale lo que hay, con el método del comercio. */
   valor: string;
-  /** Unidades que no suman al valor porque no se sabe su costo. */
+  /** Unidades (o gramos) que no suman al valor: no se sabe su costo. */
   unidadesSinCosto: number;
-  /** Unidades vendidas en los últimos 30 días. */
+  /** Unidades (o gramos) vendidas en los últimos 30 días. */
   vendidas: number;
   /**
    * Para cuántos días alcanza lo que hay, al ritmo de los últimos 30.
@@ -76,16 +81,17 @@ export interface ProductoDelInventario {
   tandasTerminadas: TandaTerminada[];
 }
 
-/** Una tanda que ya se vendió toda: cuánto tardó. */
+/** Una tanda que ya se vendió toda: cuánto tardó. Se mide como su producto. */
 export interface TandaTerminada {
   /** Día en que entró ("AAAA-MM-DD"). */
   entro: string;
-  /** Día en que salió la última unidad. */
+  /** Día en que salió lo último. */
   termino: string;
   /** Días entre una cosa y la otra (0: se terminó el mismo día). */
   dias: number;
+  /** Unidades (o gramos) que traía. */
   unidades: number;
-  /** Lo que costó cada unidad ("500.00"); null si no se sabe. */
+  /** Lo que costó cada unidad, o el kilo ("500.00"); null si no se sabe. */
   costoUnitario: string | null;
   /** Número de la compra que la trajo, o null (conteo, acomodo). */
   compra: number | null;
@@ -99,6 +105,7 @@ export interface DatosDelInventario {
     id: number;
     idPublico: string;
     nombre: string;
+    medida: Medida;
     stock: number | null;
     costo: Prisma.Decimal | null;
     costoPromedio: Prisma.Decimal | null;
@@ -111,7 +118,10 @@ export interface DatosDelInventario {
     costoUnitario: Prisma.Decimal | null;
     creadoEn: Date;
   }>;
-  /** Unidades vendidas en los últimos 30 días, por producto. */
+  /**
+   * Unidades (o gramos) vendidas en los últimos 30 días, por producto, con
+   * la medida que tiene hoy.
+   */
   vendidas: Map<number, number>;
   /** Momento de la última venta (activa) de cada producto. */
   ultimasVentas: Map<number, Date>;
@@ -167,6 +177,7 @@ export function armarInventario(datos: DatosDelInventario): Inventario {
   let valor = CERO;
   let valorConOtroMetodo = CERO;
   let unidades = 0;
+  let gramos = 0;
   let sinContar = 0;
   let conValorParcial = 0;
   let paradaProductos = 0;
@@ -175,6 +186,7 @@ export function armarInventario(datos: DatosDelInventario): Inventario {
   const productos = datos.productos.map((producto): ProductoDelInventario => {
     const tandas = tandasDe.get(producto.id) ?? [];
     const stock = {
+      medida: producto.medida,
       stock: producto.stock,
       tandas,
       costo: producto.costo,
@@ -186,6 +198,7 @@ export function armarInventario(datos: DatosDelInventario): Inventario {
       otro.valorDelStock(stock).valor,
     );
     if (producto.stock === null) sinContar += 1;
+    else if (esPorPeso(producto.medida)) gramos += Math.max(producto.stock, 0);
     else unidades += Math.max(producto.stock, 0);
     if (conMetodo.unidadesSinCosto > 0) conValorParcial += 1;
 
@@ -206,6 +219,7 @@ export function armarInventario(datos: DatosDelInventario): Inventario {
     return {
       id: producto.idPublico,
       nombre: producto.nombre,
+      medida: producto.medida,
       stock: producto.stock,
       valor: formatearImporte(conMetodo.valor),
       unidadesSinCosto: conMetodo.unidadesSinCosto,
@@ -240,6 +254,7 @@ export function armarInventario(datos: DatosDelInventario): Inventario {
     valor: formatearImporte(valor),
     valorConOtroMetodo: formatearImporte(valorConOtroMetodo),
     unidades,
+    gramos,
     sinContar,
     conValorParcial,
     parada: {

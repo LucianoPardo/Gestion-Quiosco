@@ -13,7 +13,7 @@ import {
   MENSAJE_RANGO_INVALIDO,
   rangoValido,
 } from '../comun/fechas.js';
-import type { EstadoOperacion } from '../generated/prisma/enums.js';
+import type { EstadoOperacion, Medida } from '../generated/prisma/enums.js';
 import type { CreditoRespuesta } from '../credito/credito.schemas.js';
 import { codigoVinculacionSchema } from './codigo-vinculacion.js';
 
@@ -110,9 +110,10 @@ export interface ProductoFrecuente {
   /** Código del producto (para cargarlo en la venta). */
   productoId: string;
   nombre: string;
-  /** Precio actual de la lista. */
+  medida: Medida;
+  /** Precio actual de la lista (del kilo, si se vende por peso). */
   precio: string;
-  /** Cuántas unidades compró en total (sin contar lo anulado). */
+  /** Unidades (o gramos) que compró en total, sin contar lo anulado. */
   cantidadComprada: number;
 }
 

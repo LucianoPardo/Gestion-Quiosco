@@ -52,7 +52,7 @@ const CAMPOS_RESUMEN = {
   cliente: CLIENTE,
   creadoPor: CAMPOS_PERSONA,
   items: {
-    select: { descripcion: true, cantidad: true },
+    select: { descripcion: true, cantidad: true, medida: true },
     orderBy: { id: 'asc' },
   },
 } as const;
@@ -70,6 +70,7 @@ const CAMPOS_DETALLE = {
     select: {
       producto: { select: { idPublico: true } },
       descripcion: true,
+      medida: true,
       precioUnitario: true,
       cantidad: true,
       subtotal: true,
@@ -118,6 +119,7 @@ function aDetalle(fila: FilaDetalle): VentaDetalle {
     items: fila.items.map((item) => ({
       productoId: item.producto?.idPublico ?? null,
       descripcion: item.descripcion,
+      medida: item.medida,
       precioUnitario: formatearImporte(item.precioUnitario),
       cantidad: item.cantidad,
       subtotal: formatearImporte(item.subtotal),

@@ -27,17 +27,20 @@ function numeroATexto(valor: number): string {
   return String(valor);
 }
 
-/** Importe mayor a cero, normalizado a texto con dos decimales. */
-export const importePositivoSchema = z
+/** Importe (puede ser cero), normalizado a texto con dos decimales. */
+export const importeSchema = z
   .union([z.number(), z.string().trim()])
   .transform((valor) =>
     typeof valor === 'number' ? numeroATexto(valor) : valor,
   )
   .pipe(z.string().regex(FORMATO_IMPORTE, MENSAJE_FORMATO))
-  .transform((texto) => new Prisma.Decimal(texto).toFixed(2))
-  .refine((texto) => new Prisma.Decimal(texto).greaterThan(0), {
-    message: 'El importe debe ser mayor a cero',
-  });
+  .transform((texto) => new Prisma.Decimal(texto).toFixed(2));
+
+/** Importe mayor a cero, normalizado a texto con dos decimales. */
+export const importePositivoSchema = importeSchema.refine(
+  (texto) => new Prisma.Decimal(texto).greaterThan(0),
+  { message: 'El importe debe ser mayor a cero' },
+);
 
 /** Mayor importe que entra en una columna DECIMAL(12,2). */
 export const IMPORTE_MAXIMO = new Prisma.Decimal('9999999999.99');

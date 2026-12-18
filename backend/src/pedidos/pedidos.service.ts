@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { formatearImporte } from '../comun/dinero.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { registrarAuditoria } from '../comun/auditoria.js';
@@ -10,10 +11,12 @@ import {
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { bloquearComercio, cambiarEstado } from './estado-pedido.js';
 import { ESTADOS_ABIERTOS } from './reglas-pedidos.js';
+import { pesarRenglones } from './renglones-pedido.js';
 import { aPedidoDelComercio, CAMPOS_PEDIDO } from './respuesta-pedido.js';
 import type {
   FiltroPedidos,
   PedidoDelComercio,
+  PedidoListo,
   ResumenPedidos,
 } from './pedidos.schemas.js';
 
@@ -79,16 +82,25 @@ export class PedidosService {
     return this.leer(this.prisma, comercioId, pedidoId);
   }
 
-  /** Ya está preparado: el cliente ve que lo puede pasar a buscar. */
+  /**
+   * Ya está preparado: el cliente ve que lo puede pasar a buscar. Si lleva
+   * algo por peso, llega lo que marcó la balanza y el total deja de ser
+   * aproximado: el cliente sabe cuánto va a pagar antes de salir.
+   */
   marcarListo(
     comercioId: number,
     pedidoId: number,
     usuarioId: number,
+    { pesadas }: PedidoListo,
   ): Promise<PedidoDelComercio> {
     return this.cambiar(comercioId, pedidoId, usuarioId, {
       accion: 'PEDIDO_LISTO',
       desde: ['PENDIENTE'],
       datos: { estado: 'LISTO', listoEn: new Date() },
+      alCambiar: async (tx) => {
+        const total = await pesarPedido(tx, pedidoId, pesadas);
+        return total && { total: formatearImporte(total) };
+      },
     });
   }
 
@@ -121,6 +133,10 @@ export class PedidosService {
       desde: Parameters<typeof cambiarEstado>[2];
       datos: Parameters<typeof cambiarEstado>[3];
       detalle?: Record<string, string>;
+      /** Algo más, con el pedido ya tomado. Devuelve más detalle, o null. */
+      alCambiar?: (
+        tx: Prisma.TransactionClient,
+      ) => Promise<Record<string, string> | null>;
     },
   ): Promise<PedidoDelComercio> {
     return this.prisma.$transaction(async (tx) => {
@@ -131,13 +147,14 @@ export class PedidosService {
         cambio.desde,
         cambio.datos,
       );
+      const detalle = (await cambio.alCambiar?.(tx)) ?? cambio.detalle;
       await registrarAuditoria(tx, {
         comercioId,
         usuarioId,
         accion: cambio.accion,
         entidad: 'pedido',
         entidadId: pedidoId,
-        despues: cambio.detalle,
+        despues: detalle,
       });
       return this.leer(tx, comercioId, pedidoId);
     }, TX_CON_BLOQUEO);
@@ -155,4 +172,39 @@ export class PedidosService {
     if (!fila) throw new NotFoundException('No existe ese pedido');
     return aPedidoDelComercio(fila);
   }
+}
+
+/**
+ * Guarda lo que pesó cada cosa de un pedido y su total nuevo, o null si no
+ * lleva nada por peso (y entonces no cambia nada).
+ */
+async function pesarPedido(
+  tx: Prisma.TransactionClient,
+  pedidoId: number,
+  pesadas: PedidoListo['pesadas'],
+): Promise<Prisma.Decimal | null> {
+  const items = await tx.pedidoItem.findMany({
+    where: { pedidoId },
+    select: {
+      id: true,
+      producto: { select: { idPublico: true } },
+      descripcion: true,
+      medida: true,
+      precioUnitario: true,
+      subtotal: true,
+    },
+  });
+  const { pesados, total } = pesarRenglones(
+    items.map(({ producto, ...item }) => ({
+      ...item,
+      codigo: producto.idPublico,
+    })),
+    pesadas,
+  );
+  if (pesados.length === 0) return null;
+  for (const { id, ...datos } of pesados) {
+    await tx.pedidoItem.update({ where: { id }, data: datos });
+  }
+  await tx.pedido.update({ where: { id: pedidoId }, data: { total } });
+  return total;
 }

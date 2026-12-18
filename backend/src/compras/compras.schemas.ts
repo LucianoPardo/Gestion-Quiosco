@@ -9,6 +9,12 @@ import {
   rangoValido,
 } from '../comun/fechas.js';
 import { idPublicoSchema } from '../comun/id-publico.js';
+import {
+  excesoDeStock,
+  GRAMOS_DE_STOCK_MAXIMOS,
+  GRAMOS_MAXIMOS,
+  UNIDADES_DE_STOCK_MAXIMAS,
+} from '../comun/medida.js';
 import { paginacionSchema } from '../comun/paginacion.js';
 import type {
   AnulacionRespuesta,
@@ -17,31 +23,49 @@ import type {
 import { estadoOperacionSchema } from '../ventas/ventas.schemas.js';
 import type {
   EstadoOperacion,
+  Medida,
   PresentacionCompra,
 } from '../generated/prisma/enums.js';
 
-/** Como el stock: hasta 99.999 unidades por renglón. */
-const UNIDADES_MAXIMAS = 99_999;
-
 /**
- * Un renglón de la compra, como figura en la factura: un producto, en
- * unidades ("24 alfajores a $500") o en cajas ("2 cajas de 12 a $6.000").
+ * Un renglón de la compra, como figura en la factura:
+ *  - Por unidad: "24 alfajores a $500" o "2 cajas de 12 a $6.000".
+ *  - Por peso: "3,4 kilos de queso a $9.000 el kilo" o "2 bolsas de 10
+ *    kilos de pan a $18.000 cada una" (la bolsa o la horma es la "caja").
+ *
+ * Como en las ventas, los gramos van en sus propios campos: si el producto
+ * pasó a venderse de otra forma mientras se cargaba la factura, 24 unidades
+ * no entran como 24 gramos.
  */
 const renglonCompraSchema = z
   .strictObject({
     productoId: idPublicoSchema.meta({ example: '3c9e0a7d52f1' }),
     presentacion: z.enum(['UNIDAD', 'CAJA']).default('UNIDAD').meta({
-      description: 'UNIDAD (por defecto) o CAJA',
+      description:
+        'UNIDAD (por defecto): suelto, por unidad o por kilo. CAJA: en cajas, o en bolsas u hormas si va por peso.',
       example: 'CAJA',
     }),
     cantidad: z
       .number()
       .int('Tiene que ser un número entero')
       .min(1, 'Tiene que ser al menos 1')
-      .max(UNIDADES_MAXIMAS, 'Como máximo 99.999')
+      .max(UNIDADES_DE_STOCK_MAXIMAS, 'Como máximo 99.999')
+      .optional()
       .meta({
-        description: 'Unidades o cajas, según la presentación',
+        description:
+          'Unidades o cajas, según la presentación. Lo que se compra suelto por peso lleva "gramos" en su lugar.',
         example: 2,
+      }),
+    gramos: z
+      .number()
+      .int('El peso va en gramos enteros')
+      .min(1, 'El peso mínimo es 1 gramo')
+      .max(GRAMOS_DE_STOCK_MAXIMOS, 'Como máximo 10.000 kilos')
+      .optional()
+      .meta({
+        description:
+          'Solo productos por peso, sueltos: cuánto entró (3400 son 3,4 kilos).',
+        example: 3400,
       }),
     unidadesPorCaja: z
       .number()
@@ -53,8 +77,20 @@ const renglonCompraSchema = z
         description: 'Solo en cajas: cuántas trae cada una',
         example: 12,
       }),
+    gramosPorCaja: z
+      .number()
+      .int('El peso va en gramos enteros')
+      .min(1, 'El peso mínimo es 1 gramo')
+      .max(GRAMOS_MAXIMOS, 'Como máximo 100 kilos cada una')
+      .optional()
+      .meta({
+        description:
+          'Solo productos por peso en bolsas u hormas: cuánto pesa cada una.',
+        example: 10_000,
+      }),
     costo: importePositivoSchema.meta({
-      description: 'Lo que se pagó por cada unidad o por cada caja',
+      description:
+        'Lo que se pagó por cada unidad (o por el kilo), o por cada caja',
       example: '6000.00',
     }),
     nuevoPrecio: importePositivoSchema.optional().meta({
@@ -64,38 +100,75 @@ const renglonCompraSchema = z
     }),
   })
   .superRefine((renglon, ctx) => {
-    if (
-      renglon.presentacion === 'CAJA' &&
-      renglon.unidadesPorCaja === undefined
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['unidadesPorCaja'],
-        message: 'Escribí cuántas unidades trae cada caja',
-      });
+    const error = (campo: keyof typeof renglon, message: string) =>
+      ctx.addIssue({ code: 'custom', path: [campo], message });
+    const { cantidad, gramos, unidadesPorCaja, gramosPorCaja } = renglon;
+
+    if (renglon.presentacion === 'UNIDAD') {
+      if (unidadesPorCaja !== undefined) {
+        error(
+          'unidadesPorCaja',
+          'Las unidades por caja van solo en las compras por caja',
+        );
+      }
+      if (gramosPorCaja !== undefined) {
+        error(
+          'gramosPorCaja',
+          'El peso de cada una va solo en las compras por bolsa u horma',
+        );
+      }
+      if ((cantidad === undefined) === (gramos === undefined)) {
+        error(
+          'cantidad',
+          'Va la cantidad; o, si el producto se vende por peso, los gramos',
+        );
+      }
+      return;
     }
-    if (
-      renglon.presentacion === 'UNIDAD' &&
-      renglon.unidadesPorCaja !== undefined
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['unidadesPorCaja'],
-        message: 'Las unidades por caja van solo en las compras por caja',
-      });
+
+    if (gramos !== undefined) {
+      error('gramos', 'En cajas va cuántas son y cuánto trae cada una');
     }
-    if (
-      renglon.presentacion === 'CAJA' &&
-      renglon.cantidad * (renglon.unidadesPorCaja ?? 1) > UNIDADES_MAXIMAS
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['cantidad'],
-        message: 'Como máximo 99.999 unidades por renglón',
-      });
+    if (cantidad === undefined) {
+      error('cantidad', 'Escribí cuántas cajas son');
     }
+    if ((unidadesPorCaja === undefined) === (gramosPorCaja === undefined)) {
+      error('unidadesPorCaja', 'Escribí cuántas unidades trae cada caja');
+      return;
+    }
+    const exceso = excesoDeStock(
+      (cantidad ?? 0) * (unidadesPorCaja ?? gramosPorCaja ?? 0),
+      gramosPorCaja === undefined ? 'UNIDAD' : 'KILO',
+    );
+    if (exceso) error('cantidad', `${exceso} por renglón`);
+  })
+  // Con todo revisado, queda en una sola forma.
+  .transform((renglon): RenglonCompra => {
+    const { gramos, gramosPorCaja } = renglon;
+    return {
+      productoId: renglon.productoId,
+      presentacion: renglon.presentacion,
+      porPeso: gramos !== undefined || gramosPorCaja !== undefined,
+      cantidad: gramos ?? renglon.cantidad ?? 0,
+      porCaja: gramosPorCaja ?? renglon.unidadesPorCaja ?? null,
+      costo: renglon.costo,
+      nuevoPrecio: renglon.nuevoPrecio,
+    };
   });
-export type RenglonCompra = z.infer<typeof renglonCompraSchema>;
+
+export interface RenglonCompra {
+  productoId: string;
+  presentacion: PresentacionCompra;
+  /** Si las cantidades son gramos (y el costo suelto, del kilo). */
+  porPeso: boolean;
+  /** Unidades o gramos si va suelto; si no, cuántas cajas. */
+  cantidad: number;
+  /** Cuántas unidades (o gramos) trae cada caja; null si va suelto. */
+  porCaja: number | null;
+  /** De cada unidad, del kilo o de cada caja. */
+  costo: string;
+  nuevoPrecio?: string;
+}
 
 export const crearCompraSchema = z.strictObject({
   proveedorId: idPublicoSchema.nullable().optional().meta({
@@ -145,7 +218,7 @@ export interface CompraResumen {
   numeroFactura: string | null;
   total: string;
   estado: EstadoOperacion;
-  /** "Alfajor triple x24, Chicle x40": lo que entró, en una línea. */
+  /** "Alfajor triple x24, Pan 20 kg": lo que entró, en una línea. */
   descripcion: string;
   creadoEn: Date;
   cargadaPor: PersonaResumen;
@@ -155,20 +228,31 @@ export interface CompraResumen {
 export interface RenglonCompraRespuesta {
   productoId: string;
   descripcion: string;
+  /**
+   * Cómo se vendía el producto al cargarla. Por peso, todas las cantidades
+   * del renglón (menos las de cajas) son gramos, y el costo unitario es el
+   * del kilo.
+   */
+  medida: Medida;
   presentacion: PresentacionCompra;
+  /** Unidades o gramos si fue suelto; si no, cuántas cajas. */
   cantidad: number;
+  /** Cuántas unidades (o gramos) trae cada caja. */
   unidadesPorCaja: number | null;
-  /** Lo que se pagó por cada unidad o caja. */
+  /** Lo que se pagó por cada unidad, por el kilo o por cada caja. */
   costo: string;
-  /** Unidades que entraron. */
+  /** Unidades (o gramos) que entraron. */
   unidades: number;
-  /** Lo que costó cada unidad, en centavos: "83.33". */
+  /** Lo que costó cada unidad, o el kilo: "83.33". */
   costoUnitario: string;
   subtotal: string;
   /** Si se subió el precio de venta al cargarla: el de antes y el nuevo. */
   precioAnterior: string | null;
   precioNuevo: string | null;
-  /** Cuántas quedan de las que entraron (0 si la compra se anuló). */
+  /**
+   * Cuántas quedan de las que entraron. 0 si la compra se anuló, o si el
+   * producto pasó de unidad a peso (o al revés) después.
+   */
   quedan: number;
 }
 

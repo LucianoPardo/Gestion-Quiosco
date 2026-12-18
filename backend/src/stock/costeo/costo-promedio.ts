@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client.js';
+import { importeDe } from '../../comun/medida.js';
 import type {
   DatosDelStock,
   DatosDeSalida,
@@ -17,13 +18,16 @@ export const COSTO_PROMEDIO: MetodoDeCosto = {
     return unitario === null ? null : unitario.toDecimalPlaces(2);
   },
 
-  valorDelStock({ stock, costo, costoPromedio }: DatosDelStock) {
+  valorDelStock({ medida, stock, costo, costoPromedio }: DatosDelStock) {
     const unidades = Math.max(stock ?? 0, 0);
     const unitario = costoPromedio ?? costo;
     if (unitario === null) {
       return { valor: new Prisma.Decimal(0), unidadesSinCosto: unidades };
     }
-    return { valor: unitario.times(unidades), unidadesSinCosto: 0 };
+    return {
+      valor: importeDe(unitario, unidades, medida),
+      unidadesSinCosto: 0,
+    };
   },
 };
 
@@ -36,6 +40,8 @@ const DECIMALES_PROMEDIO = 4;
  *   (lo que había × su promedio + lo que entra × su costo) / el total
  *
  * Tenías 5 a $500 y entran 10 a $700: (5 × 500 + 10 × 700) / 15 = $633,33.
+ * Por peso es igual, con gramos y el costo del kilo: lo que importa es
+ * cuánto pesa cada parte en el total.
  * El stock negativo o sin contar cuenta como 0 (no había nada que pesar).
  */
 export function promedioConEntrada(

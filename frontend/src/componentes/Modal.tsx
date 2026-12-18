@@ -29,7 +29,13 @@ export function Modal({
 
   useEffect(() => {
     const dialogo = refDialogo.current;
-    if (dialogo && !dialogo.open) dialogo.showModal();
+    if (dialogo && !dialogo.open) {
+      dialogo.showModal();
+      // React pone el foco (autoFocus) al crear el campo, pero ahí la
+      // ventana todavía estaba cerrada, y al abrirse el navegador lo deja
+      // en el botón de cerrar. Se lo lleva al campo que lo pidió.
+      dialogo.querySelector<HTMLElement>('[data-foco-inicial]')?.focus();
+    }
     return () => dialogo?.close();
   }, []);
 
@@ -39,6 +45,9 @@ export function Modal({
       className={`${estilos.dialogo} ${ancho === 'normal' ? '' : estilos[ancho]}`}
       aria-labelledby={idTitulo}
       onCancel={(evento) => {
+        // Con una ventana abierta sobre otra, Esc cierra solo la de
+        // adelante (React también le avisa a la de atrás).
+        if (evento.target !== evento.currentTarget) return;
         // Esc: lo cierra quien lo abrió (así se entera).
         evento.preventDefault();
         alCerrar();

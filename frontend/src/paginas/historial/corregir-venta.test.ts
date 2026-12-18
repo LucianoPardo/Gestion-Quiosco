@@ -6,6 +6,7 @@ type Item = VentaDetalle['items'][number];
 const alfajor: Producto = {
   id: 'p00000000001',
   nombre: 'Alfajor triple',
+  medida: 'UNIDAD',
   precio: '1300.00',
   costo: null,
   stock: null,
@@ -16,12 +17,29 @@ const alfajor: Producto = {
 const chicle: Producto = {
   id: 'p00000000002',
   nombre: 'Chicle',
+  medida: 'UNIDAD',
   precio: '400.00',
   costo: null,
   stock: null,
   stockMinimo: null,
   unidadesPorCaja: null,
   activo: false,
+};
+const pan: Producto = {
+  ...alfajor,
+  id: 'p00000000003',
+  nombre: 'Pan francés',
+  medida: 'KILO',
+  precio: '3000.00',
+};
+/** 740 g de cuando el pan estaba a $2.500 el kilo. */
+const panVendido: Item = {
+  productoId: pan.id,
+  descripcion: 'Pan francés',
+  medida: 'KILO',
+  precioUnitario: '2500.00',
+  cantidad: 740,
+  subtotal: '1850.00',
 };
 
 function item(
@@ -33,6 +51,7 @@ function item(
   return {
     productoId,
     descripcion,
+    medida: 'UNIDAD',
     precioUnitario,
     cantidad,
     subtotal: (Number(precioUnitario) * cantidad).toFixed(2),
@@ -76,7 +95,43 @@ describe('renglonesDeVenta', () => {
       [alfajor],
     );
     expect(renglones).toHaveLength(1);
-    expect(renglones[0].cantidad).toBe(3);
+    expect(renglones[0]).toMatchObject({ cantidad: 3 });
+  });
+
+  it('lo que se pesó conserva su peso y lo que se cobró, sin juntarse', () => {
+    const renglones = renglonesDeVenta([panVendido, panVendido], [pan]);
+    expect(renglones).toHaveLength(2);
+    expect(renglones[0]).toEqual({
+      clave: 'peso-original-0',
+      tipo: 'peso',
+      productoId: pan.id,
+      nombre: 'Pan francés',
+      medida: 'KILO',
+      precio: '2500.00',
+      pesada: { importe: '1850.00', gramos: 740, segun: 'ambos' },
+    });
+    // Aunque el kilo haya aumentado, no hay nada que avisar.
+    expect(avisosDeCorreccion(renglones, [pan], [panVendido])).toEqual([]);
+  });
+
+  it('si el producto pasó a venderse de otra forma, avisa', () => {
+    const porUnidad = item(pan.id, 'Pan francés', '500.00', 3);
+    const renglones = renglonesDeVenta([porUnidad], [pan]);
+    // No muestra 3 panes al precio del kilo.
+    expect(renglones[0]).toMatchObject({ tipo: 'producto', precio: '500.00' });
+    expect(avisosDeCorreccion(renglones, [pan], [porUnidad])).toEqual([
+      'Pan francés ahora se vende por peso: quitalo y volvé a agregarlo.',
+    ]);
+    const ahoraPorUnidad: Producto = { ...pan, medida: 'UNIDAD' };
+    expect(
+      avisosDeCorreccion(
+        renglonesDeVenta([panVendido], [ahoraPorUnidad]),
+        [ahoraPorUnidad],
+        [panVendido],
+      ),
+    ).toEqual([
+      'Pan francés ahora se vende por unidad: quitalo y volvé a agregarlo.',
+    ]);
   });
 });
 

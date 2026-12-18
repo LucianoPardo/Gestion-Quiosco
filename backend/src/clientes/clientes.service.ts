@@ -11,6 +11,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { diferencias, registrarAuditoria } from '../comun/auditoria.js';
 import { formatearImporte, importeEnPesos } from '../comun/dinero.js';
 import { esViolacionUnica } from '../comun/errores-prisma.js';
+import { esPorPeso, seMidenIgual } from '../comun/medida.js';
 import type { FiltroListado } from '../comun/esquemas.js';
 import { ComercioPolicy } from '../comercios/comercio.policy.js';
 import type { UsuarioAutenticado } from '../auth/usuario-autenticado.js';
@@ -43,6 +44,10 @@ import type {
 
 /** Cuántos productos frecuentes se muestran de cada cliente. */
 const MAXIMO_FRECUENTES = 5;
+
+function suma(numeros: number[]): number {
+  return numeros.reduce((total, numero) => total + numero, 0);
+}
 
 /** Descripción del renglón con el que se registra la deuda de la libreta. */
 export const DESCRIPCION_SALDO_INICIAL = 'Saldo inicial (deuda de la libreta)';
@@ -600,40 +605,62 @@ export class ClientesService {
   ): Promise<ProductoFrecuente[]> {
     await this.buscar(this.prisma, comercioId, clienteId);
     const grupos = await this.prisma.ventaItem.groupBy({
-      by: ['productoId'],
+      by: ['productoId', 'medida'],
       where: {
         productoId: { not: null },
         venta: { comercioId, clienteId, estado: 'ACTIVA' },
       },
       _sum: { cantidad: true },
-      orderBy: { _sum: { cantidad: 'desc' } },
-      // Algunos pueden estar dados de baja: se piden de más y se filtra.
-      take: MAXIMO_FRECUENTES * 2,
+      _count: true,
     });
-    const ids = grupos.flatMap((g) =>
-      g.productoId === null ? [] : [g.productoId],
-    );
     const productos = await this.prisma.producto.findMany({
-      where: { id: { in: ids }, comercioId, activo: true },
-      select: { id: true, idPublico: true, nombre: true, precio: true },
+      where: {
+        id: { in: grupos.flatMap((g) => g.productoId ?? []) },
+        comercioId,
+        activo: true,
+      },
+      select: {
+        id: true,
+        idPublico: true,
+        nombre: true,
+        medida: true,
+        precio: true,
+      },
     });
-    const porId = new Map(productos.map((p) => [p.id, p]));
 
-    return grupos
-      .flatMap((grupo) => {
-        const producto =
-          grupo.productoId === null ? undefined : porId.get(grupo.productoId);
-        if (!producto) return [];
-        return [
-          {
-            productoId: producto.idPublico,
-            nombre: producto.nombre,
-            precio: formatearImporte(producto.precio),
-            cantidadComprada: grupo._sum.cantidad ?? 0,
-          },
-        ];
-      })
-      .slice(0, MAXIMO_FRECUENTES);
+    return (
+      productos
+        .map((producto) => {
+          // Solo lo que se puede sumar con cómo se vende hoy: si antes iba
+          // por unidad y ahora por peso, lo de antes no cuenta.
+          const suyos = grupos.filter(
+            (g) =>
+              g.productoId === producto.id &&
+              seMidenIgual(g.medida, producto.medida),
+          );
+          const cantidad = suma(suyos.map((g) => g._sum.cantidad ?? 0));
+          return {
+            producto,
+            cantidad,
+            // De lo que va por peso, cada vez que se pesó cuenta como una:
+            // 740 gramos de pan no son más que 12 gaseosas.
+            puntos: esPorPeso(producto.medida)
+              ? suma(suyos.map((g) => g._count))
+              : cantidad,
+          };
+        })
+        .filter(({ puntos }) => puntos > 0)
+        // Empatados, primero el que se cargó antes.
+        .sort((a, b) => b.puntos - a.puntos || a.producto.id - b.producto.id)
+        .slice(0, MAXIMO_FRECUENTES)
+        .map(({ producto, cantidad }) => ({
+          productoId: producto.idPublico,
+          nombre: producto.nombre,
+          medida: producto.medida,
+          precio: formatearImporte(producto.precio),
+          cantidadComprada: cantidad,
+        }))
+    );
   }
 
   /** Busca un cliente DENTRO del comercio; si es de otro, responde 404. */

@@ -6,6 +6,7 @@ import { ErrorApi } from '../../api/cliente-http';
 import type {
   AjusteStock,
   CostosDeProducto,
+  Medida,
   MovimientoStock,
   Producto,
   Tanda,
@@ -20,11 +21,12 @@ import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { useComercio } from '../../sesion/comercio-actual';
 import { fechaYHora, pesos } from '../../utiles/formato';
+import { cantidadCorta, esPorPeso, textoCosto } from '../../utiles/medida';
 import {
+  errorDeCantidad,
   estadoStock,
-  leerUnidades,
+  leerCantidad,
   textoStock,
-  unidades,
   VARIANTE_STOCK,
 } from '../../utiles/stock';
 import { useRefrescar } from '../../utiles/useRefrescar';
@@ -33,8 +35,10 @@ import estilos from './VentanaStock.module.css';
 
 type Motivo = AjusteStock['motivo'];
 
+type Motivos = Record<Motivo, { opcion: string; pregunta: string }>;
+
 /** Cómo se ofrece cada motivo en la lista, y qué se pregunta. */
-const MOTIVOS: Record<Motivo, { opcion: string; pregunta: string }> = {
+const MOTIVOS: Motivos = {
   CONTEO: { opcion: 'Conté cuántos hay', pregunta: '¿Cuántos hay?' },
   ROTURA: { opcion: 'Se rompió', pregunta: '¿Cuántos se rompieron?' },
   VENCIDO: { opcion: 'Se venció', pregunta: '¿Cuántos se vencieron?' },
@@ -43,6 +47,27 @@ const MOTIVOS: Record<Motivo, { opcion: string; pregunta: string }> = {
     pregunta: '¿Cuántos faltan?',
   },
 };
+
+/** Lo mismo, para lo que se pesa. */
+const MOTIVOS_POR_PESO: Motivos = {
+  CONTEO: { opcion: 'Pesé lo que hay', pregunta: '¿Cuántos kilos hay?' },
+  ROTURA: {
+    opcion: 'Se arruinó',
+    pregunta: '¿Cuántos kilos se arruinaron?',
+  },
+  VENCIDO: {
+    opcion: 'Se venció',
+    pregunta: '¿Cuántos kilos se vencieron?',
+  },
+  FALTANTE: {
+    opcion: 'Falta (no aparece)',
+    pregunta: '¿Cuántos kilos faltan?',
+  },
+};
+
+function motivosDe(medida: Medida): Motivos {
+  return esPorPeso(medida) ? MOTIVOS_POR_PESO : MOTIVOS;
+}
 
 /**
  * El stock de un producto: cuántos hay, un formulario para contarlo o
@@ -87,7 +112,7 @@ export function VentanaStock({
           <p className={estilos.detalleEstado}>{explicacionEstado(producto)}</p>
         </div>
 
-        {puede('gestionarProductos') && <Costos productoId={producto.id} />}
+        {puede('gestionarProductos') && <Costos producto={producto} />}
 
         {puede('gestionarProductos') && (
           <FormularioAjuste
@@ -160,15 +185,20 @@ export function VentanaStock({
 
 /** La frase debajo de la etiqueta del stock. */
 function explicacionEstado(producto: Producto): string {
+  const { medida } = producto;
   if (producto.stock === null) {
-    return 'Todavía no cargaste cuántos hay. Contalos y anotalo acá: desde ahí, cada venta los va descontando.';
+    return esPorPeso(medida)
+      ? 'Todavía no cargaste cuánto hay. Pesalo y anotalo acá: desde ahí, cada venta lo va descontando.'
+      : 'Todavía no cargaste cuántos hay. Contalos y anotalo acá: desde ahí, cada venta los va descontando.';
   }
   const aviso =
     producto.stockMinimo === null
       ? 'No tiene aviso de "queda poco" (lo podés poner en Editar).'
-      : `Avisa cuando quedan ${unidades(producto.stockMinimo)} o menos.`;
+      : `Avisa cuando quedan ${cantidadCorta(producto.stockMinimo, medida)} o menos.`;
   if (producto.stock < 0) {
-    return `Se vendieron más de los que figuraban: seguro falta cargar una compra, o hay que volver a contar. ${aviso}`;
+    return esPorPeso(medida)
+      ? `Se vendió más de lo que figuraba: seguro falta cargar una compra, o hay que volver a pesar. ${aviso}`
+      : `Se vendieron más de los que figuraban: seguro falta cargar una compra, o hay que volver a contar. ${aviso}`;
   }
   return aviso;
 }
@@ -183,6 +213,9 @@ function FormularioAjuste({
   const { comercio } = useComercio();
   const avisar = useAvisos();
   const refrescar = useRefrescar();
+  const { medida } = producto;
+  const porPeso = esPorPeso(medida);
+  const motivos = motivosDe(medida);
   const sinContar = producto.stock === null;
   const [motivo, setMotivo] = useState<Motivo>('CONTEO');
   const [cantidad, setCantidad] = useState('');
@@ -207,25 +240,29 @@ function FormularioAjuste({
     },
   });
 
-  const leida = leerUnidades(cantidad);
+  const leida = leerCantidad(cantidad, medida);
   const enviar = (evento: FormEvent) => {
     evento.preventDefault();
     if (leida === null) {
       setErrorCantidad(
         cantidad.trim() === ''
-          ? 'Escribí la cantidad.'
-          : 'Escribí unidades enteras, por ejemplo 12.',
+          ? porPeso
+            ? 'Escribí el peso.'
+            : 'Escribí la cantidad.'
+          : errorDeCantidad(medida),
       );
       return;
     }
     if (motivo !== 'CONTEO' && leida === 0) {
-      setErrorCantidad('Tiene que ser al menos 1.');
+      setErrorCantidad(
+        porPeso ? 'Tiene que ser más que cero.' : 'Tiene que ser al menos 1.',
+      );
       return;
     }
     const textoNota = nota.trim();
     guardar.mutate({
       motivo,
-      cantidad: leida,
+      ...(porPeso ? { gramos: leida } : { cantidad: leida }),
       ...(textoNota ? { nota: textoNota } : {}),
     });
   };
@@ -237,10 +274,12 @@ function FormularioAjuste({
     const diferencia = despues - (producto.stock ?? 0);
     vistaPrevia =
       producto.stock === null
-        ? `Va a quedar en ${unidades(despues)}.`
+        ? `Va a quedar en ${cantidadCorta(despues, medida)}.`
         : diferencia === 0
           ? 'Coincide con lo que figuraba: se anota el conteo igual.'
-          : `Va a quedar en ${unidades(despues)} (${diferencia > 0 ? '+' : ''}${unidades(diferencia)}).`;
+          : `Va a quedar en ${cantidadCorta(despues, medida)} (${diferencia > 0 ? '+' : ''}${cantidadCorta(diferencia, medida)}).`;
+  } else if (porPeso && cantidad.trim() === '') {
+    vistaPrevia = 'En kilos: medio kilo es 0,5. También vale “350 g”.';
   }
 
   const porCampo =
@@ -254,7 +293,9 @@ function FormularioAjuste({
       noValidate
     >
       {sinContar ? (
-        <p className={estilos.subtitulo}>Contá cuántos hay</p>
+        <p className={estilos.subtitulo}>
+          {porPeso ? 'Pesá lo que hay' : 'Contá cuántos hay'}
+        </p>
       ) : (
         <div className={estilos.motivo}>
           <span className={estilos.subtitulo} aria-hidden>
@@ -267,23 +308,23 @@ function FormularioAjuste({
               setMotivo(nuevo);
               setErrorCantidad(null);
             }}
-            opciones={(Object.keys(MOTIVOS) as Motivo[]).map(
-              (clave) => [clave, MOTIVOS[clave].opcion] as const,
+            opciones={(Object.keys(motivos) as Motivo[]).map(
+              (clave) => [clave, motivos[clave].opcion] as const,
             )}
           />
         </div>
       )}
       <Campo
-        etiqueta={MOTIVOS[motivo].pregunta}
-        placeholder="Ej.: 12"
-        inputMode="numeric"
+        etiqueta={motivos[motivo].pregunta}
+        placeholder={porPeso ? 'Ej.: 3,4' : 'Ej.: 12'}
+        inputMode={porPeso ? 'decimal' : 'numeric'}
         autoComplete="off"
         value={cantidad}
         onChange={(e) => {
           setCantidad(e.target.value);
           setErrorCantidad(null);
         }}
-        error={errorCantidad ?? porCampo.cantidad}
+        error={errorCantidad ?? porCampo.cantidad ?? porCampo.gramos}
         ayuda={vistaPrevia ?? undefined}
         required
       />
@@ -293,7 +334,9 @@ function FormularioAjuste({
           placeholder={
             motivo === 'CONTEO'
               ? 'Ej.: Conteo de fin de mes'
-              : 'Ej.: Se cayó la caja al acomodar'
+              : porPeso
+                ? 'Ej.: Quedó duro'
+                : 'Ej.: Se cayó la caja al acomodar'
           }
           maxLength={200}
           value={nota}
@@ -334,6 +377,8 @@ function descripcion(m: MovimientoStock): string {
       return 'Vencido';
     case 'FALTANTE':
       return 'Faltante';
+    case 'CAMBIO_DE_MEDIDA':
+      return 'Cambió cómo se vende';
   }
 }
 
@@ -351,12 +396,12 @@ function Movimiento({ movimiento: m }: { movimiento: MovimientoStock }) {
       </span>
       <span className={`${estilos.cantidad} ${clase}`}>
         {m.cantidad > 0 ? '+' : ''}
-        {unidades(m.cantidad)}
+        {cantidadCorta(m.cantidad, m.medida)}
       </span>
       <span className={estilos.quedan}>
         {m.stockResultante === null
           ? 'sin contar'
-          : `quedan ${unidades(m.stockResultante)}`}
+          : `quedan ${cantidadCorta(m.stockResultante, m.medida)}`}
       </span>
     </li>
   );
@@ -372,8 +417,13 @@ const NOMBRE_METODO = {
  * Los tres costos del producto y sus tandas. El que usa el comercio para
  * sus ventas va marcado.
  */
-function Costos({ productoId }: { productoId: Producto['id'] }) {
+function Costos({
+  producto: { id: productoId, medida },
+}: {
+  producto: Producto;
+}) {
   const { comercio } = useComercio();
+  const porPeso = esPorPeso(medida);
   const costos = useQuery({
     queryKey: ['costos', comercio.id, productoId],
     queryFn: () => api.productos.costos(comercio.id, productoId),
@@ -395,7 +445,7 @@ function Costos({ productoId }: { productoId: Producto['id'] }) {
   return (
     <section aria-labelledby="titulo-costos" className={estilos.costos}>
       <h3 id="titulo-costos" className={estilos.subtitulo}>
-        Lo que te cuesta cada uno
+        Lo que te cuesta {porPeso ? 'el kilo' : 'cada uno'}
       </h3>
       <dl className={estilos.valoresCosto}>
         {valores.map(([nombre, valor, usado]) => (
@@ -428,13 +478,15 @@ function Costos({ productoId }: { productoId: Producto['id'] }) {
                   </small>
                 </span>
                 <span className={estilos.quedanTanda}>
-                  quedan {unidades(tanda.restante)} de{' '}
-                  {unidades(tanda.cantidad)}
+                  quedan {cantidadCorta(tanda.restante, medida)} de{' '}
+                  {cantidadCorta(tanda.cantidad, medida)}
                 </span>
                 <span className={estilos.costoTanda}>
                   {tanda.costoUnitario === null
                     ? 'sin costo'
-                    : `${pesos(tanda.costoUnitario)} c/u`}
+                    : porPeso
+                      ? textoCosto(tanda.costoUnitario, medida)
+                      : `${pesos(tanda.costoUnitario)} c/u`}
                 </span>
               </li>
             ))}

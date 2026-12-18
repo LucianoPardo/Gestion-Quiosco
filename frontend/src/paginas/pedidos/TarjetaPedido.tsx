@@ -1,22 +1,31 @@
 import { Link } from 'react-router';
-import { useMutation } from '@tanstack/react-query';
 import {
   MessageCircle,
   PackageCheck,
   ShoppingCart,
   TriangleAlert,
 } from 'lucide-react';
-import { api } from '../../api/api';
-import type { PedidoDelComercio } from '../../api/tipos';
-import { useAvisos } from '../../componentes/Avisos';
+import type {
+  PedidoDelComercio,
+  RenglonPedidoDelComercio,
+} from '../../api/tipos';
 import { Boton, clasesBoton } from '../../componentes/Boton';
 import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
 import { useComercio } from '../../sesion/comercio-actual';
-import { cuandoFue, pesos } from '../../utiles/formato';
+import { cuandoFue } from '../../utiles/formato';
+import { cantidadCorta } from '../../utiles/medida';
 import { enlaceWhatsapp } from '../../utiles/mensajes-whatsapp';
-import { avisoDeFaltante, textoPedidoListo } from '../../utiles/pedidos';
-import { useRefrescar } from '../../utiles/useRefrescar';
+import {
+  avisoDeFaltante,
+  faltaPesar,
+  loPedido,
+  loQueLleva,
+  textoImporte,
+  textoPedidoListo,
+  textoTotalDelPedido,
+} from '../../utiles/pedidos';
+import { useMarcarListo } from './useMarcarListo';
 import estilos from './Pedidos.module.css';
 
 /**
@@ -25,26 +34,18 @@ import estilos from './Pedidos.module.css';
  */
 export function TarjetaPedido({
   pedido,
+  alPesar,
   alRechazar,
 }: {
   pedido: PedidoDelComercio;
+  /** Abre la ventana para pesar lo que va por peso y marcarlo listo. */
+  alPesar: () => void;
   alRechazar: () => void;
 }) {
   const { comercio } = useComercio();
-  const avisar = useAvisos();
-  const refrescar = useRefrescar();
   const { cliente } = pedido;
   const listo = pedido.estado === 'LISTO';
-
-  const marcarListo = useMutation({
-    mutationFn: () => api.pedidos.marcarListo(comercio.id, pedido.id),
-    onSuccess: () =>
-      avisar(
-        `El pedido #${pedido.numero} está listo: ${cliente.nombre} ya lo ve en su cuenta.`,
-      ),
-    // También si no se pudo: capaz que el cliente justo lo canceló.
-    onSettled: () => refrescar('pedidos'),
-  });
+  const marcarListo = useMarcarListo(pedido);
 
   return (
     <li className={`${estilos.tarjeta} ${listo ? estilos.listo : ''}`}>
@@ -74,7 +75,7 @@ export function TarjetaPedido({
           const falta = avisoDeFaltante(item);
           return (
             <li key={item.productoId}>
-              <span className={estilos.cantidad}>{item.cantidad}</span>
+              <span className={estilos.cantidad}>{loQueLleva(item)}</span>
               <span className={estilos.producto}>
                 {item.descripcion}
                 {falta ? (
@@ -82,16 +83,18 @@ export function TarjetaPedido({
                     <TriangleAlert size={14} aria-hidden /> {falta}
                   </small>
                 ) : (
-                  item.quedan !== null && <small>Tenés {item.quedan}</small>
+                  <small>{detalleDe(item)}</small>
                 )}
               </span>
-              <span>{pesos(item.subtotal)}</span>
+              <span className={faltaPesar(item) ? estilos.sinPesar : ''}>
+                {textoImporte(item)}
+              </span>
             </li>
           );
         })}
       </ul>
       <p className={estilos.total}>
-        <span>Total</span> {pesos(pedido.total)}
+        <span>Total</span> {textoTotalDelPedido(pedido)}
       </p>
 
       {marcarListo.isError && <MensajeError error={marcarListo.error} />}
@@ -101,7 +104,9 @@ export function TarjetaPedido({
           <Boton
             icono={PackageCheck}
             cargando={marcarListo.isPending}
-            onClick={() => marcarListo.mutate()}
+            onClick={() =>
+              pedido.items.some(faltaPesar) ? alPesar() : marcarListo.mutate([])
+            }
           >
             Ya está listo
           </Boton>
@@ -136,4 +141,14 @@ export function TarjetaPedido({
       </div>
     </li>
   );
+}
+
+/** "Pidió 5 · Tenés 3,4 kg": lo que haya para decir de un renglón. */
+function detalleDe(item: RenglonPedidoDelComercio): string {
+  const partes: string[] = [];
+  if (item.pesado !== null) partes.push(`Pidió ${loPedido(item)}`);
+  if (item.quedan !== null) {
+    partes.push(`Tenés ${cantidadCorta(item.quedan, item.medida)}`);
+  }
+  return partes.join(' · ');
 }

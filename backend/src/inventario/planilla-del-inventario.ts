@@ -1,5 +1,6 @@
-import type { MetodoCosto } from '../generated/prisma/enums.js';
+import type { Medida, MetodoCosto } from '../generated/prisma/enums.js';
 import { diaParaMensaje } from '../comun/fechas.js';
+import { esPorPeso, GRAMOS_POR_KILO, textoPeso } from '../comun/medida.js';
 import type { Hoja, Valor } from '../comun/planilla/xlsx.js';
 import type {
   InventarioDelMes,
@@ -61,8 +62,68 @@ export function nombreDelArchivo(mes: string): string {
   return `numeros-${mes}.xlsx`;
 }
 
-function unidades(cantidad: number): string {
-  return `${cantidad} ${cantidad === 1 ? 'unidad' : 'unidades'}`;
+/** En la planilla, lo que va por peso se lee en kilos: 3400 g → 3,4. */
+function enSuMedida(cantidad: number, medida: Medida): number {
+  return esPorPeso(medida) ? cantidad / GRAMOS_POR_KILO : cantidad;
+}
+
+function nombreDeLaMedida(medida: Medida): string {
+  return esPorPeso(medida) ? 'Kilo' : 'Unidad';
+}
+
+/** Lo vendido en total, de lo que va por unidad o de lo que va por peso. */
+function totalVendido(
+  productos: Array<{ medida: Medida; vendidas: number }>,
+  porPeso: boolean,
+): number {
+  return productos
+    .filter((producto) => esPorPeso(producto.medida) === porPeso)
+    .reduce((suma, producto) => suma + producto.vendidas, 0);
+}
+
+/** "120 unidades", "8,5 kg" o "120 unidades y 8,5 kg". */
+function cantidades(total: { unidades: number; gramos: number }): string {
+  const textos: string[] = [];
+  if (total.unidades > 0 || total.gramos === 0) {
+    textos.push(
+      `${total.unidades} ${total.unidades === 1 ? 'unidad' : 'unidades'}`,
+    );
+  }
+  if (total.gramos > 0) textos.push(textoPeso(total.gramos));
+  return textos.join(' y ');
+}
+
+/**
+ * Los totales de la mercadería. La plata se suma toda junta; las cantidades,
+ * no: si hay productos por peso, las unidades y los kilos van en dos filas.
+ */
+function totalesDeLaMercaderia(inventario: Inventario): Valor[][] {
+  const { productos } = inventario;
+  const paradas = String(inventario.parada.productos);
+  const unidades = [inventario.unidades, totalVendido(productos, false)];
+  if (!productos.some((producto) => esPorPeso(producto.medida))) {
+    const [stock, vendidas] = unidades;
+    return [
+      [
+        'Total',
+        'Unidad',
+        stock,
+        inventario.valor,
+        vendidas,
+        null,
+        null,
+        null,
+        paradas,
+      ],
+    ];
+  }
+  const kilos = [inventario.gramos, totalVendido(productos, true)];
+  const [stock, vendidas] = kilos.map((gramos) => enSuMedida(gramos, 'KILO'));
+  return [
+    ['Total', null, null, inventario.valor, null, null, null, null, paradas],
+    ['Total en unidades', 'Unidad', unidades[0], null, unidades[1]],
+    ['Total en kilos', 'Kilo', stock, null, vendidas],
+  ];
 }
 
 export function hojasDelInventario(datos: {
@@ -80,7 +141,7 @@ export function hojasDelInventario(datos: {
     ['Fecha', null, diaParaMensaje(inventario.fecha)],
     ['Método de costo', null, METODOS[inventario.metodo]],
     [],
-    ['Plata en mercadería', inventario.valor, unidades(inventario.unidades)],
+    ['Plata en mercadería', inventario.valor, cantidades(inventario)],
     ['Con el otro método', inventario.valorConOtroMetodo, METODOS[otroMetodo]],
     [
       'Mercadería parada',
@@ -92,14 +153,14 @@ export function hojasDelInventario(datos: {
     resumen.push([
       'Productos sin contar',
       null,
-      `${inventario.sinContar}: no se sabe cuántos hay, no suman`,
+      `${inventario.sinContar}: no se sabe cuánto hay, no suman`,
     ]);
   }
   if (inventario.conValorParcial > 0) {
     resumen.push([
       'Productos sin costo',
       null,
-      `${inventario.conValorParcial}: tienen unidades sin costo, que no suman`,
+      `${inventario.conValorParcial}: tienen mercadería sin costo, que no suma`,
     ]);
   }
   resumen.push(
@@ -127,18 +188,17 @@ export function hojasDelInventario(datos: {
     ...mes.perdidas.porMotivo.map((p): Valor[] => [
       `  ${PERDIDAS[p.motivo]}`,
       p.importe,
-      unidades(p.unidades),
+      cantidades(p),
     ]),
   );
-  if (mes.sobrante.unidades > 0) {
+  if (mes.sobrante.unidades > 0 || mes.sobrante.gramos > 0) {
     resumen.push([
       'Apareció al contar',
       mes.sobrante.importe,
-      unidades(mes.sobrante.unidades),
+      cantidades(mes.sobrante),
     ]);
   }
 
-  const conStock = inventario.productos;
   const terminadas = inventario.productos.flatMap((producto) =>
     producto.tandasTerminadas.map((tanda) => ({ producto, tanda })),
   );
@@ -157,61 +217,56 @@ export function hojasDelInventario(datos: {
       nombre: 'Mercadería',
       columnas: [
         { titulo: 'Producto', ancho: 32 },
-        { titulo: 'Stock', ancho: 10, formato: 'entero' },
+        { titulo: 'Se vende por', ancho: 13 },
+        { titulo: 'Stock', ancho: 10, formato: 'cantidad' },
         { titulo: 'Valor', ancho: 16, formato: 'importe' },
         {
           titulo: `Vendidas (${inventario.diasDeVentas} días)`,
           ancho: 18,
-          formato: 'entero',
+          formato: 'cantidad',
         },
         { titulo: 'Alcanza para (días)', ancho: 19, formato: 'entero' },
         { titulo: 'Última venta', ancho: 14, formato: 'dia' },
         { titulo: 'Días sin vender', ancho: 16, formato: 'entero' },
         { titulo: 'Parada', ancho: 9 },
       ],
-      filas: conStock.map((p) => [
+      filas: inventario.productos.map((p) => [
         p.nombre,
-        p.stock === null ? 'Sin contar' : p.stock,
+        nombreDeLaMedida(p.medida),
+        p.stock === null ? 'Sin contar' : enSuMedida(p.stock, p.medida),
         p.valor,
-        p.vendidas,
+        enSuMedida(p.vendidas, p.medida),
         p.alcanzaPara,
         p.ultimaVenta,
         p.diasSinVender,
         p.parada ? 'Sí' : null,
       ]),
-      total: [
-        'Total',
-        inventario.unidades,
-        inventario.valor,
-        conStock.reduce((suma, p) => suma + p.vendidas, 0),
-        null,
-        null,
-        null,
-        String(inventario.parada.productos),
-      ],
+      totales: totalesDeLaMercaderia(inventario),
     },
     {
       nombre: `Productos de ${nombreDelMes(mes.mes)}`,
       columnas: [
         { titulo: 'Producto', ancho: 32 },
-        { titulo: 'Compradas', ancho: 11, formato: 'entero' },
+        { titulo: 'Se vende por', ancho: 13 },
+        { titulo: 'Compradas', ancho: 11, formato: 'cantidad' },
         { titulo: 'Comprado', ancho: 15, formato: 'importe' },
-        { titulo: 'Vendidas', ancho: 10, formato: 'entero' },
+        { titulo: 'Vendidas', ancho: 10, formato: 'cantidad' },
         { titulo: 'Vendido', ancho: 15, formato: 'importe' },
         { titulo: 'Costo de lo vendido', ancho: 19, formato: 'importe' },
         { titulo: 'Ganancia', ancho: 15, formato: 'importe' },
-        { titulo: 'Perdidas', ancho: 10, formato: 'entero' },
+        { titulo: 'Perdidas', ancho: 10, formato: 'cantidad' },
         { titulo: 'Perdido', ancho: 14, formato: 'importe' },
       ],
       filas: mes.productos.map((p) => [
         p.sinCosto ? `${p.nombre} (con ventas sin costo)` : p.nombre,
-        p.compradas,
+        nombreDeLaMedida(p.medida),
+        enSuMedida(p.compradas, p.medida),
         p.comprado,
-        p.vendidas,
+        enSuMedida(p.vendidas, p.medida),
         p.vendido,
         p.costoDeLoVendido,
         p.ganancia,
-        p.perdidas,
+        enSuMedida(p.perdidas, p.medida),
         p.importePerdido,
       ]),
     },
@@ -231,25 +286,27 @@ export function hojasDelInventario(datos: {
         c.numeroFactura,
         c.total,
       ]),
-      total: ['Total', null, null, null, mes.compras.total],
+      totales: [['Total', null, null, null, mes.compras.total]],
     },
     {
       nombre: 'Tandas terminadas',
       columnas: [
         { titulo: 'Producto', ancho: 32 },
+        { titulo: 'Se vende por', ancho: 13 },
         { titulo: 'Entró', ancho: 12, formato: 'dia' },
         { titulo: 'Terminó', ancho: 12, formato: 'dia' },
         { titulo: 'Días', ancho: 8, formato: 'entero' },
-        { titulo: 'Unidades', ancho: 10, formato: 'entero' },
-        { titulo: 'Costo unitario', ancho: 15, formato: 'importe' },
+        { titulo: 'Cantidad', ancho: 10, formato: 'cantidad' },
+        { titulo: 'Costo de cada uno', ancho: 18, formato: 'importe' },
         { titulo: 'Compra Nº', ancho: 11, formato: 'entero' },
       ],
       filas: terminadas.map(({ producto, tanda }) => [
         producto.nombre,
+        nombreDeLaMedida(producto.medida),
         tanda.entro,
         tanda.termino,
         tanda.dias,
-        tanda.unidades,
+        enSuMedida(tanda.unidades, producto.medida),
         tanda.costoUnitario,
         tanda.compra,
       ]),

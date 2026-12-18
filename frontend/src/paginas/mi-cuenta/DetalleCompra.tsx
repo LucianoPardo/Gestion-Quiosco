@@ -6,6 +6,7 @@ import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
 import { Modal } from '../../componentes/Modal';
 import { fechaYHora, pesos } from '../../utiles/formato';
+import { cantidadCorta, textoPrecio } from '../../utiles/medida';
 import estilos from './MiCuenta.module.css';
 
 /** El detalle de una compra, como lo ve el cliente. */
@@ -62,9 +63,11 @@ export function DetalleCompra({
               {c.items.map((item, indice) => (
                 <tr key={indice}>
                   <td>{item.descripcion}</td>
-                  <td className={estilos.numero}>{item.cantidad}</td>
                   <td className={estilos.numero}>
-                    {pesos(item.precioUnitario)}
+                    {cantidadCorta(item.cantidad, item.medida)}
+                  </td>
+                  <td className={estilos.numero}>
+                    {textoPrecio(item.precioUnitario, item.medida)}
                   </td>
                   <td className={estilos.numero}>{pesos(item.subtotal)}</td>
                 </tr>

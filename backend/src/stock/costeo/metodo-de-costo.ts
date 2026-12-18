@@ -1,4 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client.js';
+import type { Medida } from '../../generated/prisma/enums.js';
 
 /**
  * PATRÓN STRATEGY: cada comercio elige qué costo se anota en sus ventas
@@ -13,10 +14,13 @@ import type { Prisma } from '../../generated/prisma/client.js';
  * promedio se llevan SIEMPRE, con cualquiera de los dos métodos: por eso
  * cambiar de método es instantáneo (y las ventas ya hechas no cambian,
  * regla 6).
+ *
+ * Lo que va por peso usa las mismas cuentas: las cantidades son gramos, y
+ * los costos, del kilo.
  */
 export interface MetodoDeCosto {
   /**
-   * Lo que costó cada unidad que sale, redondeado a centavos (es lo que
+   * Lo que costó cada unidad que sale (o el kilo), redondeado a centavos (es lo que
    * se guarda en el renglón de la venta). null si no se sabe: el producto
    * nunca tuvo costo.
    */
@@ -32,6 +36,8 @@ export interface MetodoDeCosto {
 
 /** Lo que hay de un producto, para saber cuánto vale. */
 export interface DatosDelStock {
+  /** Dice si el stock y las tandas están en unidades o en gramos. */
+  medida: Medida;
   /** null: sin contar. Negativo: se vendió de más (vale 0). */
   stock: number | null;
   /** Lo que queda en cada tanda. */
@@ -43,13 +49,13 @@ export interface DatosDelStock {
 export interface ValorDelStock {
   /** Con todos los decimales: se redondea al mostrarlo. */
   valor: Prisma.Decimal;
-  /** Unidades que no suman porque no se sabe lo que costaron. */
+  /** Unidades (o gramos) que no suman porque no se sabe lo que costaron. */
   unidadesSinCosto: number;
 }
 
 /** Lo que se sabe de una salida de mercadería (una venta). */
 export interface DatosDeSalida {
-  /** Unidades que salen. */
+  /** Unidades (o gramos) que salen. */
   cantidad: number;
   /** De qué tandas salieron, de la más vieja a la más nueva. */
   consumos: Array<{ cantidad: number; costoUnitario: Prisma.Decimal | null }>;

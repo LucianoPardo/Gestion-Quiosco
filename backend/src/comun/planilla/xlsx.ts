@@ -10,7 +10,13 @@ import { armarZip } from './zip.js';
  */
 
 /** Cómo se muestran los números de una columna. */
-export type Formato = 'texto' | 'entero' | 'importe' | 'dia';
+export type Formato =
+  | 'texto'
+  | 'entero'
+  /** Unidades o kilos: con decimales solo si los tiene (12 o 3,4). */
+  | 'cantidad'
+  | 'importe'
+  | 'dia';
 
 export interface Columna {
   titulo: string;
@@ -21,7 +27,7 @@ export interface Columna {
 }
 
 /**
- * Lo que va en una celda. En una columna de importes o de enteros, un
+ * Lo que va en una celda. En una columna de importes o de cantidades, un
  * número (o un texto como "1200.50") se guarda como número, para que se
  * pueda sumar en Excel. En una columna de días, "AAAA-MM-DD" se guarda
  * como fecha. Cualquier otro texto queda como texto.
@@ -33,8 +39,8 @@ export interface Hoja {
   nombre: string;
   columnas: Columna[];
   filas: Valor[][];
-  /** Una fila final en negrita, para los totales. */
-  total?: Valor[];
+  /** Filas finales en negrita, para los totales. */
+  totales?: Valor[][];
 }
 
 const TIPO_HOJA =
@@ -48,6 +54,8 @@ export const TIPO_XLSX =
 const ESTILO_TITULO = 1;
 const ESTILO: Record<Formato, number> = {
   texto: 0,
+  // El formato "General": el mismo estilo que el texto.
+  cantidad: 0,
   importe: 2,
   entero: 3,
   dia: 4,
@@ -55,6 +63,7 @@ const ESTILO: Record<Formato, number> = {
 /** Los mismos, en negrita (para la fila de totales). */
 const ESTILO_NEGRITA: Record<Formato, number> = {
   texto: 5,
+  cantidad: 5,
   importe: 6,
   entero: 7,
   dia: 8,
@@ -153,7 +162,7 @@ export function armarXlsx(hojas: Hoja[], fecha: Date): Buffer {
   );
 }
 
-/** Una hoja: los títulos (en negrita, fijos al bajar), las filas y el total. */
+/** Una hoja: los títulos (en negrita, fijos al bajar), las filas y los totales. */
 function hojaXml(hoja: Hoja): string {
   const filas: string[] = [];
   const formatos = hoja.columnas.map((c) => c.formato ?? 'texto');
@@ -169,10 +178,10 @@ function hojaXml(hoja: Hoja): string {
   hoja.filas.forEach((valores, j) => {
     filas.push(fila(j + 2, celdas(valores, formatos, j + 2, false)));
   });
-  if (hoja.total) {
-    const numero = hoja.filas.length + 2;
-    filas.push(fila(numero, celdas(hoja.total, formatos, numero, true)));
-  }
+  (hoja.totales ?? []).forEach((valores, j) => {
+    const numero = hoja.filas.length + 2 + j;
+    filas.push(fila(numero, celdas(valores, formatos, numero, true)));
+  });
 
   const columnas = hoja.columnas
     .map(

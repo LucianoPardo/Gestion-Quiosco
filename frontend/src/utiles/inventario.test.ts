@@ -8,7 +8,6 @@ import {
   textoAlcanza,
   textoParada,
   textoTanda,
-  textoUnidades,
 } from './inventario';
 
 const producto = (
@@ -16,6 +15,7 @@ const producto = (
 ): ProductoDelInventario => ({
   id: 'abcdef123456',
   nombre: 'Alfajor',
+  medida: 'UNIDAD',
   stock: 10,
   valor: '5000.00',
   unidadesSinCosto: 0,
@@ -29,11 +29,9 @@ const producto = (
 });
 
 describe('palabras', () => {
-  it('días y unidades en singular y plural', () => {
+  it('días en singular y plural', () => {
     expect(dias(1)).toBe('1 día');
     expect(dias(12)).toBe('12 días');
-    expect(textoUnidades(1)).toBe('1 unidad');
-    expect(textoUnidades(1500)).toBe('1.500 unidades');
   });
 });
 
@@ -84,8 +82,14 @@ describe('tandas terminadas', () => {
   };
 
   it('corto: unidades y cuánto tardó', () => {
-    expect(textoTanda(tanda)).toBe('6 u. en 11 días');
-    expect(textoTanda({ ...tanda, dias: 0 })).toBe('6 u. en el día');
+    expect(textoTanda(tanda, 'UNIDAD')).toBe('6 u. en 11 días');
+    expect(textoTanda({ ...tanda, dias: 0 }, 'UNIDAD')).toBe('6 u. en el día');
+    expect(
+      textoTanda({ ...tanda, unidades: 1250 }, 'KILO').replaceAll(
+        '\u00a0',
+        ' ',
+      ),
+    ).toBe('1,25 kg en 11 días');
   });
 
   it('con fechas y la compra que la trajo', () => {
@@ -112,6 +116,16 @@ describe('listas', () => {
       'Chicle',
       'Yerba',
     ]);
+  });
+
+  it('rotación: un kilo cuenta como una unidad, no como mil', () => {
+    expect(
+      paraRotacion([
+        ...lista,
+        producto({ nombre: 'Pan', medida: 'KILO', vendidas: 5500 }),
+        producto({ nombre: 'Queso', medida: 'KILO', vendidas: 470 }),
+      ]).map((p) => p.nombre),
+    ).toEqual(['Alfajor', 'Pan', 'Chicle', 'Yerba', 'Queso']);
   });
 
   it('parados: el que más plata tiene quieta primero', () => {

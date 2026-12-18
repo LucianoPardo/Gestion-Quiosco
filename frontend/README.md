@@ -33,7 +33,7 @@ configurar nada más.
 | `npm run dev`   | Servidor de desarrollo (se actualiza al guardar) |
 | `npm run build` | Revisa los tipos y genera la versión final en `dist/` |
 | `npm run preview` | Sirve la versión final (`dist/`) en `http://localhost:4173` |
-| `npm test`      | Pruebas (importes y fechas, carrito, clientes, libreta, crédito, stock, compras, pedidos, recorte de la foto, mensajes de error) |
+| `npm test`      | Pruebas (importes y fechas, carrito, clientes, libreta, crédito, stock, compras, pedidos, venta por peso, recorte de la foto, mensajes de error) |
 | `npm run lint`  | Revisa el código                              |
 
 ## Cómo está organizado
@@ -49,5 +49,5 @@ src/
   componentes/  Botones, campos, avisos, ...
   paginas/      Una carpeta por pantalla
   estilos/      Colores, letras y estilos generales (tokens.css)
-  utiles/       Formato de importes y fechas, ganancia, stock, compras y números del inventario
+  utiles/       Formato de importes y fechas, ganancia, peso, stock, compras y números del inventario
 ```

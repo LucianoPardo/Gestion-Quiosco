@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client.js';
+import { importeDe } from '../../comun/medida.js';
 import type {
   DatosDelStock,
   DatosDeSalida,
@@ -35,13 +36,13 @@ export const COSTO_PEPS: MetodoDeCosto = {
     return total.dividedBy(cantidad).toDecimalPlaces(2);
   },
 
-  valorDelStock({ tandas, costo }: DatosDelStock) {
+  valorDelStock({ medida, tandas, costo }: DatosDelStock) {
     let valor = new Prisma.Decimal(0);
     let unidadesSinCosto = 0;
     for (const tanda of tandas) {
       const unitario = tanda.costoUnitario ?? costo;
       if (unitario === null) unidadesSinCosto += tanda.restante;
-      else valor = valor.plus(unitario.times(tanda.restante));
+      else valor = valor.plus(importeDe(unitario, tanda.restante, medida));
     }
     return { valor, unidadesSinCosto };
   },

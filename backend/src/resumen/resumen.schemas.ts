@@ -1,5 +1,6 @@
 import type {
   EstadoOperacion,
+  Medida,
   MedioPago,
   TipoVenta,
 } from '../generated/prisma/enums.js';
@@ -50,8 +51,9 @@ export interface Resumen {
   movimientosRecientes: MovimientoReciente[];
   /**
    * Productos activos que hay que reponer: sin stock (0 o menos) o con
-   * lo justo (en su mínimo o por debajo). Los que faltan primero. No
-   * entran los "sin contar": no se sabe cuántos hay.
+   * lo justo (en su mínimo o por debajo). Los que faltan primero, y después
+   * los que están más lejos de su mínimo. No entran los "sin contar": no se
+   * sabe cuánto hay.
    */
   paraReponer: {
     /** Los primeros (hasta 8). */
@@ -65,6 +67,8 @@ export interface ProductoParaReponer {
   /** Código del producto. */
   id: string;
   nombre: string;
+  /** Dice si el stock y el mínimo son unidades o gramos. */
+  medida: Medida;
   /** Puede ser negativo: se vendió más de lo que figuraba. */
   stock: number;
   stockMinimo: number | null;

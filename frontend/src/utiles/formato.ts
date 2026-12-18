@@ -24,6 +24,12 @@ export function pesos(importe: string | number): string {
   return `${signo}$${formato.format(Math.abs(numero))}`;
 }
 
+/** Las unidades con el signo de verdad: "−2" (no "-2"). */
+export function unidades(cantidad: number): string {
+  const texto = Math.abs(cantidad).toLocaleString('es-AR');
+  return cantidad < 0 ? `−${texto}` : texto;
+}
+
 /** Partes de una fecha en hora argentina. */
 function partes(fecha: Date) {
   const valores = new Intl.DateTimeFormat('es-AR', {

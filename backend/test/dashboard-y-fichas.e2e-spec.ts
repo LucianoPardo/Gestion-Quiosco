@@ -122,6 +122,7 @@ describe('Dashboard, dirección y productos frecuentes', () => {
       {
         productoId: alfajor,
         nombre: 'Alfajor triple',
+        medida: 'UNIDAD',
         precio: '1200.00',
         cantidadComprada: 4,
       },

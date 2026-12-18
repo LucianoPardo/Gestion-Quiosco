@@ -17,6 +17,7 @@ const ALFAJOR: Producto = {
   costo: '500.00',
   stock: 10,
   stockMinimo: null,
+  medida: 'UNIDAD',
   unidadesPorCaja: null,
   activo: true,
 };
@@ -147,6 +148,104 @@ describe('leerRenglon', () => {
   });
 });
 
+describe('lo que va por peso', () => {
+  const QUESO: Producto = {
+    ...ALFAJOR,
+    nombre: 'Queso',
+    medida: 'KILO',
+    precio: '11000.00',
+    costo: '7000.00',
+    stock: 800,
+  };
+  const deQueso = (cambios: Partial<RenglonEnCarga>): RenglonEnCarga => ({
+    ...renglonNuevo(QUESO),
+    ...cambios,
+  });
+
+  it('suelto: 3,4 kilos a $9.000 el kilo', () => {
+    const { leido } = leerRenglon(deQueso({ cantidad: '3,4', costo: '9000' }));
+    expect(leido).toEqual({
+      unidades: 3400,
+      subtotal: 3_060_000,
+      costoUnitario: 900_000,
+      item: {
+        productoId: QUESO.id,
+        presentacion: 'UNIDAD',
+        gramos: 3400,
+        costo: '9000.00',
+      },
+    });
+    // "20" en una compra son 20 kilos, no 20 gramos.
+    expect(
+      leerRenglon(deQueso({ cantidad: '20', costo: '9000' })).leido?.unidades,
+    ).toBe(20_000);
+  });
+
+  it('por horma: 2 de 4,2 kilos a $29.400 son a $7.000 el kilo', () => {
+    const { leido } = leerRenglon(
+      deQueso({
+        presentacion: 'CAJA',
+        cantidad: '2',
+        unidadesPorCaja: '4,2',
+        costo: '29400',
+      }),
+    );
+    expect(leido).toEqual({
+      unidades: 8400,
+      subtotal: 5_880_000,
+      costoUnitario: 700_000,
+      item: {
+        productoId: QUESO.id,
+        presentacion: 'CAJA',
+        cantidad: 2,
+        gramosPorCaja: 4200,
+        costo: '29400.00',
+      },
+    });
+  });
+
+  it('la próxima vez arranca con lo que pesaba la última horma', () => {
+    const nuevo = renglonNuevo({ ...QUESO, unidadesPorCaja: 3800 });
+    expect(nuevo).toMatchObject({
+      presentacion: 'CAJA',
+      unidadesPorCaja: '3,8',
+    });
+    expect(costoDeReferencia(nuevo)).toBe('Antes: 26600 cada una');
+    expect(costoDeReferencia(renglonNuevo(QUESO))).toBe('Antes: 7000 el kilo');
+  });
+
+  it('avisa lo que está mal escrito', () => {
+    expect(
+      leerRenglon(deQueso({ cantidad: 'mucho', costo: '1' })).errores.cantidad,
+    ).toMatch(/kilos/);
+    const { errores } = leerRenglon(
+      deQueso({
+        presentacion: 'CAJA',
+        cantidad: '2,5',
+        unidadesPorCaja: '101',
+        costo: '1',
+      }),
+    );
+    expect(Object.keys(errores).sort()).toEqual([
+      'cantidad',
+      'unidadesPorCaja',
+    ]);
+    expect(
+      leerRenglon(deQueso({ cantidad: '10001', costo: '1' })).leido,
+    ).toBeNull();
+  });
+
+  it('el precio sugerido queda redondo como se ve: por kilo o cada 100 g', () => {
+    // Costaba $7.000 (57% con $11.000) y ahora $7.650 el kilo.
+    expect(avisoDeGanancia(QUESO, 765_000)?.precioSugerido).toBe('12020.00');
+    // $1.210 los 100 g, y no $1.201,05.
+    expect(
+      avisoDeGanancia({ ...QUESO, medida: 'CIEN_GRAMOS' }, 765_000)
+        ?.precioSugerido,
+    ).toBe('12100.00');
+  });
+});
+
 describe('avisoDeGanancia', () => {
   it('si sube el costo: cuánto se gana ahora y qué precio sostiene la ganancia', () => {
     // Costaba $500 (60% con $800) y ahora $700: con $800 se gana 14%.
@@ -175,13 +274,19 @@ describe('avisoDeGanancia', () => {
 
 describe('stockDespuesDeComprar', () => {
   it('cómo queda el stock', () => {
-    expect(stockDespuesDeComprar({ stock: 10 }, 24)).toBe('Stock: 10 → 34.');
-    expect(stockDespuesDeComprar({ stock: null }, 24)).toBe(
-      'Estaba sin contar: va a quedar en 24.',
-    );
-    expect(stockDespuesDeComprar({ stock: -3 }, 10)).toBe(
+    const despues = (stock: number | null, entran: number) =>
+      stockDespuesDeComprar({ stock, medida: 'UNIDAD' }, entran);
+    expect(despues(10, 24)).toBe('Stock: 10 → 34.');
+    expect(despues(null, 24)).toBe('Estaba sin contar: va a quedar en 24.');
+    expect(despues(-3, 10)).toBe(
       'Figuraba en −3 (se vendió de más): va a quedar en 7.',
     );
+    expect(
+      stockDespuesDeComprar({ stock: 800, medida: 'KILO' }, 3800).replaceAll(
+        '\u00a0',
+        ' ',
+      ),
+    ).toBe('Stock: 800 g → 4,6 kg.');
   });
 });
 

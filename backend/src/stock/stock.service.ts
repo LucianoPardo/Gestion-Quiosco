@@ -47,6 +47,7 @@ export class StockService {
         ...limitesDePagina(filtro),
         select: {
           tipo: true,
+          medida: true,
           cantidad: true,
           stockResultante: true,
           nota: true,
@@ -61,6 +62,7 @@ export class StockService {
     return armarPagina(
       filas.map((fila) => ({
         tipo: fila.tipo,
+        medida: fila.medida,
         cantidad: fila.cantidad,
         stockResultante: fila.stockResultante,
         nota: fila.nota,
@@ -80,7 +82,7 @@ export class StockService {
 
   /**
    * Los costos del producto (última compra, promedio y lo próximo que sale
-   * por PEPS) y sus tandas con unidades.
+   * por PEPS) y sus tandas con algo adentro.
    */
   async costos(
     comercioId: number,
@@ -162,6 +164,7 @@ export class StockService {
         productoId,
         usuarioId,
         motivo: datos.motivo,
+        porPeso: datos.porPeso,
         cantidad: datos.cantidad,
         nota: datos.nota ?? null,
       });

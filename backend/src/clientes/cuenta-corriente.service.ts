@@ -54,7 +54,7 @@ export class CuentaCorrienteService {
           total: true,
           estado: true,
           items: {
-            select: { descripcion: true, cantidad: true },
+            select: { descripcion: true, cantidad: true, medida: true },
             orderBy: { id: 'asc' },
           },
         },
