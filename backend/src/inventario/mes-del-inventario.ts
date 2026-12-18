@@ -112,6 +112,8 @@ export interface DatosDelMes {
     medida: Medida;
     /** Negativo: salió. Positivo (solo conteos): apareció. */
     cantidad: number;
+    /** El costo que tenía ese día; null si no tenía o no se guardaba. */
+    costoUnitario: Prisma.Decimal | null;
     /** De qué tandas salió, con el costo de cada una. */
     consumos: Array<{ cantidad: number; costoUnitario: Prisma.Decimal | null }>;
   }>;
@@ -157,6 +159,20 @@ export function valorDeLoQueSalio(
     valor = valor.plus(importeDe(costoDelProducto, sinTanda, medida));
   }
   return valor;
+}
+
+/**
+ * A qué costo se cuenta un ajuste: al que tenía el producto ese día. Los de
+ * antes de que se guardara van al costo de hoy, salvo que el producto haya
+ * pasado de unidad a peso (o al revés): ahí el de hoy no sirve.
+ */
+function costoDelAjuste(
+  ajuste: DatosDelMes['ajustes'][number],
+): Prisma.Decimal | null {
+  if (ajuste.costoUnitario !== null) return ajuste.costoUnitario;
+  return seMidenIgual(ajuste.medida, ajuste.producto.medida)
+    ? ajuste.producto.costo
+    : null;
 }
 
 /** Una suma de varios productos: unidades por un lado, gramos por el otro. */
@@ -247,11 +263,7 @@ export function armarMesDelInventario(datos: DatosDelMes): InventarioDelMes {
   const sobrante: Suelto = { unidades: 0, gramos: 0, importe: CERO };
   for (const ajuste of datos.ajustes) {
     const { medida } = ajuste;
-    // Si después pasó de unidad a peso (o al revés), su costo de hoy no
-    // sirve para lo de antes.
-    const costo = seMidenIgual(medida, ajuste.producto.medida)
-      ? ajuste.producto.costo
-      : null;
+    const costo = costoDelAjuste(ajuste);
     if (ajuste.cantidad > 0) {
       // Un conteo que encontró más.
       const importe = costo ? importeDe(costo, ajuste.cantidad, medida) : CERO;

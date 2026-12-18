@@ -216,6 +216,7 @@ export class InventarioService {
           tipo: true,
           medida: true,
           cantidad: true,
+          costoUnitario: true,
           producto: {
             select: {
               idPublico: true,

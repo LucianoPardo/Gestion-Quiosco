@@ -8,9 +8,11 @@ import { PermisoComercio } from '../comercios/permiso-comercio.decorator.js';
 import { PedidosService } from './pedidos.service.js';
 import {
   filtroPedidosSchema,
+  pedidoListoSchema,
   rechazarPedidoSchema,
   type FiltroPedidos,
   type PedidoDelComercio,
+  type PedidoListo,
   type RechazarPedido,
   type ResumenPedidos,
 } from './pedidos.schemas.js';
@@ -25,7 +27,7 @@ export class PedidosController {
   @ApiOperation({
     summary: 'Pedidos recibidos',
     description:
-      'Requiere el permiso "vender". Los abiertos van por orden de llegada; los cerrados, del último al primero. Cada renglón dice cuántas unidades quedan.',
+      'Requiere el permiso "vender". Los abiertos van por orden de llegada; los cerrados, del último al primero. Cada renglón dice cuánto queda (en unidades, o en gramos si va por peso).',
   })
   @PermisoComercio('vender')
   @Get()
@@ -63,7 +65,7 @@ export class PedidosController {
   @ApiOperation({
     summary: 'Marcar un pedido como listo para retirar',
     description:
-      'Requiere el permiso "vender". El cliente lo ve en su panel. Para entregarlo se registra la venta con su pedidoId (POST /ventas).',
+      'Requiere el permiso "vender". El cliente lo ve en su panel. Si el pedido lleva algo que se vende por peso, hay que mandar lo que pesó cada cosa: el total pasa a ser el confirmado. Para entregarlo se registra la venta con su pedidoId (POST /ventas).',
   })
   @PermisoComercio('vender')
   @Post(':pedidoId/listo')
@@ -72,8 +74,9 @@ export class PedidosController {
     @IdComercio() comercioId: number,
     @IdPedido() pedidoId: number,
     @CurrentUser('id') usuarioId: number,
+    @Body({ schema: pedidoListoSchema }) datos: PedidoListo,
   ): Promise<PedidoDelComercio> {
-    return this.pedidos.marcarListo(comercioId, pedidoId, usuarioId);
+    return this.pedidos.marcarListo(comercioId, pedidoId, usuarioId, datos);
   }
 
   @ApiOperation({

@@ -9,11 +9,16 @@ import { Boton, clasesBoton } from '../../componentes/Boton';
 import { Confirmar } from '../../componentes/Confirmar';
 import { Insignia } from '../../componentes/Insignia';
 import { MensajeError } from '../../componentes/MensajeError';
-import { cuandoFue, pesos } from '../../utiles/formato';
+import { cuandoFue } from '../../utiles/formato';
 import {
   ESTADO_PARA_CLIENTE,
   estaAbierto,
-  resumenDeRenglones,
+  faltaPesar,
+  loPedido,
+  resumenDelPedido,
+  textoImporte,
+  textoRenglon,
+  textoTotalDelPedido,
 } from '../../utiles/pedidos';
 import { useRefrescar } from '../../utiles/useRefrescar';
 import cuenta from './MiCuenta.module.css';
@@ -153,23 +158,36 @@ function PedidoAbierto({
       <p className={estilos.queHacer}>
         {listo
           ? '¡Ya lo podés pasar a buscar!'
-          : 'Ya les llegó. Cuando esté listo, lo vas a ver acá.'}
+          : pedido.totalConfirmado
+            ? 'Ya les llegó. Cuando esté listo, lo vas a ver acá.'
+            : 'Ya les llegó. Cuando lo pesen y esté listo, vas a ver acá cuánto es.'}
       </p>
       <ul className={estilos.items}>
         {pedido.items.map((item) => (
           <li key={item.productoId}>
             <span>
-              {item.cantidad} × {item.descripcion}
+              {textoRenglon(item)}
+              {item.pesado !== null && (
+                <small className={estilos.pediste}>
+                  Pediste {loPedido(item)}
+                </small>
+              )}
             </span>
-            <span>{pesos(item.subtotal)}</span>
+            <span className={faltaPesar(item) ? estilos.sinPesar : ''}>
+              {textoImporte(item)}
+            </span>
           </li>
         ))}
       </ul>
       {pedido.nota && <p className={estilos.nota}>“{pedido.nota}”</p>}
       <div className={estilos.pie}>
         <span>
-          <strong className={estilos.total}>{pesos(pedido.total)}</strong>{' '}
-          {pedido.tipo === 'CREDITO' ? 'fiado' : 'a pagar al retirar'}
+          <strong className={estilos.total}>
+            {textoTotalDelPedido(pedido)}
+          </strong>
+          <span className={estilos.comoPaga}>
+            {pedido.tipo === 'CREDITO' ? 'Va fiado' : 'Pagás al retirar'}
+          </span>
         </span>
         {!listo && (
           <Boton variante="fantasma" tamano="chico" onClick={alCancelar}>
@@ -198,9 +216,7 @@ function PedidoCerrado({
         </span>
         <Estado pedido={pedido} />
       </div>
-      <p>
-        {resumenDeRenglones(pedido.items)} · {pesos(pedido.total)}
-      </p>
+      <p>{resumenDelPedido(pedido)}</p>
       {pedido.motivo && <p className={estilos.nota}>{pedido.motivo}</p>}
       {ventaId && (
         <button

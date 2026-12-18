@@ -7,19 +7,25 @@ import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { registrarAuditoria } from '../comun/auditoria.js';
 import { formatearImporte } from '../comun/dinero.js';
+import { textoCantidad } from '../comun/medida.js';
 import { nuevoIdPublico } from '../comun/id-publico.js';
 import { siguienteNumeroDePedido } from '../comun/numeracion.js';
 import { TX_CON_BLOQUEO } from '../clientes/bloqueo-cliente.js';
 import { leerCredito } from '../credito/estado-credito.js';
-import { armarRenglones } from '../ventas/renglones.js';
 import { bloquearComercio, cambiarEstado } from './estado-pedido.js';
 import {
+  cantidadParaPedir,
+  cuantoOcupa,
   ESTADOS_ABIERTOS,
   fiadoDisponible,
   MAXIMO_ABIERTOS,
   motivoParaNoPedirFiado,
-  unidadesParaPedir,
 } from './reglas-pedidos.js';
+import {
+  armarRenglonesDePedido,
+  cambioElPrecio,
+  type RenglonDePedido,
+} from './renglones-pedido.js';
 import { aMiPedido, CAMPOS_PEDIDO } from './respuesta-pedido.js';
 import type {
   CatalogoParaPedir,
@@ -60,18 +66,18 @@ export class MisPedidosService {
     const [productos, encargadas, { evaluacion }, fiadoEncargado] =
       await Promise.all([
         this.prisma.producto.findMany({
-          // Lo que va por peso, por ahora, se compra en el mostrador.
-          where: { comercioId, activo: true, medida: 'UNIDAD' },
+          where: { comercioId, activo: true },
           orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
           select: {
             id: true,
             idPublico: true,
             nombre: true,
+            medida: true,
             precio: true,
             stock: true,
           },
         }),
-        unidadesEncargadas(this.prisma, comercioId),
+        cantidadesEncargadas(this.prisma, comercioId),
         leerCredito(this.prisma, comercioId, ficha.id),
         totalFiadoEncargado(this.prisma, comercioId, ficha.id),
       ]);
@@ -80,9 +86,10 @@ export class MisPedidosService {
       productos: productos.map((producto) => ({
         id: producto.idPublico,
         nombre: producto.nombre,
+        medida: producto.medida,
         precio: formatearImporte(producto.precio),
         disponible:
-          unidadesParaPedir(
+          cantidadParaPedir(
             producto.stock,
             encargadas.get(producto.id) ?? 0,
           ) !== 0,
@@ -121,7 +128,8 @@ export class MisPedidosService {
   /**
    * Hace el pedido. No mueve el stock ni la deuda: eso pasa al retirarlo.
    * Pero revisa que haya, que el precio sea el que vio y, si es fiado, que
-   * pueda.
+   * pueda. Con algo por peso el total es aproximado: se confirma al pesarlo
+   * (ver PedidosService.marcarListo).
    */
   crear(
     usuarioId: number,
@@ -147,17 +155,13 @@ export class MisPedidosService {
         );
       }
 
-      const { renglones, total } = await armarRenglones(
+      const { renglones, total } = await armarRenglonesDePedido(
         tx,
         comercioId,
         datos.items,
       );
       await exigirQueHaya(tx, comercioId, renglones);
-      if (!total.equals(datos.total)) {
-        throw new ConflictException(
-          'Cambió el precio de algún producto mientras armabas el pedido. Revisá el total y mandalo de nuevo.',
-        );
-      }
+      if (!total.equals(datos.total)) throw cambioElPrecio();
       if (datos.tipo === 'CREDITO') {
         const { evaluacion } = await leerCredito(tx, comercioId, ficha.id);
         const motivo = motivoParaNoPedirFiado(
@@ -178,15 +182,7 @@ export class MisPedidosService {
           nota: datos.nota,
           total,
           creadoPorId: usuarioId,
-          items: {
-            create: renglones.map((renglon) => ({
-              productoId: renglon.productoId!,
-              descripcion: renglon.descripcion,
-              precioUnitario: renglon.precioUnitario,
-              cantidad: renglon.cantidad,
-              subtotal: renglon.subtotal,
-            })),
-          },
+          items: { create: renglones },
         },
         select: { id: true, ...CAMPOS_PEDIDO },
       });
@@ -275,19 +271,32 @@ export class MisPedidosService {
   }
 }
 
-/** Por producto (id de la base): cuántas unidades hay en pedidos abiertos. */
-async function unidadesEncargadas(
+/**
+ * Por producto (id de la base): cuánto hay en pedidos abiertos, en unidades
+ * o en gramos. Un producto con pedidos abiertos no cambia de medida, así que
+ * todo lo suyo se puede sumar.
+ */
+async function cantidadesEncargadas(
   db: Prisma.TransactionClient,
   comercioId: number,
 ): Promise<Map<number, number>> {
-  const filas = await db.pedidoItem.groupBy({
-    by: ['productoId'],
+  const items = await db.pedidoItem.findMany({
     where: { pedido: { comercioId, estado: { in: ESTADOS_ABIERTOS } } },
-    _sum: { cantidad: true },
+    select: {
+      productoId: true,
+      medida: true,
+      cantidad: true,
+      gramosPesados: true,
+    },
   });
-  return new Map(
-    filas.map((fila) => [fila.productoId, fila._sum.cantidad ?? 0]),
-  );
+  const encargadas = new Map<number, number>();
+  for (const item of items) {
+    encargadas.set(
+      item.productoId,
+      (encargadas.get(item.productoId) ?? 0) + cuantoOcupa(item),
+    );
+  }
+  return encargadas;
 }
 
 /** Lo que el cliente ya encargó fiado y todavía no retiró. */
@@ -309,29 +318,25 @@ async function totalFiadoEncargado(
 }
 
 /**
- * 409 si de algún producto no alcanza. No dice cuántas hay: el stock es un
- * dato del comercio.
+ * 409 si de algún producto no alcanza. No dice cuánto hay: el stock es un
+ * dato del comercio. De "5 bollitos" no se sabe cuánto pesan: solo se revisa
+ * que quede algo.
  */
 async function exigirQueHaya(
   tx: Prisma.TransactionClient,
   comercioId: number,
-  renglones: Array<{
-    productoId: number | null;
-    descripcion: string;
-    cantidad: number;
-  }>,
+  renglones: RenglonDePedido[],
 ): Promise<void> {
-  const ids = renglones.flatMap((renglon) => renglon.productoId ?? []);
+  const ids = renglones.map((renglon) => renglon.productoId);
   const productos = await tx.producto.findMany({
     where: { id: { in: ids }, comercioId },
     select: { id: true, stock: true },
   });
   const stocks = new Map(productos.map((p) => [p.id, p.stock]));
-  const encargadas = await unidadesEncargadas(tx, comercioId);
+  const encargadas = await cantidadesEncargadas(tx, comercioId);
 
-  for (const { productoId, descripcion, cantidad } of renglones) {
-    if (productoId === null) continue;
-    const quedan = unidadesParaPedir(
+  for (const { productoId, descripcion, medida, cantidad } of renglones) {
+    const quedan = cantidadParaPedir(
       stocks.get(productoId) ?? null,
       encargadas.get(productoId) ?? 0,
     );
@@ -340,9 +345,9 @@ async function exigirQueHaya(
         `Ya no queda "${descripcion}". Sacalo del pedido para mandarlo.`,
       );
     }
-    if (quedan !== null && cantidad > quedan) {
+    if (quedan !== null && cantidad !== null && cantidad > quedan) {
       throw new ConflictException(
-        `No alcanza "${descripcion}" para ${cantidad} unidades. Probá con menos.`,
+        `No alcanza "${descripcion}" para ${textoCantidad(cantidad, medida)}. Probá con menos.`,
       );
     }
   }

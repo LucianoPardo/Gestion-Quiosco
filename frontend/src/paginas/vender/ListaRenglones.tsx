@@ -1,5 +1,6 @@
 import { useState, type Dispatch } from 'react';
-import { Minus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Minus, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
+import { Boton } from '../../componentes/Boton';
 import { deCentavos, pesos } from '../../utiles/formato';
 import { textoPeso, textoPrecio } from '../../utiles/medida';
 import {
@@ -39,12 +40,16 @@ export function ListaRenglones({
               <span className={estilos.renglonNombre}>{r.nombre}</span>
               <span className={estilos.renglonPrecio}>
                 {r.tipo === 'peso'
-                  ? `${textoPeso(r.pesada.gramos)} · ${textoPrecio(r.precio, r.medida)}`
+                  ? `${
+                      r.pesada ? textoPeso(r.pesada.gramos) : `Pidió ${r.pidio}`
+                    } · ${textoPrecio(r.precio, r.medida)}`
                   : `${pesos(r.precio)} c/u`}
               </span>
             </div>
             {r.tipo === 'peso' ? (
-              <div className={estilos.cantidad}>
+              <div
+                className={`${estilos.cantidad} ${r.pesada ? '' : estilos.porPesar}`}
+              >
                 <button
                   type="button"
                   className={estilos.botonIcono}
@@ -53,28 +58,43 @@ export function ListaRenglones({
                 >
                   <Trash2 size={18} />
                 </button>
-                <button
-                  type="button"
-                  className={estilos.botonIcono}
-                  onClick={() => setPesando(r)}
-                  aria-label={`Cambiar el importe o el peso de ${r.nombre}`}
-                >
-                  <Pencil size={18} />
-                </button>
+                {r.pesada ? (
+                  <button
+                    type="button"
+                    className={estilos.botonIcono}
+                    onClick={() => setPesando(r)}
+                    aria-label={`Cambiar el importe o el peso de ${r.nombre}`}
+                  >
+                    <Pencil size={18} />
+                  </button>
+                ) : (
+                  <Boton
+                    tamano="chico"
+                    icono={Scale}
+                    onClick={() => setPesando(r)}
+                    aria-label={`Pesar ${r.nombre}`}
+                  >
+                    Pesar
+                  </Boton>
+                )}
               </div>
             ) : (
               <Cantidad renglon={r} despachar={despachar} />
             )}
-            <span className={estilos.subtotal}>
-              {pesos(deCentavos(subtotalEnCentavos(r)))}
-            </span>
+            {/* Sin pesar no hay importe: en su lugar va el botón. */}
+            {(r.tipo !== 'peso' || r.pesada) && (
+              <span className={estilos.subtotal}>
+                {pesos(deCentavos(subtotalEnCentavos(r)))}
+              </span>
+            )}
           </li>
         ))}
       </ul>
       {pesando && (
         <VentanaPeso
           producto={pesando}
-          pesada={pesando.pesada}
+          pidio={pesando.pidio}
+          pesada={pesando.pesada ?? undefined}
           alListo={(pesada) => {
             despachar({ tipo: 'cambiarPesada', clave: pesando.clave, pesada });
             setPesando(null);

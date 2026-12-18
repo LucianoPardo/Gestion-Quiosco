@@ -48,6 +48,7 @@ import type {
   PagoAnulado,
   PagoRegistrado,
   PedidoDelComercio,
+  PesadaDelPedido,
   Permisos,
   Perfil,
   Producto,
@@ -394,11 +395,19 @@ export const api = {
         'GET',
         `/comercios/${comercioId}/pedidos/${pedidoId}`,
       ),
-    /** Ya está preparado: el cliente ve que lo puede pasar a buscar. */
-    marcarListo: (comercioId: Codigo, pedidoId: Codigo) =>
+    /**
+     * Ya está preparado: el cliente ve que lo puede pasar a buscar. Con lo
+     * que pesó cada cosa que va por peso, así también ve el total.
+     */
+    marcarListo: (
+      comercioId: Codigo,
+      pedidoId: Codigo,
+      pesadas: PesadaDelPedido[],
+    ) =>
       pedir<PedidoDelComercio>(
         'POST',
         `/comercios/${comercioId}/pedidos/${pedidoId}/listo`,
+        { cuerpo: { pesadas } },
       ),
     /** El motivo lo ve el cliente. */
     rechazar: (comercioId: Codigo, pedidoId: Codigo, motivo: string) =>

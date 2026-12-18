@@ -33,6 +33,7 @@ import {
   aItemsDeVenta,
   carritoReducer,
   cuantosProductos,
+  sinPesar,
   totalEnCentavos,
   type ProductoElegido,
 } from './carrito';
@@ -133,17 +134,18 @@ export function RegistrarVenta() {
   }, [productos.data, busqueda]);
 
   const agregarProducto = (producto: ProductoElegido) => {
-    if (esPorPeso(producto.medida)) return setPesando(producto);
     // Lo que estaba en el pedido se cobra siempre a su precio acordado,
     // aunque se haya sacado y vuelto a poner (la API hace lo mismo).
     const acordado = pedido?.items.find((i) => i.productoId === producto.id);
-    despachar({
-      tipo: 'agregarProducto',
-      producto: {
-        ...producto,
-        precio: acordado?.precioUnitario ?? producto.precio,
-      },
-    });
+    const conSuPrecio = acordado
+      ? {
+          ...producto,
+          precio: acordado.precioUnitario,
+          precioDeHoy: producto.precio,
+        }
+      : producto;
+    if (esPorPeso(producto.medida)) return setPesando(conSuPrecio);
+    despachar({ tipo: 'agregarProducto', producto: conSuPrecio });
   };
 
   const total = totalEnCentavos(renglones);
@@ -152,6 +154,7 @@ export function RegistrarVenta() {
   const fiado = tipo === 'CREDITO';
 
   // Avisos antes de mandar (la API igual vuelve a controlar todo).
+  const porPesar = sinPesar(renglones);
   let impedimento: string | null = null;
   if (forma === null) {
     impedimento = 'Primero elegí a quién le vendés (paso 1).';
@@ -166,7 +169,7 @@ export function RegistrarVenta() {
     total > aCentavos(credito.data.disponible)
   ) {
     impedimento = `Supera lo que puede fiar: hasta ${pesos(credito.data.disponible)}.`;
-  }
+  } else if (porPesar) impedimento = `Falta pesar ${porPesar.nombre}.`;
 
   const registrar = useMutation({
     mutationFn: () =>

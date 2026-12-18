@@ -2,6 +2,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { formatearImporte } from '../comun/dinero.js';
 import { aPersona, CAMPOS_PERSONA } from '../comun/respuestas.js';
 import { aNumeroParaEnlace } from '../whatsapp/telefono-whatsapp.js';
+import { faltaPesar } from './reglas-pedidos.js';
 import type {
   MiPedido,
   PedidoDelComercio,
@@ -21,14 +22,17 @@ export const CAMPOS_PEDIDO = {
   cerradoEn: true,
   cerradoPor: CAMPOS_PERSONA,
   motivo: true,
-  venta: { select: { idPublico: true, numero: true } },
+  venta: { select: { idPublico: true, numero: true, total: true } },
   cliente: { select: { idPublico: true, nombre: true, telefono: true } },
   items: {
     select: {
-      producto: { select: { idPublico: true, stock: true } },
+      producto: { select: { idPublico: true, stock: true, precio: true } },
       descripcion: true,
+      medida: true,
       precioUnitario: true,
       cantidad: true,
+      piezas: true,
+      gramosPesados: true,
       subtotal: true,
     },
     orderBy: { id: 'asc' },
@@ -43,10 +47,26 @@ function aRenglon(item: FilaPedido['items'][number]): RenglonPedido {
   return {
     productoId: item.producto.idPublico,
     descripcion: item.descripcion,
+    medida: item.medida,
     precioUnitario: formatearImporte(item.precioUnitario),
     cantidad: item.cantidad,
-    subtotal: formatearImporte(item.subtotal),
+    piezas: item.piezas,
+    pesado: item.gramosPesados,
+    subtotal: item.subtotal === null ? null : formatearImporte(item.subtotal),
   };
+}
+
+/**
+ * Cuánto es. Una vez entregado vale lo que se cobró: al retirarlo se puede
+ * sumar o sacar algo, y lo que va por peso se puede pesar recién ahí.
+ */
+function aTotal(fila: FilaPedido): Pick<MiPedido, 'total' | 'totalConfirmado'> {
+  return fila.venta
+    ? { total: formatearImporte(fila.venta.total), totalConfirmado: true }
+    : {
+        total: formatearImporte(fila.total),
+        totalConfirmado: !fila.items.some(faltaPesar),
+      };
 }
 
 /**
@@ -60,7 +80,7 @@ export function aMiPedido(fila: FilaPedido): MiPedido {
     estado: fila.estado,
     tipo: fila.tipo,
     nota: fila.nota,
-    total: formatearImporte(fila.total),
+    ...aTotal(fila),
     creadoEn: fila.creadoEn,
     cerradoEn: fila.cerradoEn,
     motivo: fila.motivo,
@@ -77,7 +97,7 @@ export function aPedidoDelComercio(fila: FilaPedido): PedidoDelComercio {
     estado: fila.estado,
     tipo: fila.tipo,
     nota: fila.nota,
-    total: formatearImporte(fila.total),
+    ...aTotal(fila),
     creadoEn: fila.creadoEn,
     listoEn: fila.listoEn,
     cerradoEn: fila.cerradoEn,
@@ -95,6 +115,7 @@ export function aPedidoDelComercio(fila: FilaPedido): PedidoDelComercio {
     items: fila.items.map((item) => ({
       ...aRenglon(item),
       quedan: item.producto.stock,
+      precioDeHoy: formatearImporte(item.producto.precio),
     })),
   };
 }

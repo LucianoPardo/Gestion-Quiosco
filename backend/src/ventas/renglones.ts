@@ -62,23 +62,34 @@ export function calcularTotales(renglones: RenglonConPrecio[]): {
   return { renglones: conSubtotal, total };
 }
 
+/** Lo que se escribe después de pesar algo: al menos uno de los dos. */
+export interface Pesada {
+  importe?: string;
+  gramos?: number;
+}
+
 /**
- * Cuánto se lleva y cuánto se cobra de un producto por peso. Lo normal es
- * que llegue el importe de la balanza, y de ahí salen los gramos; si llegan
- * los gramos, el importe lo calcula calcularTotales(). Con los dos (al
- * corregir una venta, para no cambiarle el peso) valen tal cual.
+ * Cuánto se lleva (en gramos) y cuánto se cobra de algo que va por peso. Lo
+ * normal es que llegue el importe de la balanza, y de ahí salen los gramos;
+ * si llegan los gramos, sale el importe. Con los dos (al corregir una venta,
+ * para no cambiarle el peso) valen tal cual. El precio es el del kilo.
  */
-function pesar(
+export function pesar(
   producto: { nombre: string; precio: Prisma.Decimal },
-  item: { importe?: string; gramos?: number },
-): { cantidad: number; subtotal?: Prisma.Decimal } {
-  const subtotal =
-    item.importe === undefined ? undefined : new Prisma.Decimal(item.importe);
-  if (item.gramos !== undefined) return { cantidad: item.gramos, subtotal };
-  const cantidad = gramosPorImporte(subtotal!, producto.precio);
+  { importe, gramos }: Pesada,
+): { cantidad: number; subtotal: Prisma.Decimal } {
+  if (importe === undefined) {
+    const cantidad = gramos!;
+    return {
+      cantidad,
+      subtotal: importeDe(producto.precio, cantidad, 'KILO').toDecimalPlaces(2),
+    };
+  }
+  const subtotal = new Prisma.Decimal(importe);
+  const cantidad = gramos ?? gramosPorImporte(subtotal, producto.precio);
   if (cantidad > GRAMOS_MAXIMOS) {
     throw new BadRequestException(
-      `${importeEnPesos(subtotal!)} de "${producto.nombre}" serían ${textoPeso(cantidad)}: revisá el importe.`,
+      `${importeEnPesos(subtotal)} de "${producto.nombre}" serían ${textoPeso(cantidad)}: revisá el importe.`,
     );
   }
   return { cantidad, subtotal };
@@ -154,26 +165,33 @@ export async function armarRenglones(
     };
     if (!('cantidad' in item)) {
       if (!esPorPeso(producto.medida)) throw cambioDeMedida(producto.nombre);
-      return { ...renglon, ...pesar(producto, item) };
+      const precio = renglon.precioUnitario;
+      return {
+        ...renglon,
+        ...pesar({ nombre: producto.nombre, precio }, item),
+      };
     }
     if (esPorPeso(producto.medida)) throw cambioDeMedida(producto.nombre);
     return { ...renglon, cantidad: item.cantidad };
   });
 
   const resultado = calcularTotales(conPrecio);
-  if (resultado.total.gt(IMPORTE_MAXIMO)) {
-    throw new BadRequestException(
-      'El total de la venta supera el máximo permitido',
-    );
-  }
+  exigirTotalPosible(resultado.total);
   return resultado;
+}
+
+/** 400 si el total no entra en la base: es un error de tipeo. */
+export function exigirTotalPosible(total: Prisma.Decimal): void {
+  if (total.gt(IMPORTE_MAXIMO)) {
+    throw new BadRequestException('El total supera el máximo permitido');
+  }
 }
 
 /**
  * Llegó una cantidad de algo que va por peso, o un importe de algo que va
  * por unidad: lo cambiaron en la lista mientras se armaba la venta.
  */
-function cambioDeMedida(nombre: string): ConflictException {
+export function cambioDeMedida(nombre: string): ConflictException {
   return new ConflictException(
     `Cambió cómo se vende "${nombre}" (por unidad o por peso): sacalo y volvé a agregarlo.`,
   );

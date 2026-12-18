@@ -120,6 +120,7 @@ describe('armarMesDelInventario', () => {
         medida: 'UNIDAD',
         tipo: 'ROTURA',
         cantidad: -2,
+        costoUnitario: null,
         consumos: [{ cantidad: 2, costoUnitario: $(500) }],
       },
       {
@@ -128,6 +129,7 @@ describe('armarMesDelInventario', () => {
         medida: 'UNIDAD',
         tipo: 'VENCIDO',
         cantidad: -1,
+        costoUnitario: null,
         consumos: [],
       },
       {
@@ -136,6 +138,7 @@ describe('armarMesDelInventario', () => {
         medida: 'UNIDAD',
         tipo: 'CONTEO',
         cantidad: -1,
+        costoUnitario: null,
         consumos: [{ cantidad: 1, costoUnitario: $(700) }],
       },
       // Un conteo que encontró 3 de más.
@@ -145,6 +148,7 @@ describe('armarMesDelInventario', () => {
         medida: 'UNIDAD',
         tipo: 'CONTEO',
         cantidad: 3,
+        costoUnitario: null,
         consumos: [],
       },
     ],
@@ -270,6 +274,7 @@ describe('armarMesDelInventario, con productos por peso', () => {
           medida: 'KILO',
           tipo: 'VENCIDO',
           cantidad: -500,
+          costoUnitario: null,
           consumos: [{ cantidad: 500, costoUnitario: $(1800) }],
         },
         {
@@ -278,6 +283,7 @@ describe('armarMesDelInventario, con productos por peso', () => {
           medida: 'UNIDAD',
           tipo: 'VENCIDO',
           cantidad: -2,
+          costoUnitario: null,
           consumos: [{ cantidad: 2, costoUnitario: $(700) }],
         },
         // Al contar el pan aparecieron 250 gramos.
@@ -287,6 +293,7 @@ describe('armarMesDelInventario, con productos por peso', () => {
           medida: 'KILO',
           tipo: 'CONTEO',
           cantidad: 250,
+          costoUnitario: null,
           consumos: [],
         },
       ],
@@ -312,6 +319,39 @@ describe('armarMesDelInventario, con productos por peso', () => {
     });
   });
 
+  it('vale el costo del día del ajuste, aunque el producto haya subido', () => {
+    const mes = armarMesDelInventario({
+      mes: '2026-12',
+      ventas: [],
+      compras: [],
+      ajustes: [
+        // Aparecieron 220 g con el kilo a $1.800; hoy está a $2.400.
+        {
+          productoId: 4,
+          producto: { ...PAN, medida: 'KILO', costo: $(2400) },
+          medida: 'KILO',
+          tipo: 'CONTEO',
+          cantidad: 220,
+          costoUnitario: $(1800),
+          consumos: [],
+        },
+        // Faltaron 3 panes a $200, cuando iba por unidad. Uno no salió de
+        // ninguna tanda: también a $200.
+        {
+          productoId: 4,
+          producto: { ...PAN, medida: 'KILO', costo: $(2400) },
+          medida: 'UNIDAD',
+          tipo: 'FALTANTE',
+          cantidad: -3,
+          costoUnitario: $(200),
+          consumos: [{ cantidad: 2, costoUnitario: $(200) }],
+        },
+      ],
+    });
+    expect(mes.sobrante.importe).toBe('396.00');
+    expect(mes.perdidas.total).toBe('600.00');
+  });
+
   it('si después pasó a venderse por kilo, el costo de hoy no vale para lo de antes', () => {
     const mes = armarMesDelInventario({
       mes: '2026-12',
@@ -325,6 +365,7 @@ describe('armarMesDelInventario, con productos por peso', () => {
           medida: 'UNIDAD',
           tipo: 'FALTANTE',
           cantidad: -3,
+          costoUnitario: null,
           consumos: [{ cantidad: 2, costoUnitario: $(200) }],
         },
       ],

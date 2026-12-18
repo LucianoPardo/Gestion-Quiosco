@@ -87,6 +87,12 @@ const formatoKilos = new Intl.NumberFormat('es-AR', {
   maximumFractionDigits: 3,
 });
 
+/** "1 unidad", "6 unidades" o "1,25 kg". */
+export function textoCantidad(cantidad: number, medida: Medida): string {
+  if (esPorPeso(medida)) return textoPeso(cantidad);
+  return `${cantidad} ${cantidad === 1 ? 'unidad' : 'unidades'}`;
+}
+
 /** "740 g", "1 kg", "1,25 kg". */
 export function textoPeso(gramos: number): string {
   return Math.abs(gramos) < GRAMOS_POR_KILO

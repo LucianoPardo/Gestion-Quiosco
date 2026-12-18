@@ -1,9 +1,11 @@
 import { Prisma } from '../generated/prisma/client.js';
 import type { EvaluacionCredito } from '../credito/evaluar-credito.js';
 import {
+  cantidadParaPedir,
+  cuantoOcupa,
+  faltaPesar,
   fiadoDisponible,
   motivoParaNoPedirFiado,
-  unidadesParaPedir,
 } from './reglas-pedidos.js';
 
 const $ = (valor: string) => new Prisma.Decimal(valor);
@@ -20,16 +22,45 @@ const SIN_CREDITO: EvaluacionCredito = {
   plazo: null,
 };
 
-describe('unidadesParaPedir', () => {
+describe('cantidadParaPedir', () => {
   it('descuenta lo que ya está encargado', () => {
-    expect(unidadesParaPedir(10, 4)).toBe(6);
+    expect(cantidadParaPedir(10, 4)).toBe(6);
   });
   it('nunca da negativo, aunque el stock lo esté', () => {
-    expect(unidadesParaPedir(2, 5)).toBe(0);
-    expect(unidadesParaPedir(-3, 0)).toBe(0);
+    expect(cantidadParaPedir(2, 5)).toBe(0);
+    expect(cantidadParaPedir(-3, 0)).toBe(0);
   });
   it('sin contar: no hay tope', () => {
-    expect(unidadesParaPedir(null, 8)).toBeNull();
+    expect(cantidadParaPedir(null, 8)).toBeNull();
+  });
+});
+
+describe('cuantoOcupa y faltaPesar', () => {
+  const alfajores = {
+    medida: 'UNIDAD',
+    cantidad: 3,
+    gramosPesados: null,
+  } as const;
+  const medioKilo = {
+    medida: 'KILO',
+    cantidad: 500,
+    gramosPesados: null,
+  } as const;
+  const bollitos = { ...medioKilo, cantidad: null };
+
+  it('aparta lo que pidió; una vez pesado, lo que pesó', () => {
+    expect(cuantoOcupa(alfajores)).toBe(3);
+    expect(cuantoOcupa(medioKilo)).toBe(500);
+    expect(cuantoOcupa({ ...medioKilo, gramosPesados: 480 })).toBe(480);
+  });
+  it('de "5 bollitos" no se sabe cuánto hasta pesarlos', () => {
+    expect(cuantoOcupa(bollitos)).toBe(0);
+    expect(cuantoOcupa({ ...bollitos, gramosPesados: 410 })).toBe(410);
+  });
+  it('solo lo que va por peso pasa por la balanza', () => {
+    expect(faltaPesar(alfajores)).toBe(false);
+    expect(faltaPesar(medioKilo)).toBe(true);
+    expect(faltaPesar({ ...bollitos, gramosPesados: 410 })).toBe(false);
   });
 });
 

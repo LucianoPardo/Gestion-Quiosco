@@ -434,12 +434,6 @@ export function FormularioProducto({
             ayuda={ayudaMinimo(minimo, medida, producto)}
           />
         </div>
-        {porPeso && (
-          <p className={estilos.ayuda}>
-            Por ahora, lo que se vende por peso no les aparece a los clientes
-            para pedir.
-          </p>
-        )}
         {hayErrorGeneral && <MensajeError error={guardar.error} />}
         <div className={formularios.botones}>
           <Boton variante="fantasma" onClick={alCerrar}>

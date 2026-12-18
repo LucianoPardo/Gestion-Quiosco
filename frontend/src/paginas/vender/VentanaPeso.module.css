@@ -31,3 +31,11 @@
 .espera {
   font-size: 0.92rem;
 }
+
+.avisoPrecio {
+  padding: 10px 12px;
+  border-radius: var(--radio-chico);
+  background: var(--durazno);
+  font-size: 0.95rem;
+  color: var(--cafe);
+}

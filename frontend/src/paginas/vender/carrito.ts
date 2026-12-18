@@ -2,10 +2,15 @@ import type {
   Codigo,
   ItemVentaNuevo,
   Medida,
-  RenglonPedido,
+  RenglonPedidoDelComercio,
 } from '../../api/tipos';
 import { aCentavos } from '../../utiles/formato';
-import { gramosPorImporte, importePorGramos } from '../../utiles/medida';
+import {
+  esPorPeso,
+  gramosPorImporte,
+  importePorGramos,
+} from '../../utiles/medida';
+import { loPedido } from '../../utiles/pedidos';
 
 /**
  * El carrito de la venta que se está armando. Es solo lógica (sin
@@ -24,6 +29,11 @@ export interface ProductoElegido {
   nombre: string;
   medida: Medida;
   precio: string;
+  /**
+   * Solo al entregar un pedido, de lo que va por peso: el de la lista, que
+   * puede no ser ya el del pedido (ver soloElPeso, en pesaje.ts).
+   */
+  precioDeHoy?: string;
 }
 
 /**
@@ -64,7 +74,11 @@ export interface RenglonPeso {
   medida: Medida;
   /** Por kilo. */
   precio: string;
-  pesada: Pesada;
+  precioDeHoy?: string;
+  /** Si viene de un pedido, lo que pidió: "5" o "500 g". */
+  pidio?: string;
+  /** null = viene de un pedido y todavía no se pesó. */
+  pesada: Pesada | null;
 }
 
 export type Renglon =
@@ -95,7 +109,7 @@ export type AccionCarrito =
   | { tipo: 'agregarLibre'; descripcion: string; precio: string }
   | { tipo: 'cambiarCantidad'; clave: string; cantidad: number }
   | { tipo: 'quitar'; clave: string }
-  | { tipo: 'cargarPedido'; items: RenglonPedido[] }
+  | { tipo: 'cargarPedido'; items: RenglonPedidoDelComercio[] }
   | { tipo: 'vaciar' };
 
 // Para que cada renglón libre y cada pesada tenga su propia clave.
@@ -143,6 +157,7 @@ export function carritoReducer(
           nombre: accion.producto.nombre,
           medida: accion.producto.medida,
           precio: accion.producto.precio,
+          precioDeHoy: accion.producto.precioDeHoy,
           pesada: accion.pesada,
         },
       ];
@@ -172,23 +187,50 @@ export function carritoReducer(
     case 'quitar':
       return renglones.filter((r) => r.clave !== accion.clave);
     case 'cargarPedido':
-      return accion.items.map((item) => ({
-        clave: `producto-${item.productoId}`,
-        tipo: 'producto',
-        productoId: item.productoId,
-        nombre: item.descripcion,
-        precio: item.precioUnitario,
-        cantidad: item.cantidad,
-      }));
+      return accion.items.map(renglonDePedido);
     case 'vaciar':
       return [];
   }
 }
 
-/** Lo que se cobra por un renglón, en centavos. */
+/** Lo que va por peso y ya se pesó al prepararlo, llega pesado. */
+function renglonDePedido(item: RenglonPedidoDelComercio): Renglon {
+  const comun = {
+    productoId: item.productoId,
+    nombre: item.descripcion,
+    precio: item.precioUnitario,
+  };
+  if (!esPorPeso(item.medida)) {
+    return {
+      ...comun,
+      clave: `producto-${item.productoId}`,
+      tipo: 'producto',
+      cantidad: item.cantidad ?? 1,
+    };
+  }
+  return {
+    ...comun,
+    clave: `pedido-${item.productoId}`,
+    tipo: 'peso',
+    medida: item.medida,
+    precioDeHoy: item.precioDeHoy,
+    pidio: loPedido(item),
+    pesada:
+      item.pesado !== null && item.subtotal !== null
+        ? { importe: item.subtotal, gramos: item.pesado, segun: 'ambos' }
+        : null,
+  };
+}
+
+/** Lo primero que falta pasar por la balanza (solo en un pedido). */
+export function sinPesar(renglones: Renglon[]): Renglon | undefined {
+  return renglones.find((r) => r.tipo === 'peso' && r.pesada === null);
+}
+
+/** Lo que se cobra por un renglón, en centavos (0 si falta pesarlo). */
 export function subtotalEnCentavos(renglon: Renglon): number {
   return renglon.tipo === 'peso'
-    ? aCentavos(renglon.pesada.importe)
+    ? aCentavos(renglon.pesada?.importe ?? '0')
     : aCentavos(renglon.precio) * renglon.cantidad;
 }
 
@@ -205,13 +247,14 @@ export function cuantosProductos(renglones: Renglon[]): number {
   );
 }
 
-/** Los renglones como los espera la API. */
+/** Los renglones como los espera la API. Antes, mirar sinPesar. */
 export function aItemsDeVenta(renglones: Renglon[]): ItemVentaNuevo[] {
   return renglones.map((r) => {
     switch (r.tipo) {
       case 'producto':
         return { productoId: r.productoId, cantidad: r.cantidad };
       case 'peso':
+        if (!r.pesada) throw new Error(`Falta pesar ${r.nombre}`);
         return {
           productoId: r.productoId,
           ...(r.pesada.segun === 'gramos' ? {} : { importe: r.pesada.importe }),

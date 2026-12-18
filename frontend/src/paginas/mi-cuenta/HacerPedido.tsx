@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Send, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Scale, Send, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/api';
 import { ErrorApi } from '../../api/cliente-http';
-import type { CatalogoParaPedir, Codigo, TipoVenta } from '../../api/tipos';
+import type {
+  CatalogoParaPedir,
+  Codigo,
+  ProductoParaPedir,
+  TipoVenta,
+} from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
 import { Boton } from '../../componentes/Boton';
 import { Buscador } from '../../componentes/Buscador';
@@ -13,16 +18,24 @@ import { Cargando } from '../../componentes/Cargando';
 import { MensajeError } from '../../componentes/MensajeError';
 import { usePerfil } from '../../sesion/sesion';
 import { deCentavos, normalizar, pesos } from '../../utiles/formato';
+import { esPorPeso, textoPrecio } from '../../utiles/medida';
 import {
+  aItemsDePedido,
+  cuantosElegidos,
   elegir,
   estaAbierto,
   motivoParaNoMandar,
   renglonesElegidos,
+  subtotalElegido,
+  textoTotal,
   totalElegido,
+  type Cuanto,
   type Eleccion,
+  type RenglonElegido,
 } from '../../utiles/pedidos';
 import { useRefrescar } from '../../utiles/useRefrescar';
-import { CantidadDelPedido } from './CantidadDelPedido';
+import { CantidadDelPedido, CuantoPorPeso } from './CantidadDelPedido';
+import { VentanaCuanto } from './VentanaCuanto';
 import vender from '../vender/RegistrarVenta.module.css';
 import cuenta from './MiCuenta.module.css';
 import estilos from './HacerPedido.module.css';
@@ -130,6 +143,8 @@ function Formulario({
   const [tipoElegido, setTipo] = useState<TipoVenta>('CONTADO');
   const [nota, setNota] = useState('');
   const [busqueda, setBusqueda] = useState('');
+  // El producto por peso que tocó: falta que diga cuánto.
+  const [pidiendo, setPidiendo] = useState<ProductoParaPedir | null>(null);
 
   // Sus otros pedidos fiados ya descuentan de lo que puede pedir fiado: si
   // tiene alguno, se aclara, porque en su cuenta figura el límite entero.
@@ -168,7 +183,13 @@ function Formulario({
   const tipo = fiado.puede ? tipoElegido : 'CONTADO';
   const renglones = renglonesElegidos(productos, eleccion);
   const total = deCentavos(totalElegido(renglones));
-  const unidades = renglones.reduce((suma, r) => suma + r.cantidad, 0);
+  const cuantos = cuantosElegidos(renglones);
+  const llevaPeso = renglones.some((r) => esPorPeso(r.producto.medida));
+  const totalEnPalabras = textoTotal({
+    total,
+    confirmado: !llevaPeso,
+    hayPiezas: renglones.some((r) => subtotalElegido(r) === null),
+  });
   const impedimento = motivoParaNoMandar(renglones, tipo, fiado);
 
   const mandar = useMutation({
@@ -177,10 +198,7 @@ function Formulario({
         tipo,
         total,
         nota: nota.trim() || undefined,
-        items: renglones.map((r) => ({
-          productoId: r.producto.id,
-          cantidad: r.cantidad,
-        })),
+        items: aItemsDePedido(renglones),
       }),
     onSuccess: (pedido) => {
       refrescar('miCuenta');
@@ -193,10 +211,32 @@ function Formulario({
     },
   });
 
-  const cambiar = (productoId: Codigo, cantidad: number) => {
-    setEleccion((actual) => elegir(actual, productoId, cantidad));
+  const cambiar = (productoId: Codigo, cuanto: Cuanto) => {
+    setEleccion((actual) => elegir(actual, productoId, cuanto));
     mandar.reset();
   };
+  /** Los botones para decir cuánto, según cómo se vende. */
+  const botones = (
+    producto: ProductoParaPedir,
+    cuanto: Cuanto | undefined,
+    nombre: string,
+  ) =>
+    esPorPeso(producto.medida) ? (
+      <CuantoPorPeso
+        nombre={nombre}
+        cuanto={cuanto}
+        alElegir={() => setPidiendo(producto)}
+        alQuitar={() => cambiar(producto.id, { cantidad: 0 })}
+      />
+    ) : (
+      <CantidadDelPedido
+        nombre={nombre}
+        cantidad={cuanto && 'cantidad' in cuanto ? cuanto.cantidad : 0}
+        alCambiar={(cantidad) => cambiar(producto.id, { cantidad })}
+      />
+    );
+  const elegido = (productoId: Codigo) =>
+    renglones.find((r) => r.producto.id === productoId)?.cuanto;
 
   return (
     <>
@@ -221,22 +261,20 @@ function Formulario({
           )}
           <ul className={estilos.productos}>
             {visibles.map((p) => {
-              const cantidad = eleccion[p.id] ?? 0;
+              const cuanto = elegido(p.id);
               return (
                 <li
                   key={p.id}
-                  className={`${estilos.producto} ${cantidad > 0 ? estilos.elegido : ''} ${p.disponible ? '' : estilos.agotado}`}
+                  className={`${estilos.producto} ${cuanto ? estilos.elegido : ''} ${p.disponible ? '' : estilos.agotado}`}
                 >
                   <span className={estilos.datos}>
                     <span className={estilos.nombre}>{p.nombre}</span>
-                    <span className={estilos.precio}>{pesos(p.precio)}</span>
+                    <span className={estilos.precio}>
+                      {textoPrecio(p.precio, p.medida)}
+                    </span>
                   </span>
-                  {p.disponible || cantidad > 0 ? (
-                    <CantidadDelPedido
-                      nombre={p.nombre}
-                      cantidad={cantidad}
-                      alCambiar={(nueva) => cambiar(p.id, nueva)}
-                    />
+                  {p.disponible || cuanto ? (
+                    botones(p, cuanto, p.nombre)
                   ) : (
                     <span className={estilos.noHay}>No hay por ahora</span>
                   )}
@@ -260,18 +298,15 @@ function Formulario({
             </p>
           ) : (
             <ul className={estilos.renglones}>
-              {renglones.map(({ producto, cantidad }) => (
+              {renglones.map(({ producto, cuanto }) => (
                 <li key={producto.id}>
                   <span className={estilos.nombre}>{producto.nombre}</span>
-                  <strong>
-                    {pesos(deCentavos(totalElegido([{ producto, cantidad }])))}
-                  </strong>
-                  <CantidadDelPedido
-                    nombre={`${producto.nombre} del pedido`}
-                    cantidad={cantidad}
-                    alCambiar={(nueva) => cambiar(producto.id, nueva)}
-                  />
-                  <small>{pesos(producto.precio)} c/u</small>
+                  <strong>{importeElegido({ producto, cuanto })}</strong>
+                  {botones(producto, cuanto, `${producto.nombre} del pedido`)}
+                  <small>
+                    {textoPrecio(producto.precio, producto.medida)}
+                    {!esPorPeso(producto.medida) && ' c/u'}
+                  </small>
                 </li>
               ))}
             </ul>
@@ -334,8 +369,22 @@ function Formulario({
 
           <div className={vender.total}>
             <span>Total</span>
-            <span className={vender.importeTotal}>{pesos(total)}</span>
+            <span
+              className={`${vender.importeTotal} ${llevaPeso ? estilos.totalSinPesar : ''}`}
+            >
+              {totalEnPalabras}
+            </span>
           </div>
+          {llevaPeso && (
+            <p className={estilos.avisoPeso}>
+              <Scale size={18} aria-hidden />
+              <span>
+                Lo que va por peso lo pesan al preparar tu pedido. El total
+                justo lo ves en tu cuenta cuando esté listo, antes de ir a
+                buscarlo.
+              </span>
+            </p>
+          )}
 
           {mandar.isError && <MensajeError error={mandar.error} />}
           {impedimento && !mandar.isError && (
@@ -362,8 +411,8 @@ function Formulario({
       {renglones.length > 0 && !pedidoALaVista && (
         <div className={estilos.barra}>
           <span>
-            {unidades} {unidades === 1 ? 'producto' : 'productos'} ·{' '}
-            <strong>{pesos(total)}</strong>
+            {cuantos} {cuantos === 1 ? 'producto' : 'productos'} ·{' '}
+            <strong>{totalEnPalabras}</strong>
           </span>
           <Boton
             tamano="chico"
@@ -378,6 +427,26 @@ function Formulario({
           </Boton>
         </div>
       )}
+
+      {pidiendo && (
+        <VentanaCuanto
+          producto={pidiendo}
+          cuanto={elegido(pidiendo.id)}
+          alListo={(cuanto) => {
+            cambiar(pidiendo.id, cuanto);
+            setPidiendo(null);
+          }}
+          alCerrar={() => setPidiendo(null)}
+        />
+      )}
     </>
   );
+}
+
+/** "$2.400", "unos $1.400" o "a pesar". */
+function importeElegido(renglon: RenglonElegido): string {
+  const centavos = subtotalElegido(renglon);
+  if (centavos === null) return 'a pesar';
+  const importe = pesos(deCentavos(centavos));
+  return esPorPeso(renglon.producto.medida) ? `unos ${importe}` : importe;
 }

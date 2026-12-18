@@ -308,6 +308,11 @@ describe('Números del inventario', () => {
     await ajustar(galletitas.id, 'CONTEO', 10);
     // Y después aparecen 2: a $100, el costo del producto (la última compra).
     await ajustar(galletitas.id, 'CONTEO', 12);
+    // Que después suba el costo no cambia lo que ya se contó.
+    await dueno
+      .patch(`${BASE}/productos/${galletitas.id}`)
+      .send({ costo: '900' })
+      .expect(200);
     // Lo anulado no cuenta.
     const anulada = await vender(galletitas.id, 1);
     await dueno

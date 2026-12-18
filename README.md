@@ -210,8 +210,14 @@ por la balanza:
   tandas y PEPS o promedio funcionan igual que con las unidades.
 - **En los números del contador**, los kilos y las unidades van siempre por
   separado ("211 unidades y 24 kg"): la plata se suma, las cantidades no.
-- Por ahora, lo que va por peso no les aparece a los clientes para pedir. Es lo
-  próximo.
+- **Los clientes también lo pueden pedir**, como en el mostrador: por peso
+  ("medio kilo", con un importe aproximado) o por cantidad ("5 bollitos", que
+  recién se sabe cuánto salen al pesarlos). Para marcar el pedido como listo hay
+  que copiar lo que marcó la balanza, y ahí el cliente ve el total justo, antes
+  de salir a buscarlo. También se puede entregar directo y pesarlo en la venta.
+- **Si el precio del kilo cambió después de que el cliente pidió**, la app pide
+  el peso y no el importe, porque la balanza ya está con el precio nuevo y el
+  pedido se cobra al que vio.
 
 Por dentro, el peso se guarda en gramos enteros (740, y no 0,74 kilos) y el
 precio siempre por kilo: así las sumas dan exactas, y "cada 100 gramos" es solo
@@ -264,7 +270,7 @@ Funciona en la compu, en la tablet y en el celular.
 - **Notificaciones desacopladas:** con el patrón **Observer**, las ventas y los
   pagos anuncian lo ocurrido y el comprobante por WhatsApp se envía sin que el
   registro de la operación dependa del envío del mensaje.
-- **Pruebas automáticas:** 644 pruebas, unitarias en backend y frontend y de
+- **Pruebas automáticas:** 672 pruebas, unitarias en backend y frontend y de
   punta a punta contra MySQL real. Entre otras cosas, verifican que un comercio
   no pueda ver los datos de otro, que dos ventas simultáneas del mismo producto
   no descuadren el stock y que un pedido no se pueda entregar dos veces.
@@ -331,8 +337,8 @@ npm run start:dev
 `db:seed` carga lo mínimo (lo que usan las pruebas). `db:demo` suma datos para
 mostrar la app con vida: más productos (con pan, queso y jamón que se venden
 por peso), clientes con tres semanas de compras, fiados y pagos, una cuenta de
-cliente lista para usar con tres pedidos (uno para preparar, uno listo y uno
-entregado), y tres proveedores con once compras.
+cliente lista para usar con tres pedidos (uno para preparar, con pan y jamón
+para pesar; uno listo y uno entregado), y tres proveedores con once compras.
 Con eso hay productos con stock, costo y tandas, y en Productos → Números se ve
 mercadería parada, dos tandas que ya se vendieron enteras y lo que se perdió:
 leche vencida y pan que quedó duro.

@@ -148,18 +148,21 @@ describe('Pedidos de los clientes', () => {
       {
         id: expect.any(String),
         nombre: 'Ped Cero',
+        medida: 'UNIDAD',
         precio: '1000.00',
         disponible: false,
       },
       {
         id: expect.any(String),
         nombre: 'Ped Con',
+        medida: 'UNIDAD',
         precio: '1000.00',
         disponible: true,
       },
       {
         id: expect.any(String),
         nombre: 'Ped Sin Contar',
+        medida: 'UNIDAD',
         precio: '1000.00',
         disponible: true,
       },

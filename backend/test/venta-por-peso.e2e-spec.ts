@@ -422,7 +422,7 @@ describe('Venta por peso', () => {
     await dueno.get(`${A}/inventario/planilla`).expect(200);
   });
 
-  it('con un pedido sin retirar no se cambia; y por peso todavía no se pide', async () => {
+  it('con un pedido sin retirar no se cambia entre unidad y peso', async () => {
     const cliente = request.agent(app.getHttpServer());
     await cliente
       .post('/api/auth/registro-cliente')
@@ -448,21 +448,14 @@ describe('Venta por peso', () => {
       precio: '1200',
       costo: '800',
     });
-    const { body: catalogo } = await cliente
-      .get(`${MIO}/productos`)
-      .expect(200);
-    const ids = catalogo.productos.map((p: { id: string }) => p.id);
-    expect(ids).toContain(bolsa.id);
-    expect(ids).not.toContain(pan.id);
-
-    const pedir = (productoId: string, total: string) =>
-      cliente.post(`${MIO}/pedidos`).send({
+    const { body: pedido } = await cliente
+      .post(`${MIO}/pedidos`)
+      .send({
         tipo: 'CONTADO',
-        items: [{ productoId, cantidad: 1 }],
-        total,
-      });
-    await pedir(pan.id, '2500').expect(409);
-    const { body: pedido } = await pedir(bolsa.id, '1200').expect(201);
+        items: [{ productoId: bolsa.id, cantidad: 1 }],
+        total: '1200',
+      })
+      .expect(201);
 
     const aPeso = { medida: 'KILO', precio: '2500', costo: '1500' };
     await modificar(bolsa.id, aPeso).expect(409);

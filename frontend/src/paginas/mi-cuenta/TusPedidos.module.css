@@ -83,6 +83,19 @@
   overflow-wrap: anywhere;
 }
 
+.items span:last-child {
+  flex-shrink: 0;
+}
+
+.pediste {
+  display: block;
+  font-size: 0.88rem;
+}
+
+.sinPesar {
+  font-style: italic;
+}
+
 .nota {
   font-size: 0.92rem;
   color: var(--texto-suave);
@@ -115,6 +128,10 @@
   font-size: 1.2rem;
   font-weight: 800;
   color: var(--cafe);
+}
+
+.comoPaga {
+  display: block;
 }
 
 /* ----- Anteriores ----- */

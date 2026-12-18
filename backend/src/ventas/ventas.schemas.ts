@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import { idPublicoSchema } from '../comun/id-publico.js';
 import { importePositivoSchema } from '../comun/dinero.js';
-import { GRAMOS_MAXIMOS } from '../comun/medida.js';
-import { motivoSchema, textoSchema } from '../comun/esquemas.js';
+import {
+  gramosPesadosSchema,
+  motivoSchema,
+  textoSchema,
+} from '../comun/esquemas.js';
 import {
   filtroFechasSchema,
   MENSAJE_RANGO_INVALIDO,
@@ -28,12 +31,6 @@ const cantidadSchema = z
   .int('La cantidad tiene que ser un número entero')
   .min(1, 'La cantidad mínima es 1')
   .max(999, 'La cantidad máxima es 999');
-
-const gramosSchema = z
-  .number()
-  .int('El peso va en gramos enteros')
-  .min(1, 'El peso mínimo es 1 gramo')
-  .max(GRAMOS_MAXIMOS, 'El peso máximo es 100 kilos');
 
 /**
  * Renglón de una venta: un producto de la lista de precios, o un renglón
@@ -66,7 +63,7 @@ const itemVentaSchema = z
         'Solo productos por peso: lo que marcó la balanza, que es lo que se cobra. Los gramos se calculan con el precio por kilo.',
       example: '1850.00',
     }),
-    gramos: gramosSchema.optional().meta({
+    gramos: gramosPesadosSchema.optional().meta({
       description:
         'Solo productos por peso: cuánto pesó. Sin importe, se cobra precio × peso.',
       example: 740,

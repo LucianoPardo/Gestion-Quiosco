@@ -202,7 +202,9 @@ export type MotivoAjuste = 'CONTEO' | 'ROTURA' | 'VENCIDO' | 'FALTANTE';
  *
  * Lo que sale, sale de las tandas más viejas (y queda anotado de cuáles:
  * así se sabe cuánta plata se perdió). Lo que entra (un conteo que
- * encontró más) es una tanda nueva, al costo del producto.
+ * encontró más) es una tanda nueva, al costo del producto. Ese costo queda
+ * también en el movimiento: si después el producto sube, lo que se contó
+ * ese día sigue valiendo lo mismo.
  *
  * Usar dentro de una transacción con TX_CON_BLOQUEO.
  */
@@ -265,6 +267,7 @@ export async function registrarAjuste(
       medida: producto.medida,
       cantidad: cambio,
       stockResultante: despues,
+      costoUnitario: producto.costo,
       nota: datos.nota,
       creadoPorId: datos.usuarioId,
     },

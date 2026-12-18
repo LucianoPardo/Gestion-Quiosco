@@ -132,6 +132,9 @@ export type EstadoPedido =
 export interface ProductoParaPedir {
   id: Codigo;
   nombre: string;
+  /** Por peso, el cliente elige los gramos o cuántos quiere. */
+  medida: Medida;
+  /** De cada unidad, o del kilo si va por peso. */
   precio: string;
   /** false = figura sin stock, o ya está encargado todo lo que hay. */
   disponible: boolean;
@@ -144,10 +147,23 @@ export interface CatalogoParaPedir {
   fiado: { puede: boolean; disponible: string | null };
 }
 
+/**
+ * Un renglón de un pedido nuevo: unidades; o, de algo que va por peso, los
+ * gramos ("medio kilo") o las piezas ("5 bollitos", con el precio por kilo
+ * que está viendo, porque todavía no hay importe).
+ */
+export type ItemDePedido =
+  | { productoId: Codigo; cantidad: number }
+  | { productoId: Codigo; gramos: number }
+  | { productoId: Codigo; piezas: number; precioVisto: string };
+
 export interface NuevoPedido {
   tipo: TipoVenta;
-  items: Array<{ productoId: Codigo; cantidad: number }>;
-  /** El total que está viendo: si cambió un precio, la API avisa. */
+  items: ItemDePedido[];
+  /**
+   * El total que está viendo (sin lo que pidió por piezas): si cambió un
+   * precio, la API avisa.
+   */
   total: string;
   nota?: string;
 }
@@ -155,10 +171,17 @@ export interface NuevoPedido {
 export interface RenglonPedido {
   productoId: Codigo;
   descripcion: string;
-  /** El precio que vio el cliente al pedir: es el que vale. */
+  medida: Medida;
+  /** El precio que vio el cliente al pedir (por peso, del kilo): vale ese. */
   precioUnitario: string;
-  cantidad: number;
-  subtotal: string;
+  /** Unidades o gramos que pidió; null si pidió piezas. */
+  cantidad: number | null;
+  /** "5 bollitos" de algo que va por peso; null si no lo pidió así. */
+  piezas: number | null;
+  /** Los gramos que pesó al prepararlo; null = sin pesar (o no va). */
+  pesado: number | null;
+  /** Aproximado hasta que se pesa; null si pidió piezas sin pesar. */
+  subtotal: string | null;
 }
 
 /** Un pedido visto por el cliente que lo hizo. */
@@ -169,6 +192,8 @@ export interface MiPedido {
   tipo: TipoVenta;
   nota: string | null;
   total: string;
+  /** false = falta pesar algo: el total es aproximado. */
+  totalConfirmado: boolean;
   creadoEn: string;
   cerradoEn: string | null;
   /** Si el comercio no lo tomó, por qué. */
@@ -187,6 +212,20 @@ export interface MisPedidos {
   pedidos: MiPedido[];
 }
 
+export interface RenglonPedidoDelComercio extends RenglonPedido {
+  /** Unidades (o gramos) en stock; null = sin contar. */
+  quedan: number | null;
+  /** El de la lista, que puede no ser ya el del pedido. */
+  precioDeHoy: string;
+}
+
+/** Lo que marcó la balanza para algo de un pedido: uno de los dos. */
+export interface PesadaDelPedido {
+  productoId: Codigo;
+  importe?: string;
+  gramos?: number;
+}
+
 /** Un pedido visto por el comercio. */
 export interface PedidoDelComercio extends Omit<MiPedido, 'ventaId' | 'items'> {
   cliente: {
@@ -200,8 +239,7 @@ export interface PedidoDelComercio extends Omit<MiPedido, 'ventaId' | 'items'> {
   cerradoPor: PersonaResumen | null;
   /** La venta con la que se entregó. */
   venta: { id: Codigo; numero: number | null } | null;
-  /** `quedan`: unidades en stock; null = sin contar. */
-  items: Array<RenglonPedido & { quedan: number | null }>;
+  items: RenglonPedidoDelComercio[];
 }
 
 export interface FiltroPedidos {

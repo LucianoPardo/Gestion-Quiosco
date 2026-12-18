@@ -4,6 +4,7 @@ import {
   cuantosProductos,
   pesadaPorGramos,
   pesadaPorImporte,
+  sinPesar,
   totalEnCentavos,
   type Renglon,
 } from './carrito';
@@ -89,9 +90,14 @@ describe('carrito', () => {
           {
             productoId: alfajor.id,
             descripcion: 'Alfajor triple',
+            medida: 'UNIDAD',
             precioUnitario: '1000.00',
             cantidad: 3,
+            piezas: null,
+            pesado: null,
             subtotal: '3000.00',
+            quedan: null,
+            precioDeHoy: '1200.00',
           },
         ],
       },
@@ -103,6 +109,50 @@ describe('carrito', () => {
     ]);
     expect(cantidades(carrito)).toEqual([4]);
     expect(totalEnCentavos(carrito)).toBe(400000);
+  });
+
+  it('de un pedido, lo ya pesado llega pesado y lo demás queda por pesar', () => {
+    const deUnPedido = {
+      productoId: pan.id,
+      descripcion: 'Pan',
+      medida: 'KILO' as const,
+      precioUnitario: '2000.00',
+      cantidad: null,
+      piezas: 5,
+      quedan: null,
+      precioDeHoy: '2500.00',
+    };
+    const carrito = armar({
+      tipo: 'cargarPedido',
+      items: [
+        { ...deUnPedido, pesado: 480, subtotal: '950.00' },
+        {
+          ...deUnPedido,
+          productoId: 'p00000000009',
+          descripcion: 'Facturas',
+          pesado: null,
+          subtotal: null,
+        },
+      ],
+    });
+    expect(sinPesar(carrito)?.nombre).toBe('Facturas');
+    // Lo que falta pesar todavía no suma, ni se puede mandar.
+    expect(totalEnCentavos(carrito)).toBe(95000);
+    expect(() => aItemsDeVenta(carrito)).toThrow('Falta pesar Facturas');
+
+    const pesado = carritoReducer(carrito, {
+      tipo: 'cambiarPesada',
+      clave: carrito[1].clave,
+      pesada: pesadaPorGramos(300, carrito[1].precio),
+    });
+    expect(sinPesar(pesado)).toBeUndefined();
+    expect(aItemsDeVenta(pesado)).toEqual([
+      // Tal cual se pesó al prepararlo.
+      { productoId: pan.id, importe: '950.00', gramos: 480 },
+      { productoId: 'p00000000009', gramos: 300 },
+    ]);
+    // Al precio que vio al pedir, no al de hoy.
+    expect(totalEnCentavos(pesado)).toBe(95000 + 60000);
   });
 
   it('cada pesada es un renglón aparte, y suma lo que marcó la balanza', () => {

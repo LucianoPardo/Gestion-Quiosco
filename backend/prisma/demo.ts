@@ -857,6 +857,8 @@ async function main() {
         tipo: TipoVenta;
         nota?: string;
         renglones: Array<[string, number]>;
+        /** "5 bollitos": sin importe hasta que se pesen. */
+        piezas?: Array<[string, number]>;
         resto: Partial<Prisma.PedidoUncheckedCreateInput>;
       }> = [
         {
@@ -884,21 +886,31 @@ async function main() {
           creadoEn: hoyHace(12),
           tipo: 'CREDITO',
           nota: 'Paso a las 18',
+          // El jamón y el pan se pesan al prepararlo: el total de ahora es
+          // aproximado.
           renglones: [
             ['Alfajor triple', 3],
             ['Yerba 1 kg', 1],
+            ['Jamón cocido', 300],
           ],
+          piezas: [['Pan francés', 5]],
           resto: {},
         },
       ];
       for (const [indice, pedido] of pedidos.entries()) {
-        // Por ahora los pedidos son solo de productos por unidad.
         const items = renglonesDe(pedido.renglones).map((item) => ({
-          productoId: item.productoId,
-          descripcion: item.descripcion,
-          precioUnitario: item.precioUnitario,
-          cantidad: item.cantidad,
-          subtotal: item.subtotal,
+          ...item,
+          // Los que ya están preparados, pasaron por la balanza.
+          gramosPesados:
+            pedido.resto.listoEn && esPorPeso(item.medida)
+              ? item.cantidad
+              : null,
+        }));
+        const porPiezas = renglonesDe(pedido.piezas ?? []).map((item) => ({
+          ...item,
+          cantidad: null,
+          piezas: item.cantidad,
+          subtotal: null,
         }));
         await tx.pedido.create({
           data: {
@@ -912,7 +924,7 @@ async function main() {
             creadoEn: pedido.creadoEn,
             creadoPorId: cuentaRamiro.id,
             ...pedido.resto,
-            items: { createMany: { data: items } },
+            items: { createMany: { data: [...items, ...porPiezas] } },
           },
         });
       }
