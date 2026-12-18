@@ -4,6 +4,7 @@ import {
   funcionesDespues,
   impedimentoFiado,
   impedimentoPeso,
+  soloFunciones,
   type Funciones,
 } from './funciones.js';
 
@@ -15,6 +16,13 @@ const TODAS: Funciones = {
   recibePedidos: true,
   vendePorPeso: true,
 };
+
+describe('soloFunciones', () => {
+  it('deja solo las seis funciones, sin el resto de los datos', () => {
+    const comercio = { ...TODAS, nombre: 'Kiosco', ultimaVentaNumero: 3 };
+    expect(soloFunciones(comercio)).toEqual(TODAS);
+  });
+});
 
 describe('impedimentoFiado', () => {
   const pesos = (valor: string) => new Prisma.Decimal(valor);

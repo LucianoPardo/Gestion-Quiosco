@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SIN_FIADO_NO_HAY_WHATSAPP } from '../comercios/funciones.js';
 
 /** Email normalizado: sin espacios y en minúsculas. */
 export const emailSchema = z
@@ -24,6 +25,33 @@ export const registroSchema = z.strictObject({
     .min(2)
     .max(120)
     .meta({ example: 'Almacén La Esquina' }),
+  funciones: z
+    .strictObject({
+      usaFiado: z.boolean(),
+      usaWhatsapp: z.boolean(),
+      usaStock: z.boolean(),
+      usaCosto: z.boolean(),
+      vendePorPeso: z.boolean(),
+      recibePedidos: z.boolean(),
+    })
+    // Los avisos por WhatsApp son para recordar deudas: sin fiado, no.
+    .refine((f) => f.usaFiado || !f.usaWhatsapp, {
+      message: SIN_FIADO_NO_HAY_WHATSAPP,
+      path: ['usaWhatsapp'],
+    })
+    .optional()
+    .meta({
+      description:
+        'Lo que contestó al registrarse ("¿Qué vas a usar?"). Sin esto, el comercio arranca con todo prendido menos los pedidos. Después se cambia en Configuración.',
+      example: {
+        usaFiado: true,
+        usaWhatsapp: false,
+        usaStock: false,
+        usaCosto: false,
+        vendePorPeso: true,
+        recibePedidos: false,
+      },
+    }),
 });
 export type Registro = z.infer<typeof registroSchema>;
 

@@ -69,6 +69,8 @@ export interface RegistroDueno {
   email: string;
   password: string;
   nombreComercio: string;
+  /** Lo que contestó en "¿Qué vas a usar?". */
+  funciones?: FuncionesComercio;
 }
 
 /** El cliente crea solo su cuenta: los comercios los suma después. */

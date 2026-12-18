@@ -10,7 +10,8 @@ Es un proyecto académico individual desarrollado de forma incremental. Comenzó
 como un MVP para administrar ventas al contado y fiadas, y evolucionó hasta
 incorporar notificaciones por WhatsApp, seguimiento de costos y ganancias,
 control de stock, gestión de compras, reportes para el contador, pedidos de
-los clientes y venta por peso.
+los clientes y venta por peso. Como no todos los comercios necesitan todo,
+cada uno elige qué funciones usar, y la app le muestra solo esas.
 
 La aplicación contempla tres perfiles —dueño, empleado y cliente— y permite
 que una misma persona utilice una cuenta en distintos comercios, manteniendo
@@ -181,8 +182,8 @@ adelante.
 
 Lo nuevo de la versión 4. Primero, los **pedidos para pasar a buscar**:
 
-- **El dueño decide si los recibe**, en Configuración → Recibir pedidos. Viene
-  apagado. Si lo apaga, no entran pedidos nuevos y los que estaban en curso se
+- **El dueño decide si los recibe**, en Configuración → Qué usás en tu
+  comercio → Pedidos de clientes. Viene apagado. Si lo apaga, no entran pedidos nuevos y los que estaban en curso se
   pueden terminar.
 - **El cliente pide desde su celular.** Entra a uno de sus comercios, elige
   productos y cantidades viendo el precio y el total, y dice si lo paga al
@@ -244,6 +245,36 @@ Por dentro, el peso se guarda en gramos enteros (740, y no 0,74 kilos) y el
 precio siempre por kilo: así las sumas dan exactas, y "cada 100 gramos" es solo
 otra forma de mostrar el mismo precio.
 
+Lo nuevo de la versión 5: **cada comercio elige qué usa**. No todos los
+quioscos necesitan todo, y hay quien solo quiere anotar sus ventas.
+
+- **Al crear la cuenta del comercio, la app pregunta qué va a usar:** "¿Les
+  fiás a tus clientes?", "¿Querés llevar la cuenta del stock y las compras?", y
+  así con cada función. Cada pregunta tiene una llave de sí o no. Todas
+  arrancan en no, y al decir que sí aparece una línea que cuenta para qué
+  sirve. La misma pantalla aclara que después se puede cambiar.
+- **En Configuración → Qué usás en tu comercio** se prende o se apaga cada una
+  cuando se quiera: el fiado y las cuentas de clientes, los avisos por
+  WhatsApp, el stock y las compras, el costo y la ganancia, la venta por peso y
+  los pedidos de clientes. Antes de cada cambio, la app cuenta qué aparece o
+  qué se oculta, y que no se borra ningún dato.
+- **Lo apagado desaparece de toda la app:** del menú, del Inicio, de los
+  formularios, de los consejos del día y del panel del cliente. Sin fiado, por
+  ejemplo, se vende solo al contado y nadie ve saldos ni "Cobrar". Sin costos,
+  el costo deja de ser obligatorio al cargar un producto. Vender y anotar los
+  productos se puede siempre.
+- **La API también lo respeta.** Si alguien intenta vender fiado con el fiado
+  apagado (por ejemplo, desde una pestaña vieja), la venta no se guarda y el
+  mensaje dice dónde prenderlo. Si entra por un link a algo apagado, ve "Esta
+  función está apagada".
+- **Algunas cosas no se pueden apagar todavía,** y la app dice por qué y qué
+  hacer: el fiado, mientras alguien deba plata o haya pedidos para fiar sin
+  entregar, y la venta por peso, mientras haya productos que se venden por
+  kilo. Los avisos por WhatsApp necesitan el fiado, porque son para recordar
+  deudas: apagar el fiado los apaga también.
+- **Con el stock apagado, la app sigue contando por detrás.** Si se vuelve a
+  prender, conviene contar lo que hay para ponerlo al día.
+
 Funciona en la compu, en la tablet y en el celular.
 
 ## Reglas de negocio
@@ -291,7 +322,11 @@ Funciona en la compu, en la tablet y en el celular.
 - **Notificaciones desacopladas:** con el patrón **Observer**, las ventas y los
   pagos anuncian lo ocurrido y el comprobante por WhatsApp se envía sin que el
   registro de la operación dependa del envío del mensaje.
-- **Pruebas automáticas:** 672 pruebas, unitarias en backend y frontend y de
+- **Funciones a elección:** con el patrón **Feature Toggle**, cada comercio
+  prende o apaga funciones enteras. Las pantallas se acomodan, y la API
+  controla lo mismo dentro de la transacción: apagar el fiado espera a que
+  termine una venta fiada que se esté guardando, y después ninguna pasa.
+- **Pruebas automáticas:** 728 pruebas, unitarias en backend y frontend y de
   punta a punta contra MySQL real. Entre otras cosas, verifican que un comercio
   no pueda ver los datos de otro, que dos ventas simultáneas del mismo producto
   no descuadren el stock y que un pedido no se pueda entregar dos veces.
@@ -437,6 +472,11 @@ La cuenta de cliente (Ramiro Sosa, cliente del comercio) se crea con
 3. En pocos segundos, el cliente ve el comercio en **Mis compras**. Todo lo que
    se le venda o se le cobre aparece ahí.
 
+**Para probar un comercio simple:** en la pantalla de bienvenida, tocar **Crear
+cuenta** → **Tengo un comercio**, completar los datos y, en "¿Qué vas a usar?",
+dejar todo en no. La app queda solo con las ventas y los productos. Después,
+desde **Configuración**, se puede ir prendiendo lo que haga falta.
+
 ## Compartir para que otros la prueben
 
 Para que alguien la pruebe desde su celular o su compu, sin instalar nada,
@@ -472,9 +512,9 @@ que esperar un minuto.
 
 | Dónde      | Comando            | Qué prueba |
 |------------|--------------------|------------|
-| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, stock, tandas, PEPS y promedio, números del inventario, la planilla de Excel, pedidos, venta por peso, formato de las fotos… |
+| `backend`  | `npm test`         | Reglas sueltas: crédito, tipos de venta, permisos, stock, tandas, PEPS y promedio, números del inventario, la planilla de Excel, pedidos, venta por peso, funciones del comercio, formato de las fotos… |
 | `backend`  | `npm run test:e2e` | La API completa, como la usa el front, contra la base `gestion_quiosco_test` (la vacía y la recarga en cada corrida; tarda unos 10 minutos) |
-| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, stock, compras en cajas o en kilos y aviso de ganancia, textos de los números del inventario, pedidos, venta por peso, recorte de la foto, mensajes de error… |
+| `frontend` | `npm test`         | Cálculos de la interfaz: importes y fechas, carrito, libreta, stock, compras en cajas o en kilos y aviso de ganancia, textos de los números del inventario, pedidos, venta por peso, funciones del comercio y preguntas del registro, recorte de la foto, mensajes de error… |
 
 En las dos carpetas, `npm run lint` revisa el código y `npm run build` arma la
 versión final.
@@ -488,6 +528,7 @@ versión final.
 | Facade | Estructural | [frontend/src/api/api.ts](frontend/src/api/api.ts) | Todas las llamadas a la API en un solo lugar: las pantallas piden "los clientes" o "registrar una venta" sin saber direcciones ni detalles de la conexión. |
 | Strategy | De comportamiento | [backend/src/ventas/tipos-venta/](backend/src/ventas/tipos-venta/) y [backend/src/stock/costeo/](backend/src/stock/costeo/) | Cada tipo de venta (al contado o fiada) tiene sus propias reglas para registrarse y para anularse. El servicio de ventas usa la que corresponde sin llenarse de "si es fiado…". Lo mismo con el costo de lo vendido: PEPS y promedio son dos estrategias, y la venta usa la que eligió el comercio sin saber cuál es (como el GPS, que calcula "la más rápida" o "sin peajes" y el viaje es el mismo). La misma estrategia dice cuánto vale la mercadería que hay, en los números del inventario. |
 | Observer | De comportamiento | [backend/src/comun/eventos.ts](backend/src/comun/eventos.ts) y [backend/src/whatsapp/comprobantes-whatsapp.ts](backend/src/whatsapp/comprobantes-whatsapp.ts) | Ventas y pagos anuncian "se registró una venta" o "se registró un pago" sin saber quién escucha. El comprobante por WhatsApp está suscripto y sale solo. Se puede sumar otro aviso sin tocar ventas ni pagos, y si WhatsApp falla, la venta queda guardada igual. |
+| Feature Toggle (interruptores de funciones) | De configuración | [backend/src/comercios/funciones.ts](backend/src/comercios/funciones.ts) y [frontend/src/utiles/funciones.ts](frontend/src/utiles/funciones.ts) | Cada comercio prende solo lo que usa: fiado, WhatsApp, stock, costos, venta por peso y pedidos. Es como el tablero de luces de una casa: la instalación está hecha, y cada uno decide qué luces prende. Apagar una no saca la lámpara: el código y los datos siguen ahí, solo se ocultan. |
 | Carga diferida (Lazy Load) | De rendimiento | [frontend/src/App.tsx](frontend/src/App.tsx) | Cada pantalla se baja recién la primera vez que alguien entra a ella, en lugar de bajar toda la app junta al abrirla. |
 
 ## Fuera de esta versión

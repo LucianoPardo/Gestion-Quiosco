@@ -24,6 +24,8 @@ export interface Funcion {
   /** Con su artículo, para las frases: "¿Apagar el fiado?". */
   elNombre: string;
   icono: LucideIcon;
+  /** Cómo se pregunta al registrar el comercio (se contesta sí o no). */
+  pregunta: string;
   /** Una línea que cuenta para qué sirve. */
   detalle: string;
   /** Qué aparece al prenderla. */
@@ -41,6 +43,7 @@ export const FUNCIONES: readonly Funcion[] = [
     nombre: 'Fiado y cuentas de clientes',
     elNombre: 'el fiado',
     icono: HandCoins,
+    pregunta: '¿Les fiás a tus clientes?',
     detalle: 'Anotá lo que te deben tus clientes y hasta cuánto les fiás.',
     alPrender:
       'Vas a poder vender fiado, y en el menú aparecen Clientes y Pagos y cuentas.',
@@ -52,6 +55,7 @@ export const FUNCIONES: readonly Funcion[] = [
     nombre: 'Avisos por WhatsApp',
     elNombre: 'los avisos por WhatsApp',
     icono: MessageCircle,
+    pregunta: '¿Querés recordarles las deudas por WhatsApp?',
     detalle:
       'Mandales a tus clientes lo que deben y avisales antes de que venza el plazo.',
     alPrender:
@@ -64,6 +68,7 @@ export const FUNCIONES: readonly Funcion[] = [
     nombre: 'Stock y compras',
     elNombre: 'el stock y las compras',
     icono: Boxes,
+    pregunta: '¿Querés llevar la cuenta del stock y las compras?',
     detalle:
       'Sabé cuánto te queda de cada cosa y cargá lo que les comprás a tus proveedores.',
     alPrender:
@@ -76,6 +81,7 @@ export const FUNCIONES: readonly Funcion[] = [
     nombre: 'Costo y ganancia',
     elNombre: 'el costo y la ganancia',
     icono: TrendingUp,
+    pregunta: '¿Querés anotar los costos y ver cuánto ganás?',
     detalle:
       'Anotá cuánto te cuesta cada producto y mirá cuánto ganás con lo que vendés.',
     alPrender:
@@ -88,6 +94,7 @@ export const FUNCIONES: readonly Funcion[] = [
     nombre: 'Venta por peso',
     elNombre: 'la venta por peso',
     icono: Scale,
+    pregunta: '¿Vendés cosas por peso, como pan, queso o fiambre?',
     detalle: 'Pan, queso, fiambre: copiás el importe que marca la balanza.',
     alPrender:
       'Al cargar un producto vas a poder elegir que se venda por kilo o cada 100 g.',
@@ -98,6 +105,7 @@ export const FUNCIONES: readonly Funcion[] = [
     nombre: 'Pedidos de clientes',
     elNombre: 'los pedidos de clientes',
     icono: ClipboardList,
+    pregunta: '¿Querés que tus clientes te encarguen desde el celular?',
     detalle: 'Te encargan desde su celular y lo pasan a buscar.',
     alPrender:
       'Tus clientes te van a poder pedir desde su cuenta. Ven tus productos con el precio y si hay o no, nunca cuántos te quedan ni cuánto te cuestan. Te llegan a Pedidos.',
@@ -127,6 +135,34 @@ export function seApaganConEsta(
   clave: ClaveFuncion,
 ): Funcion[] {
   return FUNCIONES.filter((f) => f.necesita === clave && funciones[f.clave]);
+}
+
+/** Al registrar el comercio, todas las preguntas arrancan en "no". */
+export const NINGUNA: Funciones = {
+  usaFiado: false,
+  usaWhatsapp: false,
+  usaStock: false,
+  usaCosto: false,
+  vendePorPeso: false,
+  recibePedidos: false,
+};
+
+/**
+ * Contestar una pregunta del registro. Decir que no al fiado también
+ * apaga los avisos por WhatsApp, que lo necesitan.
+ */
+export function responder(
+  funciones: Funciones,
+  clave: ClaveFuncion,
+  si: boolean,
+): Funciones {
+  const nuevas = { ...funciones, [clave]: si };
+  if (!si) {
+    for (const otra of seApaganConEsta(funciones, clave)) {
+      nuevas[otra.clave] = false;
+    }
+  }
+  return nuevas;
 }
 
 /** La función que falta prender para poder prender esta, si falta alguna. */

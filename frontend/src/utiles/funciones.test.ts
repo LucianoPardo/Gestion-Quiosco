@@ -1,7 +1,9 @@
 import {
   faltaPrender,
   FUNCIONES,
+  NINGUNA,
   puedeTenerImpedimento,
+  responder,
   seApaganConEsta,
   type Funciones,
 } from './funciones';
@@ -34,6 +36,37 @@ describe('FUNCIONES', () => {
       expect(f.alApagar).not.toBe('');
       expect(f.elNombre).toMatch(/^(el|la|los|las) /);
     }
+  });
+
+  it('cada una tiene su pregunta para el registro', () => {
+    for (const f of FUNCIONES) expect(f.pregunta).toMatch(/^¿.+\?$/);
+  });
+});
+
+describe('responder (preguntas del registro)', () => {
+  it('arrancan todas en "no"', () => {
+    expect(Object.values(NINGUNA).every((v) => v === false)).toBe(true);
+    expect(Object.keys(NINGUNA).sort()).toEqual(Object.keys(TODAS).sort());
+  });
+
+  it('decir que sí prende solo esa', () => {
+    expect(responder(NINGUNA, 'usaStock', true)).toEqual({
+      ...NINGUNA,
+      usaStock: true,
+    });
+  });
+
+  it('decir que no al fiado apaga también los avisos por WhatsApp', () => {
+    const conAvisos = { ...NINGUNA, usaFiado: true, usaWhatsapp: true };
+    expect(responder(conAvisos, 'usaFiado', false)).toEqual(NINGUNA);
+  });
+
+  it('decir que no a otra no toca el resto', () => {
+    const conAvisos = { ...NINGUNA, usaFiado: true, usaWhatsapp: true };
+    expect(responder(conAvisos, 'usaWhatsapp', false)).toEqual({
+      ...NINGUNA,
+      usaFiado: true,
+    });
   });
 });
 

@@ -944,8 +944,15 @@ async function main() {
           ultimaVentaNumero: Number(ventas),
           ultimoPagoNumero: Number(pagos),
           ultimaCompraNumero: numeroCompra,
-          recibePedidos: true,
           ultimoPedidoNumero: pedidos.length,
+          // La demo muestra todo: cada función prendida, aunque antes se
+          // haya apagado alguna en Configuración.
+          usaFiado: true,
+          usaWhatsapp: true,
+          usaStock: true,
+          usaCosto: true,
+          vendePorPeso: true,
+          recibePedidos: true,
         },
       });
 

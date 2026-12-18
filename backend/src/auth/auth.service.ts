@@ -17,7 +17,11 @@ import type {
   Registro,
   RegistroCliente,
 } from './auth.schemas.js';
-import { CAMPOS_FUNCIONES, type Funciones } from '../comercios/funciones.js';
+import {
+  CAMPOS_FUNCIONES,
+  soloFunciones,
+  type Funciones,
+} from '../comercios/funciones.js';
 
 export interface ComercioDelUsuario {
   /** El código del comercio (lo que va en las direcciones). */
@@ -62,8 +66,9 @@ export class AuthService {
   ) {}
 
   /**
-   * Registra a un dueño junto con su comercio. Todo ocurre en una
-   * transacción: si algo falla, no queda nada a medio crear.
+   * Registra a un dueño junto con su comercio, con las funciones que eligió
+   * usar (si no contestó, las de siempre). Todo ocurre en una transacción:
+   * si algo falla, no queda nada a medio crear.
    */
   async registrar(datos: Registro): Promise<PerfilUsuario> {
     const passwordHash = await this.passwordHasher.hash(datos.password);
@@ -83,6 +88,7 @@ export class AuthService {
             idPublico: nuevoIdPublico(),
             nombre: datos.nombreComercio,
             creadoPorId: usuario.id,
+            ...datos.funciones,
           },
         });
         await tx.miembroComercio.create({
@@ -101,7 +107,11 @@ export class AuthService {
             accion: 'COMERCIO_REGISTRADO',
             entidad: 'comercio',
             entidadId: comercio.id,
-            datosDespues: { nombre: comercio.nombre, dueno: usuario.email },
+            datosDespues: {
+              nombre: comercio.nombre,
+              dueno: usuario.email,
+              ...soloFunciones(comercio),
+            },
           },
         });
         return usuario.id;

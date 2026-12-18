@@ -28,6 +28,13 @@ export const CLAVES_FUNCIONES = [
   'vendePorPeso',
 ] as const satisfies ReadonlyArray<keyof Funciones>;
 
+/** Solo las funciones de un comercio, sin el resto de sus datos. */
+export function soloFunciones(comercio: Funciones): Funciones {
+  const funciones = {} as Funciones;
+  for (const clave of CLAVES_FUNCIONES) funciones[clave] = comercio[clave];
+  return funciones;
+}
+
 /** Para leerlas con Prisma: `select: CAMPOS_FUNCIONES`. */
 export const CAMPOS_FUNCIONES = {
   usaFiado: true,
