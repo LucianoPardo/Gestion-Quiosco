@@ -67,6 +67,26 @@ los datos y movimientos de cada negocio aislados.
   <br><sub>El cliente pide por peso y ve el total justo cuando su pedido está listo</sub>
 </p>
 
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/capturas/registro-preguntas.png" alt="Al crear la cuenta del comercio, la app pregunta qué se va a usar: seis preguntas con un interruptor Sí o No, la explicación de las que están en Sí y el aviso de que después se puede cambiar">
+      <br><sub>Al registrarse, el dueño elige qué va a usar</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/capturas/apagar-funcion.png" alt="Ventana para apagar el stock y las compras desde Configuración, con el aviso de que se puede volver a prender y no se borra ningún dato">
+      <br><sub>Apagar una función no borra ningún dato</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/capturas/celular-registro-preguntas.png" width="260" alt="Las preguntas del registro en el celular: el fiado en Sí con su explicación y el resto en No">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/capturas/celular-no-apaga-fiado.png" width="260" alt="Aviso en el celular: no se puede apagar el fiado porque hay clientes que deben plata y un pedido para fiar sin entregar">
+  <br><sub>En el celular: las preguntas del registro, y el fiado no se apaga mientras haya deudas</sub>
+</p>
+
 ## Qué se puede hacer
 
 La app tiene tres tipos de usuario:
